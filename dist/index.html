@@ -27,7 +27,7 @@
       --red: #e63850;
       --ink: #f5f4f0;
       --muted: #9b96a3;
-      --dim: #64606d;
+      --dim: #6f6a78;
       --hairline: rgba(245, 244, 240, 0.10);
       --hairline-strong: rgba(245, 244, 240, 0.18);
       --ok: #57c88e;
@@ -45,8 +45,8 @@
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       background:
-        radial-gradient(ellipse 65% 50% at 92% 0%, rgba(139, 30, 41, 0.22) 0%, transparent 58%),
-        radial-gradient(ellipse 45% 40% at 15% 100%, rgba(39, 13, 25, 0.35) 0%, transparent 60%),
+        radial-gradient(ellipse 65% 50% at 92% 0%, rgba(139, 30, 41, 0.20) 0%, transparent 58%),
+        radial-gradient(ellipse 45% 40% at 15% 100%, rgba(39, 13, 25, 0.34) 0%, transparent 60%),
         var(--bg);
       overflow: hidden;
     }
@@ -59,38 +59,62 @@
     ::-webkit-scrollbar-thumb { background: rgba(245, 244, 240, 0.14); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(245, 244, 240, 0.26); }
 
-    /* Shell de aplicativo desktop fluido (sem barras empilhadas) */
+    /* ===== SHELL RESPONSIVO ===== */
     .shell {
       display: grid;
-      grid-template-columns: 232px 1fr;
+      grid-template-columns: 228px minmax(0, 1fr);
       height: 100vh;
-      width: 100vw;
+      height: 100dvh;
+      width: 100%;
     }
 
-    /* Sidebar arquitetural limpa */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      background: rgba(4, 5, 9, 0.65);
+      backdrop-filter: blur(4px);
+    }
+    .drawer-backdrop.open { display: block; }
+
+    /* ===== SIDEBAR ===== */
     .rail {
       background: var(--rail);
       border-right: 1px solid var(--hairline);
       display: flex;
       flex-direction: column;
-      padding: 22px 16px 18px;
-      gap: 24px;
+      padding: 20px 14px 16px;
+      gap: 20px;
       overflow-y: auto;
+      min-height: 0;
     }
-    .brand {
+    .brand-row {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 2px 8px 16px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 8px 14px;
       border-bottom: 1px solid var(--hairline);
     }
-    .brand img { width: 108px; height: auto; display: block; }
+    .brand { display: flex; flex-direction: column; gap: 6px; }
+    .brand img { width: 104px; height: auto; display: block; }
     .brand span {
       font-size: 9px;
-      letter-spacing: .2em;
+      letter-spacing: .18em;
       text-transform: uppercase;
       color: var(--muted);
     }
+    .drawer-close {
+      display: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 3px;
+      color: var(--muted);
+      font-size: 18px;
+      align-items: center;
+      justify-content: center;
+    }
+    .drawer-close:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
 
     .nav-group { display: grid; gap: 3px; }
     .nav-label {
@@ -111,10 +135,11 @@
       font-size: 13px;
       font-weight: 450;
       color: var(--muted);
-      transition: background .2s, color .2s;
+      transition: background .18s, color .18s;
+      text-align: left;
     }
-    .nav-item:hover { background: rgba(255, 255, 255, 0.04); color: var(--ink); }
-    .nav-item.active { background: rgba(139, 30, 41, 0.18); color: var(--ink); font-weight: 500; }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.045); color: var(--ink); }
+    .nav-item.active { background: rgba(139, 30, 41, 0.20); color: var(--ink); font-weight: 550; }
     .nav-item.active::before {
       content: "";
       position: absolute;
@@ -124,21 +149,23 @@
       width: 2px;
       background: var(--red);
     }
-    .nav-idx { font-size: 9px; color: #b56876; letter-spacing: .08em; width: 16px; }
+    .nav-idx { font-size: 9px; color: #b56876; letter-spacing: .08em; width: 16px; flex-shrink: 0; }
     .nav-badge {
       margin-left: auto;
       font-size: 10px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 1px 6px;
+      border-radius: 2px;
     }
 
-    /* Lista compacta de status da equipe na rail */
     .rail-team {
       margin-top: auto;
-      padding-top: 16px;
+      padding-top: 14px;
       border-top: 1px solid var(--hairline);
       display: grid;
-      gap: 6px;
+      gap: 4px;
     }
     .rail-agent {
       display: flex;
@@ -147,98 +174,310 @@
       gap: 8px;
       padding: 6px 8px;
       border-radius: 3px;
-      font-size: 11px;
+      font-size: 12px;
       color: #c8c4ce;
       transition: background .15s;
     }
-    .rail-agent:hover { background: rgba(255, 255, 255, 0.04); }
+    .rail-agent:hover, .rail-agent.focused { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
     .rail-agent-left { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
     .rail-state { font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
-    .rail-foot {
-      padding: 10px 8px 0;
-      border-top: 1px solid var(--hairline);
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 10px;
-      color: var(--dim);
-    }
-    .conn-line { display: flex; align-items: center; justify-content: space-between; }
-    .conn-on { color: var(--ok); }
 
-    /* Área principal sem bordas pesadas */
+    .rail-foot {
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      gap: 6px;
+    }
+    .rail-action {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--hairline-strong);
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--ink);
+      transition: background .18s, border-color .18s;
+    }
+    .rail-action:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(245, 244, 240, 0.34); }
+    .rail-action.primary { background: var(--crimson); border-color: var(--crimson-line); }
+    .rail-action.primary:hover { background: var(--crimson-hi); }
+    .pill-mini {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #d6d1dc;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill-mini.ok { background: rgba(87, 200, 142, 0.16); color: var(--ok); }
+
+    /* ===== ÁREA PRINCIPAL ===== */
     .stage {
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       min-width: 0;
       overflow: hidden;
     }
 
-    /* Topbar minimalista única (58px) */
     .topbar {
-      height: 58px;
+      min-height: 58px;
       flex-shrink: 0;
-      padding: 0 28px;
+      padding: 10px 24px;
       border-bottom: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      background: rgba(7, 8, 13, 0.72);
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(7, 8, 13, 0.76);
       backdrop-filter: blur(14px);
     }
-    .topbar-left { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
-    .topbar-title { font-size: 16px; font-weight: 500; letter-spacing: -.03em; white-space: nowrap; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .menu-toggle {
+      display: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-strong);
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .menu-toggle:hover { background: rgba(255, 255, 255, 0.08); }
+    .topbar-copy { min-width: 0; }
+    .topbar-title { font-size: 15px; font-weight: 550; letter-spacing: -.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .topbar-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+
+    /* Barra rápida de abas só aparece quando a sidebar vira drawer (<= 1120px) */
+    .compact-nav {
+      display: none;
+      flex-shrink: 0;
+      padding: 8px 16px;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(9, 10, 16, 0.9);
+    }
+    .compact-tab {
+      padding: 6px 11px;
+      border-radius: 3px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .compact-tab.active {
+      background: rgba(139, 30, 41, 0.24);
+      border-color: rgba(184, 74, 89, 0.45);
+      color: var(--ink);
+      font-weight: 550;
+    }
 
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      gap: 7px;
       padding: 8px 13px;
       border-radius: 3px;
       font-size: 12px;
       font-weight: 500;
       border: 1px solid var(--hairline-strong);
       color: var(--ink);
-      background: rgba(255, 255, 255, 0.02);
-      transition: background .2s, border-color .2s, transform .2s var(--ease);
+      background: rgba(255, 255, 255, 0.025);
+      transition: background .18s, border-color .18s, transform .18s var(--ease);
       white-space: nowrap;
     }
-    .btn:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(245, 244, 240, 0.34); }
+    .btn:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(245, 244, 240, 0.34); }
     .btn:disabled { opacity: .45; cursor: wait; }
-    .btn.primary {
-      background: var(--crimson);
-      border-color: var(--crimson-line);
-      color: var(--ink);
-    }
+    .btn.primary { background: var(--crimson); border-color: var(--crimson-line); color: var(--ink); }
     .btn.primary:hover { background: var(--crimson-hi); transform: translateY(-1px); }
-    .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
-    .btn.ghost:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+    .btn.sm { padding: 6px 10px; font-size: 11px; }
 
-    /* Views ocupam 100% da altura restante */
     .view { display: none; flex: 1; min-height: 0; overflow: hidden; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* ========== VIEW 1: RADAR COMERCIAL (MASTER-DETAIL LIMPO) ========== */
+    /* ========== VIEW 1: ESCRITÓRIO PIXEL ART + COMANDO ========== */
+    .office-layout {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 380px);
+    }
+    .office-stage {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      min-width: 0;
+    }
+    .canvas-frame {
+      position: relative;
+      padding: 10px;
+      background: #08090f;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 3px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.50);
+    }
+    canvas#officeCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: pixelated;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .office-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { width: 7px; height: 7px; display: inline-block; border-radius: 1px; }
+
+    /* Cartão intuitivo do agente selecionado abaixo do canvas */
+    .agent-spotlight {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-left: 2px solid var(--crimson);
+      border-radius: 3px;
+    }
+    .spotlight-info { min-width: 0; flex: 1; }
+    .spotlight-name { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .spotlight-task { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Painel direito de controle */
+    .command-dock {
+      border-left: 1px solid var(--hairline);
+      background: rgba(9, 10, 16, 0.74);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+    .dock-section {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--hairline);
+      display: grid;
+      gap: 10px;
+    }
+    .section-kicker {
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+    .cmd-form { display: grid; gap: 8px; }
+    .cmd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .field-in {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 11px;
+      background: var(--surface);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 3px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .field-in:focus { outline: none; border-color: var(--crimson-line); }
+
+    .prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-btn {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+    }
+    .chip-btn:hover { border-color: var(--crimson-line); color: var(--ink); background: rgba(139, 30, 41, 0.14); }
+
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quick-btn {
+      padding: 10px 11px;
+      text-align: left;
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      background: var(--surface);
+      display: grid;
+      gap: 2px;
+      transition: border-color .18s, background .18s;
+    }
+    .quick-btn:hover { border-color: var(--crimson-line); background: var(--elevated); }
+    .quick-btn strong { font-size: 12px; font-weight: 550; color: var(--ink); }
+    .quick-btn small { font-size: 11px; color: var(--muted); }
+
+    .log-feed {
+      flex: 1;
+      min-height: 150px;
+      overflow-y: auto;
+      padding: 12px 18px 18px;
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+    }
+    .log-entry {
+      padding: 8px 10px;
+      border-left: 2px solid var(--dim);
+      background: rgba(255, 255, 255, 0.025);
+      line-height: 1.45;
+      color: #d2cdd8;
+      word-break: break-word;
+    }
+    .log-entry.success { border-left-color: var(--ok); }
+    .log-entry.error { border-left-color: var(--red); }
+    .log-entry.warn { border-left-color: var(--warn); }
+    .log-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+
+    /* ========== VIEW 2: RADAR COMERCIAL ========== */
     .radar-strip {
       flex-shrink: 0;
-      padding: 12px 28px;
+      padding: 10px 24px;
       border-bottom: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       flex-wrap: wrap;
       background: rgba(12, 13, 20, 0.6);
     }
     .kpi-inline {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 16px;
+      flex-wrap: wrap;
       font-size: 12px;
       color: var(--muted);
     }
@@ -260,25 +499,33 @@
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: 370px 1fr;
+      grid-template-columns: minmax(280px, 350px) minmax(0, 1fr);
     }
-    .lead-stream {
+    .lead-col {
       border-right: 1px solid var(--hairline);
-      overflow-y: auto;
       background: rgba(9, 10, 16, 0.45);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
+    .lead-search-wrap {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+    .lead-stream { flex: 1; overflow-y: auto; min-height: 0; }
     .lead-card {
       position: relative;
       width: 100%;
       text-align: left;
-      padding: 18px 22px;
+      padding: 15px 18px;
       border-bottom: 1px solid var(--hairline);
       display: grid;
       gap: 6px;
-      transition: background .18s;
+      transition: background .15s;
     }
-    .lead-card:hover { background: rgba(255, 255, 255, 0.03); }
-    .lead-card.selected { background: rgba(139, 30, 41, 0.12); }
+    .lead-card:hover { background: rgba(255, 255, 255, 0.035); }
+    .lead-card.selected { background: rgba(139, 30, 41, 0.14); }
     .lead-card.selected::before {
       content: "";
       position: absolute;
@@ -288,37 +535,43 @@
     }
     .lead-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     .lead-card-name { font-size: 14px; font-weight: 550; color: var(--ink); letter-spacing: -.015em; }
-    .lead-card-score { font-size: 16px; font-weight: 600; color: #e89ca8; font-variant-numeric: tabular-nums; }
-    .lead-card-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .lead-card-reason { font-size: 12px; color: #8c8795; line-height: 1.45; }
+    .lead-card-score { font-size: 15px; font-weight: 600; color: #e89ca8; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .lead-card-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lead-card-reason { font-size: 12px; color: #9691a0; line-height: 1.45; }
+
     .mini-pill {
       font-size: 10px;
       padding: 2px 6px;
       border-radius: 2px;
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       color: #d0cbd5;
     }
     .mini-pill.approved { background: rgba(87, 200, 142, 0.14); color: var(--ok); }
     .mini-pill.new { background: rgba(228, 176, 76, 0.14); color: var(--warn); }
 
-    /* Dossiê aberto e respirável (estilo editorial) */
     .dossier-pane {
       overflow-y: auto;
-      padding: 32px clamp(24px, 4vw, 52px) 48px;
+      padding: 26px clamp(18px, 3.5vw, 46px) 44px;
+      min-width: 0;
     }
-    .dossier-inner { max-width: 780px; display: grid; gap: 26px; }
+    .back-to-list {
+      display: none;
+      margin-bottom: 16px;
+    }
+    .dossier-inner { max-width: 780px; display: grid; gap: 22px; }
     .dossier-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 20px;
-      padding-bottom: 22px;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
       border-bottom: 1px solid var(--hairline);
     }
-    .dossier-eyebrow { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #c77282; margin-bottom: 8px; }
-    .dossier-title { font-size: clamp(24px, 2.8vw, 34px); font-weight: 450; letter-spacing: -.045em; line-height: 1.1; margin: 0; }
-    .dossier-loc { font-size: 13px; color: var(--muted); margin-top: 6px; }
-    .dossier-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .dossier-eyebrow { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #c77282; margin-bottom: 6px; }
+    .dossier-title { font-size: clamp(22px, 2.5vw, 32px); font-weight: 450; letter-spacing: -.04em; line-height: 1.12; margin: 0; }
+    .dossier-loc { font-size: 13px; color: var(--muted); margin-top: 6px; word-break: break-word; }
+    .dossier-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .tag-chip {
       font-size: 11px;
       padding: 4px 9px;
@@ -329,34 +582,22 @@
     }
     .tag-chip.case { border-color: rgba(184, 74, 89, 0.45); background: rgba(139, 30, 41, 0.16); color: #f6cfd4; }
 
-    .score-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .score-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .score-item { display: grid; gap: 6px; }
     .score-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); }
-    .score-row strong { font-size: 22px; font-weight: 500; color: var(--ink); letter-spacing: -.04em; }
+    .score-row strong { font-size: 21px; font-weight: 500; color: var(--ink); letter-spacing: -.03em; }
     .score-line { height: 2px; background: rgba(255, 255, 255, 0.1); }
     .score-line i { display: block; height: 100%; background: var(--red); }
     .score-line.sys i { background: var(--ink); }
 
-    .section-kicker {
-      font-size: 10px;
-      letter-spacing: .15em;
-      text-transform: uppercase;
-      color: var(--dim);
-      margin-bottom: 10px;
-    }
     .ev-list { list-style: none; margin: 0; padding: 0; display: grid; }
-    .ev-list li {
-      padding: 10px 0;
-      border-top: 1px solid var(--hairline);
-      font-size: 13px;
-      color: #dad6df;
-    }
+    .ev-list li { padding: 9px 0; border-top: 1px solid var(--hairline); font-size: 13px; color: #dad6df; }
     .ev-list li::before { content: "↗"; color: var(--red); margin-right: 10px; }
 
     .composer-box {
       width: 100%;
       min-height: 126px;
-      padding: 16px 18px;
+      padding: 14px 16px;
       background: var(--surface);
       border: 1px solid var(--hairline);
       border-left: 2px solid var(--crimson);
@@ -376,119 +617,7 @@
       flex-wrap: wrap;
     }
 
-    /* ========== VIEW 2: ESCRITÓRIO PIXEL ART + CENTRAL DE COMANDO REAL ========== */
-    .office-layout {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1.55fr) 390px;
-    }
-    .office-stage {
-      padding: 24px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      overflow-y: auto;
-    }
-    .canvas-frame {
-      position: relative;
-      padding: 12px;
-      background: #08090f;
-      border: 1px solid var(--hairline-strong);
-      border-radius: 3px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-    }
-    canvas#officeCanvas {
-      width: 100%;
-      height: auto;
-      display: block;
-      image-rendering: pixelated;
-      cursor: pointer;
-      border-radius: 2px;
-    }
-    .office-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 10px;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; }
-    .legend i { width: 7px; height: 7px; display: inline-block; }
-
-    /* Painel direito de controle REAL dos agentes */
-    .command-dock {
-      border-left: 1px solid var(--hairline);
-      background: rgba(9, 10, 16, 0.72);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .dock-section {
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--hairline);
-      display: grid;
-      gap: 10px;
-    }
-    .cmd-form { display: grid; gap: 8px; }
-    .cmd-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-    .field-in {
-      width: 100%;
-      padding: 9px 11px;
-      background: var(--surface);
-      border: 1px solid var(--hairline-strong);
-      border-radius: 3px;
-      font-size: 12px;
-      color: var(--ink);
-    }
-    .field-in:focus { outline: none; border-color: var(--crimson-line); }
-    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .quick-btn {
-      padding: 10px 11px;
-      text-align: left;
-      border: 1px solid var(--hairline);
-      border-radius: 3px;
-      background: var(--surface);
-      display: grid;
-      gap: 2px;
-      transition: border-color .2s, background .2s;
-    }
-    .quick-btn:hover { border-color: var(--crimson-line); background: var(--elevated); }
-    .quick-btn strong { font-size: 12px; font-weight: 550; color: var(--ink); }
-    .quick-btn small { font-size: 10px; color: var(--muted); }
-
-    .log-feed {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 20px;
-      display: grid;
-      align-content: start;
-      gap: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-    }
-    .log-entry {
-      padding: 8px 10px;
-      border-left: 2px solid var(--dim);
-      background: rgba(255, 255, 255, 0.025);
-      line-height: 1.45;
-      color: #d2cdd8;
-    }
-    .log-entry.success { border-left-color: var(--ok); }
-    .log-entry.error { border-left-color: var(--red); }
-    .log-entry.warn { border-left-color: var(--warn); }
-    .log-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
-
-    /* Modais limpos */
+    /* ===== MODAIS ===== */
     .modal {
       position: fixed;
       inset: 0;
@@ -496,32 +625,49 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
       background: rgba(4, 5, 9, 0.78);
       backdrop-filter: blur(10px);
     }
     .modal.open { display: flex; }
     .modal-card {
-      width: min(540px, 100%);
+      width: min(580px, 100%);
       max-height: 90vh;
       overflow-y: auto;
-      padding: 28px;
+      padding: 24px;
       background: var(--surface);
       border: 1px solid var(--hairline-strong);
       border-radius: 3px;
       box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
     }
-    .modal-card h2 { margin: 6px 0 0; font-size: 22px; font-weight: 450; letter-spacing: -.04em; }
-    .modal-card p { margin: 8px 0 20px; font-size: 12px; color: var(--muted); }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .modal-card h2 { margin: 4px 0 0; font-size: 20px; font-weight: 500; letter-spacing: -.03em; }
+    .modal-card p { margin: 8px 0 18px; font-size: 12px; color: var(--muted); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .form-grid .wide { grid-column: 1 / -1; }
-    .fg label { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-    .modal-foot { margin-top: 22px; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg label { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    .modal-foot { margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    /* Cards de Conexões dentro do Modal */
+    .conn-list { display: grid; gap: 10px; }
+    .conn-card {
+      padding: 13px 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      display: grid;
+      gap: 10px;
+    }
+    .conn-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .conn-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .conn-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .conn-inline-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .conn-inline-form .field-in { flex: 1; min-width: 180px; }
 
     .toast {
       position: fixed;
-      right: 22px;
-      bottom: 22px;
+      right: 18px;
+      bottom: 18px;
       z-index: 80;
       padding: 12px 16px;
       background: #14121b;
@@ -529,33 +675,76 @@
       border-radius: 3px;
       font-size: 12px;
       color: var(--ink);
-      transform: translateY(80px);
+      transform: translateY(90px);
       opacity: 0;
-      transition: .25s var(--ease);
-      max-width: 390px;
+      transition: .24s var(--ease);
+      max-width: min(390px, calc(100vw - 36px));
+      pointer-events: none;
     }
     .toast.show { transform: translateY(0); opacity: 1; }
 
-    @media (max-width: 1080px) {
+    /* ===== BREAKPOINTS RESPONSIVOS REAIS ===== */
+    @media (max-width: 1180px) {
+      .office-layout { grid-template-columns: 1fr; }
+      #viewOffice.active { overflow-y: auto; }
+      .office-stage { overflow-y: visible; }
+      .command-dock { border-left: 0; border-top: 1px solid var(--hairline); overflow: visible; }
+      .log-feed { max-height: 280px; }
+    }
+
+    @media (max-width: 1120px) {
       .shell { grid-template-columns: 1fr; }
-      .rail { display: none; }
-      .radar-split, .office-layout { grid-template-columns: 1fr; }
-      .lead-stream { max-height: 36vh; border-right: 0; border-bottom: 1px solid var(--hairline); }
-      .command-dock { border-left: 0; border-top: 1px solid var(--hairline); }
+      .rail {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 268px;
+        z-index: 50;
+        transform: translateX(-105%);
+        transition: transform .24s var(--ease);
+        box-shadow: 24px 0 60px rgba(0, 0, 0, 0.7);
+      }
+      .rail.open { transform: translateX(0); }
+      .drawer-close, .menu-toggle { display: inline-flex; }
+      .compact-nav { display: flex; }
+      .topbar { padding: 10px 16px; }
+      .radar-strip { padding: 10px 16px; }
+      .office-stage { padding: 16px; }
+    }
+
+    @media (max-width: 860px) {
+      .radar-split { grid-template-columns: 1fr; }
+      .lead-col { border-right: 0; }
+      .radar-split:not(.mobile-detail) .dossier-pane { display: none; }
+      .radar-split.mobile-detail .lead-col { display: none; }
+      .radar-split.mobile-detail .back-to-list { display: inline-flex; }
+      .topbar-sub { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .form-grid, .score-strip, .quick-grid { grid-template-columns: 1fr; }
+      .topbar-actions .btn { padding: 7px 10px; font-size: 11px; }
+      .modal-card { padding: 18px; }
     }
   </style>
 </head>
 <body>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
   <div class="shell">
-    <!-- Rail Lateral Minimalista ZHEP DEV -->
-    <aside class="rail">
-      <div class="brand">
-        <img src="/brand/zhep-horizontal-dark.svg" alt="ZHEP DEV" />
-        <span>STUDIO · USO PRIVADO</span>
+    <!-- Sidebar Desktop / Drawer em telas menores -->
+    <aside class="rail" id="rail">
+      <div class="brand-row">
+        <div class="brand">
+          <img src="/brand/zhep-horizontal-dark.svg" alt="ZHEP DEV" />
+          <span>STUDIO · USO PRIVADO</span>
+        </div>
+        <button class="drawer-close" id="closeDrawerBtn" aria-label="Fechar menu">×</button>
       </div>
 
       <nav class="nav-group" aria-label="Navegação">
-        <div class="nav-label">WORKSPACE</div>
+        <div class="nav-label">NAVEGAÇÃO</div>
         <button class="nav-item active" data-nav="office"><span class="nav-idx">01</span> Escritório &amp; Agentes <span class="nav-badge">5</span></button>
         <button class="nav-item" data-nav="radar"><span class="nav-idx">02</span> Radar Comercial <span class="nav-badge" id="navTotalCount">0</span></button>
         <button class="nav-item" data-nav="freelance"><span class="nav-idx">03</span> Workana / Upwork <span class="nav-badge" id="navFreelanceCount">0</span></button>
@@ -568,12 +757,14 @@
       </div>
 
       <div class="rail-foot">
-        <div class="conn-line"><span>Paperclip (:3100)</span><strong id="statusPaperclip">offline</strong></div>
-        <div class="conn-line"><span>Cubicle (:3200)</span><strong id="statusCubicle">offline</strong></div>
-        <div class="conn-line"><span>WhatsApp Cloud</span><strong id="statusWpp">pendente</strong></div>
-        <div class="conn-line"><span>Versão</span><strong id="statusVersion">v0.4.0</strong></div>
-        <button class="btn" id="checkUpdateBtn" style="margin-top:8px;width:100%;justify-content:center;padding:7px 10px;font-size:11px;">Verificar atualizações</button>
-        <button class="btn" id="connectAgentsBtn" style="margin-top:6px;width:100%;justify-content:center;padding:7px 10px;font-size:11px;">Conectar Codex / Paperclip</button>
+        <button class="rail-action" id="openConnectionsBtn">
+          <span>Conexões &amp; Chaves</span>
+          <span class="pill-mini" id="connSummaryPill">0/5</span>
+        </button>
+        <button class="rail-action" id="checkUpdateBtn">
+          <span id="updateBtnLabel">Atualizações</span>
+          <span class="pill-mini" id="statusVersion">v0.5.0</span>
+        </button>
       </div>
     </aside>
 
@@ -581,17 +772,29 @@
     <div class="stage">
       <header class="topbar">
         <div class="topbar-left">
-          <div class="topbar-title" id="topbarTitle">Escritório ZHEP · Equipe em Operação</div>
-          <div class="topbar-sub" id="topbarSub">Comande Atlas, Hunter, Dev, Sentinel e Scribe em tempo real</div>
+          <button class="menu-toggle" id="openDrawerBtn" aria-label="Abrir menu">☰</button>
+          <div class="topbar-copy">
+            <div class="topbar-title" id="topbarTitle">Escritório &amp; Agentes</div>
+            <div class="topbar-sub" id="topbarSub">Clique em um agente ou envie uma tarefa real para a equipe</div>
+          </div>
         </div>
         <div class="topbar-actions">
-          <button class="btn ghost" id="openCubicleBtn" style="display:none;">Abrir Cubicle ↗</button>
+          <button class="btn" id="openCubicleBtn" style="display:none;">Cubicle ↗</button>
           <button class="btn" id="openCaptureBtn">Captar Google Places</button>
           <button class="btn primary" id="newLeadBtn">Novo lead / Workana <span>↗</span></button>
         </div>
       </header>
 
-      <!-- VIEW 1: ESCRITÓRIO PIXEL ART + COMANDO REAL DOS AGENTES -->
+      <!-- Abas rápidas para telas <= 1120px -->
+      <div class="compact-nav" id="compactNav">
+        <button class="compact-tab active" data-nav="office">Escritório</button>
+        <button class="compact-tab" data-nav="radar">Radar Comercial</button>
+        <button class="compact-tab" data-nav="freelance">Workana / Upwork</button>
+        <button class="compact-tab" data-nav="approved">Aprovados</button>
+        <button class="compact-tab" id="compactConnBtn">Conexões</button>
+      </div>
+
+      <!-- VIEW 1: ESCRITÓRIO PIXEL ART + COMANDO REAL -->
       <section class="view active" id="viewOffice">
         <div class="office-layout">
           <div class="office-stage">
@@ -600,77 +803,92 @@
             </div>
             <div class="office-bar">
               <div class="legend">
-                <span><i style="background:#57c88e"></i> working</span>
-                <span><i style="background:#87a9ff"></i> reviewing</span>
-                <span><i style="background:#e4b04c"></i> waiting_approval</span>
-                <span><i style="background:#9b96a3"></i> idle</span>
-                <span><i style="background:#e63850"></i> error</span>
+                <span><i style="background:#57c88e"></i> trabalhando</span>
+                <span><i style="background:#87a9ff"></i> revisando</span>
+                <span><i style="background:#e4b04c"></i> aguardando Pedro</span>
+                <span><i style="background:#9b96a3"></i> livre</span>
+                <span><i style="background:#e63850"></i> erro</span>
               </div>
-              <div style="display:flex;gap:8px;align-items:center;">
-                <span style="font-size:11px;color:var(--muted);" id="officeSyncTime">Sincronizando...</span>
-                <button class="btn" id="testWhatsApp" style="padding:6px 10px;font-size:11px;">Testar WhatsApp</button>
+              <span style="font-size:11px;color:var(--muted);" id="officeSyncTime">Sincronizando...</span>
+            </div>
+
+            <!-- Spotlight intuitivo do agente selecionado -->
+            <div class="agent-spotlight" id="agentSpotlight">
+              <div class="spotlight-info">
+                <div class="spotlight-name">
+                  <span class="dot" id="spotDot" style="background:#9b96a3"></span>
+                  <span id="spotName">Atlas · Gerente</span>
+                  <span class="mini-pill" id="spotState">livre</span>
+                </div>
+                <div class="spotlight-task" id="spotTask">Clique em qualquer agente no escritório para ver o que ele está fazendo ou enviar uma tarefa.</div>
               </div>
+              <button class="btn sm" id="spotAssignBtn">Mandar tarefa para Atlas ↗</button>
             </div>
           </div>
 
-          <!-- Central de Comando Real dos Agentes -->
+          <!-- Central de Comando Real -->
           <div class="command-dock">
             <div class="dock-section">
-              <div class="section-kicker" style="margin:0;">MANDAR TAREFA PARA A EQUIPE (REAL)</div>
+              <div class="section-kicker" style="margin:0;">DAR ORDEM PARA A EQUIPE</div>
               <form class="cmd-form" id="commandForm">
-                <input class="field-in" id="cmdPrompt" required placeholder="Ex.: Criar página de captura ou revisar server.mjs..." />
+                <input class="field-in" id="cmdPrompt" required placeholder="Descreva o que você quer que o agente faça..." />
                 <div class="cmd-row">
                   <select class="field-in" id="cmdOwner">
-                    <option value="dev">Dev (executar via Codex CLI)</option>
-                    <option value="atlas">Atlas (criar tarefa em tasks/)</option>
-                    <option value="hunter">Hunter (prospecção / fila)</option>
-                    <option value="sentinel">Sentinel (QA / revisão)</option>
+                    <option value="dev">Dev (código via Codex)</option>
+                    <option value="atlas">Atlas (planejar tarefa)</option>
+                    <option value="hunter">Hunter (prospecção)</option>
+                    <option value="sentinel">Sentinel (testes e QA)</option>
                     <option value="scribe">Scribe (documentação)</option>
                   </select>
                   <button class="btn primary" type="submit" id="cmdSubmitBtn">Enviar ↗</button>
                 </div>
               </form>
+              <div class="prompt-chips">
+                <button type="button" class="chip-btn" data-preset-owner="dev" data-preset-text="Revisar responsividade e bugs no projeto">Revisar código</button>
+                <button type="button" class="chip-btn" data-preset-owner="atlas" data-preset-text="Organizar prioridades comerciais desta semana">Planejar semana</button>
+                <button type="button" class="chip-btn" data-preset-owner="hunter" data-preset-text="Preparar campanha para oficinas em Itajaí">Nova campanha</button>
+              </div>
             </div>
 
             <div class="dock-section">
-              <div class="section-kicker" style="margin:0;">AÇÕES RÁPIDAS REAIS (1 CLIQUE)</div>
+              <div class="section-kicker" style="margin:0;">AÇÕES RÁPIDAS (1 CLIQUE)</div>
               <div class="quick-grid">
                 <button class="quick-btn" id="runHunterBtn">
-                  <strong>Hunter · Qualificar</strong>
-                  <small>Audita sites e cases reais</small>
+                  <strong>Qualificar leads</strong>
+                  <small>Hunter audita sites e cases</small>
                 </button>
                 <button class="quick-btn" id="runSentinelBtn">
-                  <strong>Sentinel · QA</strong>
-                  <small>Executa npm test real</small>
+                  <strong>Rodar testes (QA)</strong>
+                  <small>Sentinel valida toda a API</small>
                 </button>
                 <button class="quick-btn" id="runScribeBtn">
-                  <strong>Scribe · Relatório</strong>
-                  <small>Gera docs/relatorio.md</small>
+                  <strong>Gerar resumo</strong>
+                  <small>Scribe cria relatório diário</small>
                 </button>
                 <button class="quick-btn" id="goRadarBtn">
-                  <strong>Pedro · Aprovar</strong>
-                  <small><span id="dockPendingCount">0</span> lead(s) na fila</small>
+                  <strong>Aprovar leads</strong>
+                  <small><span id="dockPendingCount">0</span> aguardando você</small>
                 </button>
               </div>
             </div>
 
-            <div class="dock-section" style="padding-bottom:10px;border-bottom:0;">
-              <div class="section-kicker" style="margin:0;">ATIVIDADE REAL DOS AGENTES</div>
+            <div class="dock-section" style="padding-bottom:8px;border-bottom:0;">
+              <div class="section-kicker" style="margin:0;">REGISTRO AO VIVO</div>
             </div>
             <div class="log-feed" id="agentLogFeed">
-              <div class="log-entry">Pronto para operar. Use os botões acima para colocar os agentes trabalhando de verdade.</div>
+              <div class="log-entry">Pronto para operar. Use uma ação rápida acima ou digite uma tarefa para um agente.</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 2: RADAR COMERCIAL (MASTER-DETAIL) -->
+      <!-- VIEW 2: RADAR COMERCIAL -->
       <section class="view" id="viewRadar">
         <div class="radar-strip">
           <div class="kpi-inline">
             <span><strong id="totalMetric">0</strong> leads</span>
-            <span><strong id="priorityMetric">0</strong> alta prioridade</span>
-            <span><strong class="warn" id="pendingMetric">0</strong> aguardando Pedro</span>
+            <span><strong id="priorityMetric">0</strong> prioritários</span>
+            <span><strong class="warn" id="pendingMetric">0</strong> aguardando você</span>
             <span><strong class="ok" id="approvedMetric">0</strong> aprovados</span>
           </div>
           <div class="case-tabs" id="caseFilterBar">
@@ -683,9 +901,15 @@
           </div>
         </div>
 
-        <div class="radar-split">
-          <div class="lead-stream" id="leadList"></div>
+        <div class="radar-split" id="radarSplit">
+          <div class="lead-col">
+            <div class="lead-search-wrap">
+              <input class="field-in" id="leadSearch" type="search" placeholder="Buscar empresa, cidade ou nicho..." />
+            </div>
+            <div class="lead-stream" id="leadList"></div>
+          </div>
           <div class="dossier-pane">
+            <button class="btn sm back-to-list" id="backToListBtn">← Voltar para a lista</button>
             <div class="dossier-inner" id="details"></div>
           </div>
         </div>
@@ -693,12 +917,101 @@
     </div>
   </div>
 
-  <!-- Modal Novo Lead / Workana / Upwork -->
+  <!-- MODAL: CENTRAL DE CONEXÕES & CHAVES (sem abrir janela duplicada!) -->
+  <div class="modal" id="connectionsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="section-kicker" style="margin:0;">CENTRAL DE CONEXÕES</div>
+          <h2>Agentes e Integrações</h2>
+        </div>
+        <button class="btn sm" id="closeConnectionsModal">Fechar</button>
+      </div>
+      <p>Conecte cada ferramenta separadamente. Nenhuma ação aqui reabre o ZHEP Studio — os status atualizam automaticamente.</p>
+
+      <div class="conn-list">
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotCodex" style="background:#6f6a78"></span> Codex CLI (OpenAI) <span class="pill-mini" id="lblCodex">verificando</span></div>
+              <div class="conn-desc">Permite ao agente Dev alterar código e executar tarefas reais no repositório.</div>
+            </div>
+            <button class="btn sm primary" data-connect="codex">Conectar Codex</button>
+          </div>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotPaperclip" style="background:#6f6a78"></span> Paperclip (:3100) <span class="pill-mini" id="lblPaperclip">offline</span></div>
+              <div class="conn-desc">Orquestrador de tarefas e estado persistente da equipe virtual no disco E:.</div>
+            </div>
+            <button class="btn sm" data-connect="paperclip">Configurar / Iniciar</button>
+          </div>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotCubicle" style="background:#6f6a78"></span> Cubicle (:3200) <span class="pill-mini" id="lblCubicle">offline</span></div>
+              <div class="conn-desc">Escritório pixel extra conectado em tempo real ao Paperclip e ao Codex.</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn sm" data-connect="cubicle">Iniciar em 2º plano</button>
+              <button class="btn sm" id="modalOpenCubicleBtn" style="display:none;">Abrir ↗</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotPlaces" style="background:#6f6a78"></span> Google Places API <span class="pill-mini" id="lblPlaces">pendente</span></div>
+              <div class="conn-desc">Usada para captar empresas locais autorizadas por nicho e cidade.</div>
+            </div>
+          </div>
+          <form class="conn-inline-form" id="placesKeyForm">
+            <input class="field-in" id="placesKeyInput" type="password" placeholder="Cole sua GOOGLE_MAPS_API_KEY aqui..." />
+            <button class="btn sm" type="submit">Salvar chave</button>
+          </form>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotWpp" style="background:#6f6a78"></span> WhatsApp Cloud API <span class="pill-mini" id="lblWpp">pendente</span></div>
+              <div class="conn-desc">Envia alerta único no seu celular quando você aprova uma abordagem.</div>
+            </div>
+            <button class="btn sm" id="testWhatsApp">Testar alerta</button>
+          </div>
+          <form class="form-grid" id="wppConfigForm">
+            <div class="fg wide">
+              <input class="field-in" id="wppTokenInput" type="password" placeholder="WHATSAPP_ACCESS_TOKEN" />
+            </div>
+            <div class="fg">
+              <input class="field-in" id="wppPhoneIdInput" placeholder="WHATSAPP_PHONE_NUMBER_ID" />
+            </div>
+            <div class="fg">
+              <input class="field-in" id="wppRecipientInput" placeholder="Seu número (ex.: 5547999999999)" />
+            </div>
+            <div class="fg">
+              <input class="field-in" id="wppTemplateInput" placeholder="Nome do template Meta" />
+            </div>
+            <div class="fg" style="display:flex;align-items:flex-end;">
+              <button class="btn sm" type="submit" style="width:100%;">Salvar WhatsApp</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO LEAD / WORKANA / UPWORK -->
   <div class="modal" id="leadModal">
     <div class="modal-card">
-      <div class="section-kicker">INTAKE INTELIGENTE</div>
+      <div class="section-kicker" style="margin:0;">INTAKE INTELIGENTE</div>
       <h2>Novo lead ou vaga Workana / Upwork</h2>
-      <p>Empresas locais passam pelo filtro técnico determinístico pré-IA. Vagas Workana/Upwork entram em modo human-in-the-loop para você aprovar e enviar.</p>
+      <p>Empresas locais passam pelo filtro técnico pré-IA. Vagas Workana/Upwork entram para você revisar e enviar manualmente.</p>
       <form id="leadForm">
         <div class="form-grid">
           <div class="fg">
@@ -742,12 +1055,12 @@
     </div>
   </div>
 
-  <!-- Modal Captação Google Places -->
+  <!-- MODAL: CAPTAÇÃO GOOGLE PLACES -->
   <div class="modal" id="captureModal">
     <div class="modal-card">
-      <div class="section-kicker">CAPTAÇÃO AUTORIZADA · GOOGLE PLACES</div>
+      <div class="section-kicker" style="margin:0;">CAPTAÇÃO AUTORIZADA · GOOGLE PLACES</div>
       <h2>Captar empresas por nicho e cidade</h2>
-      <p>Consulta a API oficial do Google Places, executa o filtro técnico determinístico em cada empresa encontrada (HTTP/HTTPS, tempo de resposta, mobile) e qualifica com seus cases.</p>
+      <p>Consulta a API oficial do Google Places, audita o site de cada empresa encontrada e associa o melhor case do seu portfólio.</p>
       <form id="captureForm">
         <div class="form-grid">
           <div class="fg wide">
@@ -784,13 +1097,18 @@
       let allLeads = [];
       let activeNav = window.location.hash === '#radar' ? 'radar' : 'office';
       let activeCaseFilter = '';
+      let searchTerm = '';
       let selectedLeadId = null;
+      let selectedAgentId = 'atlas';
       let officeData = null;
+      let latestUpdateInfo = null;
 
       const $ = s => document.querySelector(s);
       const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[c]));
 
       const STATE_COLORS = { idle: '#8c8792', working: '#57c88e', reviewing: '#87a9ff', waiting_approval: '#e4b04c', error: '#e63850' };
+      const STATE_LABELS = { idle: 'livre', working: 'trabalhando', reviewing: 'revisando', waiting_approval: 'aguardando Pedro', error: 'erro' };
+      const AGENT_ROLES = { atlas: 'Gerente', hunter: 'Comercial', dev: 'Código', sentinel: 'QA & Testes', scribe: 'Documentação' };
 
       const api = async (path, options = {}) => {
         const res = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
@@ -804,31 +1122,52 @@
         t.textContent = msg;
         t.classList.add('show');
         clearTimeout(window._t);
-        window._t = setTimeout(() => t.classList.remove('show'), 3600);
+        window._t = setTimeout(() => t.classList.remove('show'), 3800);
+      }
+
+      function toggleDrawer(open) {
+        $('#rail').classList.toggle('open', open);
+        $('#drawerBackdrop').classList.toggle('open', open);
       }
 
       const pixelOffice = createPixelOffice($('#officeCanvas'), {
         onSelect(agentId) {
-          if (officeData) {
-            const ag = (officeData.agents || []).find(a => a.id === agentId);
-            if (ag) toast(`${ag.name} (${ag.state}): ${ag.currentTask}`);
-          }
+          selectedAgentId = agentId;
+          renderSpotlight();
+          if (officeData) renderOfficeUI(officeData);
         }
       });
+
+      function renderSpotlight() {
+        const ag = (officeData?.agents || []).find(a => a.id === selectedAgentId) || officeData?.agents?.[0];
+        if (!ag) return;
+        $('#spotDot').style.background = STATE_COLORS[ag.state] || STATE_COLORS.idle;
+        $('#spotName').textContent = `${ag.name} · ${AGENT_ROLES[ag.id] || ag.role || 'Agente'}`;
+        $('#spotState').textContent = STATE_LABELS[ag.state] || ag.state;
+        $('#spotTask').textContent = ag.currentTask || 'Aguardando nova tarefa.';
+        $('#spotAssignBtn').textContent = `Mandar tarefa para ${ag.name} ↗`;
+      }
 
       function visibleLeads() {
         let list = [...allLeads];
         if (activeNav === 'approved') list = list.filter(l => l.status === 'Aprovado');
         if (activeNav === 'freelance') list = list.filter(l => l.source === 'workana' || l.source === 'upwork');
         if (activeCaseFilter) list = list.filter(l => l.portfolioCase === activeCaseFilter);
+        if (searchTerm) {
+          const q = searchTerm.toLowerCase();
+          list = list.filter(l =>
+            `${l.name} ${l.location} ${l.reason} ${l.portfolioCase || ''} ${l.tag || ''}`.toLowerCase().includes(q)
+          );
+        }
         return list;
       }
 
       function setView(navName, caseFilter = activeCaseFilter) {
         activeNav = navName;
         activeCaseFilter = caseFilter ?? '';
+        toggleDrawer(false);
 
-        document.querySelectorAll('.nav-item[data-nav]').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === navName));
+        document.querySelectorAll('[data-nav]').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === navName));
         document.querySelectorAll('.case-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.case === activeCaseFilter));
 
         const isOffice = navName === 'office';
@@ -836,20 +1175,21 @@
         $('#viewRadar').classList.toggle('active', !isOffice);
 
         if (isOffice) {
-          $('#topbarTitle').textContent = 'Escritório ZHEP · Equipe em Operação';
-          $('#topbarSub').textContent = 'Atlas, Hunter, Dev (Codex), Sentinel (QA) e Scribe em tempo real';
+          $('#topbarTitle').textContent = 'Escritório & Agentes';
+          $('#topbarSub').textContent = 'Clique em um agente ou envie uma tarefa real para a equipe';
         } else if (navName === 'freelance') {
           $('#topbarTitle').textContent = 'Workana / Upwork';
-          $('#topbarSub').textContent = 'Qualificação e propostas em modo human-in-the-loop';
+          $('#topbarSub').textContent = 'Propostas qualificadas para você revisar e enviar';
         } else if (navName === 'approved') {
           $('#topbarTitle').textContent = 'Abordagens Aprovadas';
           $('#topbarSub').textContent = 'Prontas para envio com trava anti-duplicidade';
         } else {
           $('#topbarTitle').textContent = 'Radar Comercial';
-          $('#topbarSub').textContent = 'Prospecção privada com auditoria técnica pré-IA e portfólio ZHEP';
+          $('#topbarSub').textContent = 'Prospecção privada com auditoria pré-IA e cases ZHEP';
         }
 
         if (!isOffice) {
+          $('#radarSplit').classList.remove('mobile-detail');
           renderLeads();
           renderDetails();
         }
@@ -875,7 +1215,7 @@
       function renderLeads() {
         const list = visibleLeads();
         if (!list.length) {
-          $('#leadList').innerHTML = '<div style="padding:28px;color:var(--muted);font-size:12px;">Nenhum lead neste filtro. Clique em "Novo lead / Workana" para adicionar.</div>';
+          $('#leadList').innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12px;">Nenhum lead encontrado neste filtro.</div>';
           selectedLeadId = null;
           return;
         }
@@ -900,7 +1240,7 @@
       function renderDetails() {
         const l = visibleLeads().find(item => item.id === selectedLeadId);
         if (!l) {
-          $('#details').innerHTML = '<div style="color:var(--muted);font-size:13px;">Selecione um lead na coluna à esquerda para abrir o dossiê completo.</div>';
+          $('#details').innerHTML = '<div style="color:var(--muted);font-size:13px;">Selecione um lead na lista para abrir o dossiê completo.</div>';
           return;
         }
 
@@ -920,7 +1260,10 @@
               <div class="dossier-loc">${esc(l.location)}${l.website ? ` · <a href="${esc(l.website)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">${esc(l.website)}</a>` : ''}</div>
               <div class="dossier-tags">${chips.join('')}</div>
             </div>
-            <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}" style="padding:6px 10px;font-size:11px;">${esc(l.status)}</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              ${l.website ? '<button class="btn sm" id="reauditBtn">Reauditar site</button>' : ''}
+              <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}" style="padding:6px 10px;font-size:11px;">${esc(l.status)}</span>
+            </div>
           </div>
 
           <div class="score-strip">
@@ -940,10 +1283,10 @@
           </div>
 
           <div>
-            <div class="section-kicker">Abordagem / proposta (editável diretamente)</div>
+            <div class="section-kicker">Abordagem / proposta (edite aqui antes de aprovar)</div>
             <textarea class="composer-box" id="composerBox">${esc(l.message || '')}</textarea>
             <div class="composer-actions">
-              <div style="display:flex;gap:8px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn" id="copyMsgBtn">Copiar texto</button>
                 <button class="btn" id="saveMsgBtn">Salvar edição</button>
               </div>
@@ -954,27 +1297,23 @@
       }
 
       function renderOfficeUI(data) {
-        $('#officeSyncTime').textContent = `Atualizado ${new Date(data.updatedAt).toLocaleTimeString('pt-BR')}`;
+        $('#officeSyncTime').textContent = `Ao vivo · ${new Date(data.updatedAt).toLocaleTimeString('pt-BR')}`;
 
-        const pEl = $('#statusPaperclip');
-        pEl.textContent = data.paperclip?.connected ? 'online' : 'offline';
-        pEl.className = data.paperclip?.connected ? 'conn-on' : '';
-
-        const cEl = $('#statusCubicle');
         const cubOn = Boolean(data.cubicle?.connected);
-        cEl.textContent = cubOn ? 'online' : 'offline';
-        cEl.className = cubOn ? 'conn-on' : '';
         $('#openCubicleBtn').style.display = cubOn ? 'inline-flex' : 'none';
+        $('#modalOpenCubicleBtn').style.display = cubOn ? 'inline-flex' : 'none';
 
         $('#railAgentList').innerHTML = (data.agents || []).map(a => `
-          <button class="rail-agent" data-focus-agent="${esc(a.id)}" title="${esc(a.currentTask)}">
+          <button class="rail-agent ${a.id === selectedAgentId ? 'focused' : ''}" data-focus-agent="${esc(a.id)}" title="${esc(a.currentTask)}">
             <span class="rail-agent-left">
               <span class="dot" style="background:${STATE_COLORS[a.state] || STATE_COLORS.idle}"></span>
               <span>${esc(a.name)}</span>
             </span>
-            <span class="rail-state">${esc(a.state === 'waiting_approval' ? 'pedro' : a.state)}</span>
+            <span class="rail-state">${esc(STATE_LABELS[a.state] || a.state)}</span>
           </button>
         `).join('');
+
+        renderSpotlight();
 
         if (Array.isArray(data.logs) && data.logs.length) {
           $('#agentLogFeed').innerHTML = data.logs.map(log => `
@@ -989,6 +1328,28 @@
         }
       }
 
+      async function pollConnections() {
+        try {
+          const c = await api('/api/system/connections');
+          const setBadge = (dotSel, lblSel, on, onText, offText) => {
+            $(dotSel).style.background = on ? '#57c88e' : '#e4b04c';
+            const el = $(lblSel);
+            el.textContent = on ? onText : offText;
+            el.className = on ? 'pill-mini ok' : 'pill-mini';
+          };
+          setBadge('#dotCodex', '#lblCodex', c.codex.connected, 'conectado', 'falta login');
+          setBadge('#dotPaperclip', '#lblPaperclip', c.paperclip.connected, 'online', c.paperclip.initialized ? 'parado' : 'não iniciado');
+          setBadge('#dotCubicle', '#lblCubicle', c.cubicle.connected, 'online', 'offline');
+          setBadge('#dotPlaces', '#lblPlaces', c.googlePlaces.connected, 'chave ativa', 'pendente');
+          setBadge('#dotWpp', '#lblWpp', c.whatsapp.connected, 'conectado', 'pendente');
+
+          const activeCount = [c.codex.connected, c.paperclip.connected, c.cubicle.connected, c.googlePlaces.connected, c.whatsapp.connected].filter(Boolean).length;
+          const pill = $('#connSummaryPill');
+          pill.textContent = `${activeCount}/5`;
+          pill.className = activeCount >= 2 ? 'pill-mini ok' : 'pill-mini';
+        } catch {}
+      }
+
       async function pollOffice() {
         try {
           officeData = await api('/api/office/state');
@@ -999,13 +1360,12 @@
         }
       }
 
-      let latestUpdateInfo = null;
-
       async function checkUpdates(manual = false) {
         const btn = $('#checkUpdateBtn');
+        const label = $('#updateBtnLabel');
         if (manual) {
           btn.disabled = true;
-          btn.textContent = 'Verificando GitHub...';
+          label.textContent = 'Verificando...';
         }
         try {
           const info = await api('/api/system/update-status');
@@ -1013,12 +1373,12 @@
           if (info.currentVersion) $('#statusVersion').textContent = `v${info.currentVersion}`;
           if (info.updateAvailable) {
             btn.classList.add('primary');
-            btn.textContent = `Atualizar para v${info.latestVersion} ↗`;
-            if (manual) toast(`Nova versão disponível (v${info.latestVersion})! Clique novamente para atualizar.`);
+            label.textContent = `Atualizar → v${info.latestVersion}`;
+            if (manual) toast(`Nova versão disponível (v${info.latestVersion})! Clique novamente para instalar.`);
           } else {
             btn.classList.remove('primary');
-            btn.textContent = info.offline ? 'Verificar atualizações (offline)' : 'Atualizado · verificar';
-            if (manual) toast(info.offline ? 'Sem acesso ao GitHub no momento.' : `Você já está na versão mais recente (v${info.currentVersion}).`);
+            label.textContent = 'Atualizações';
+            if (manual) toast(info.offline ? 'Sem acesso ao GitHub agora.' : `ZHEP Studio já está atualizado (v${info.currentVersion}).`);
           }
         } catch {
           if (manual) toast('Não foi possível verificar atualizações agora.');
@@ -1030,15 +1390,39 @@
       async function syncAll() {
         const [leads, health] = await Promise.all([api('/api/leads'), api('/api/health')]);
         allLeads = leads;
-        const wEl = $('#statusWpp');
-        wEl.textContent = health.whatsapp ? 'conectado' : 'pendente';
-        wEl.className = health.whatsapp ? 'conn-on' : '';
         if (health.version) $('#statusVersion').textContent = `v${health.version}`;
         renderMetrics();
         renderLeads();
         renderDetails();
-        await pollOffice();
+        await Promise.all([pollOffice(), pollConnections()]);
       }
+
+      // ===== NAVEGAÇÃO & DRAWER =====
+      $('#openDrawerBtn').addEventListener('click', () => toggleDrawer(true));
+      $('#closeDrawerBtn').addEventListener('click', () => toggleDrawer(false));
+      $('#drawerBackdrop').addEventListener('click', () => toggleDrawer(false));
+
+      $('#leadSearch').addEventListener('input', e => {
+        searchTerm = e.target.value.trim();
+        renderLeads();
+        renderDetails();
+      });
+      $('#backToListBtn').addEventListener('click', () => $('#radarSplit').classList.remove('mobile-detail'));
+
+      // ===== SPOTLIGHT & PRESETS =====
+      $('#spotAssignBtn').addEventListener('click', () => {
+        $('#cmdOwner').value = selectedAgentId;
+        $('#cmdPrompt').focus();
+        $('#cmdPrompt').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      document.querySelectorAll('.chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('#cmdOwner').value = btn.dataset.presetOwner;
+          $('#cmdPrompt').value = btn.dataset.presetText;
+          $('#cmdPrompt').focus();
+        });
+      });
 
       // ===== AÇÕES REAIS DOS AGENTES =====
       $('#commandForm').addEventListener('submit', async e => {
@@ -1057,7 +1441,7 @@
             toast(res.summary);
           } else {
             await api('/api/agents/atlas/dispatch', { method: 'POST', body: JSON.stringify({ title: prompt, owner }) });
-            toast(`Atlas despachou tarefa para ${owner.toUpperCase()}!`);
+            toast(`Atlas enviou a tarefa para ${owner.toUpperCase()}!`);
           }
           $('#cmdPrompt').value = '';
           await pollOffice();
@@ -1080,7 +1464,7 @@
 
       $('#runSentinelBtn').addEventListener('click', async () => {
         pixelOffice.dispatchTask('atlas', 'sentinel');
-        toast('Sentinel rodando suíte real de testes (npm test)...');
+        toast('Sentinel executando testes reais do sistema...');
         try {
           const res = await api('/api/agents/sentinel/run', { method: 'POST' });
           await pollOffice();
@@ -1101,15 +1485,24 @@
       });
 
       $('#goRadarBtn').addEventListener('click', () => setView('radar', ''));
-      $('#openCubicleBtn').addEventListener('click', () => {
+
+      const openCubicle = () => {
         if (officeData?.cubicle?.url) window.open(officeData.cubicle.url, '_blank');
-      });
-      $('#connectAgentsBtn').addEventListener('click', async () => {
-        try {
-          const res = await api('/api/system/connect-agents', { method: 'POST' });
-          toast(res.message || 'Assistente Codex + Paperclip aberto.');
-        } catch (err) { toast(err.message); }
-      });
+      };
+      $('#openCubicleBtn').addEventListener('click', openCubicle);
+      $('#modalOpenCubicleBtn').addEventListener('click', openCubicle);
+
+      // ===== CENTRAL DE CONEXÕES & ATUALIZAÇÕES =====
+      const openConnModal = () => {
+        toggleDrawer(false);
+        $('#connectionsModal').classList.add('open');
+        pollConnections();
+      };
+      $('#openConnectionsBtn').addEventListener('click', openConnModal);
+      $('#compactConnBtn').addEventListener('click', openConnModal);
+      $('#closeConnectionsModal').addEventListener('click', () => $('#connectionsModal').classList.remove('open'));
+      $('#connectionsModal').addEventListener('click', e => { if (e.target.id === 'connectionsModal') $('#connectionsModal').classList.remove('open'); });
+
       $('#checkUpdateBtn').addEventListener('click', async () => {
         if (latestUpdateInfo?.updateAvailable) {
           try {
@@ -1121,27 +1514,92 @@
         await checkUpdates(true);
       });
 
+      $('#placesKeyForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const key = $('#placesKeyInput').value.trim();
+        if (!key) return toast('Cole a chave GOOGLE_MAPS_API_KEY antes de salvar.');
+        try {
+          const res = await api('/api/system/env', { method: 'POST', body: JSON.stringify({ GOOGLE_MAPS_API_KEY: key }) });
+          $('#placesKeyInput').value = '';
+          toast(res.message);
+          await pollConnections();
+        } catch (err) { toast(err.message); }
+      });
+
+      $('#wppConfigForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const payload = {};
+        const t = $('#wppTokenInput').value.trim();
+        const p = $('#wppPhoneIdInput').value.trim();
+        const r = $('#wppRecipientInput').value.trim();
+        const tp = $('#wppTemplateInput').value.trim();
+        if (t) payload.WHATSAPP_ACCESS_TOKEN = t;
+        if (p) payload.WHATSAPP_PHONE_NUMBER_ID = p;
+        if (r) payload.WHATSAPP_ALERT_RECIPIENT = r;
+        if (tp) payload.WHATSAPP_TEMPLATE_NAME = tp;
+        if (!Object.keys(payload).length) return toast('Preencha ao menos um campo do WhatsApp.');
+        try {
+          const res = await api('/api/system/env', { method: 'POST', body: JSON.stringify(payload) });
+          toast(res.message);
+          await pollConnections();
+        } catch (err) { toast(err.message); }
+      });
+
       document.addEventListener('click', async event => {
-        const nav = event.target.closest('.nav-item[data-nav]');
+        const nav = event.target.closest('[data-nav]');
         if (nav) { setView(nav.dataset.nav, nav.dataset.nav === 'radar' ? activeCaseFilter : ''); return; }
 
         const tab = event.target.closest('.case-tab');
         if (tab) { setView('radar', tab.dataset.case); return; }
 
         const card = event.target.closest('.lead-card');
-        if (card) { selectedLeadId = card.dataset.lead; renderLeads(); renderDetails(); return; }
+        if (card) {
+          selectedLeadId = card.dataset.lead;
+          renderLeads();
+          renderDetails();
+          if (window.innerWidth <= 860) $('#radarSplit').classList.add('mobile-detail');
+          return;
+        }
 
         const railAg = event.target.closest('[data-focus-agent]');
         if (railAg) {
-          pixelOffice.setSelected(railAg.dataset.focusAgent);
+          selectedAgentId = railAg.dataset.focusAgent;
+          pixelOffice.setSelected(selectedAgentId);
           setView('office', '');
+          renderSpotlight();
+          if (officeData) renderOfficeUI(officeData);
+          return;
+        }
+
+        const connBtn = event.target.closest('[data-connect]');
+        if (connBtn) {
+          const target = connBtn.dataset.connect;
+          connBtn.disabled = true;
+          try {
+            const res = await api('/api/system/connect-agents', { method: 'POST', body: JSON.stringify({ target }) });
+            toast(res.message);
+            setTimeout(() => { pollConnections(); pollOffice(); }, 2500);
+          } catch (err) { toast(err.message); }
+          finally { connBtn.disabled = false; }
           return;
         }
 
         if (event.target.closest('#testWhatsApp')) {
           try {
             const res = await api('/api/notifications/test', { method: 'POST' });
-            toast(res.sent ? 'Alerta enviado no WhatsApp!' : 'Alerta registrado localmente (falta token WhatsApp no .env).');
+            toast(res.sent ? 'Alerta enviado no WhatsApp!' : 'Alerta registrado localmente (falta preencher as chaves do WhatsApp).');
+          } catch (err) { toast(err.message); }
+          return;
+        }
+
+        if (event.target.closest('#reauditBtn')) {
+          const l = allLeads.find(x => x.id === selectedLeadId);
+          if (!l) return;
+          toast(`Auditando site de ${l.name}...`);
+          try {
+            await api(`/api/leads/${l.id}/analyze`, { method: 'POST' });
+            await syncAll();
+            toast('Site reauditado e pontuação atualizada!');
           } catch (err) { toast(err.message); }
           return;
         }
@@ -1178,7 +1636,7 @@
         }
       });
 
-      // Modais
+      // Modais de Lead e Captação
       $('#newLeadBtn').addEventListener('click', () => $('#leadModal').classList.add('open'));
       $('#cancelLeadModal').addEventListener('click', () => $('#leadModal').classList.remove('open'));
       $('#leadModal').addEventListener('click', e => { if (e.target.id === 'leadModal') $('#leadModal').classList.remove('open'); });
@@ -1211,6 +1669,7 @@
           selectedLeadId = created.id;
           setView(isFree ? 'freelance' : 'radar', '');
           await syncAll();
+          if (window.innerWidth <= 860) $('#radarSplit').classList.add('mobile-detail');
           toast(`"${created.name}" qualificado com case ${created.portfolioCase}.`);
         } catch (err) { toast(err.message); }
       });
@@ -1245,6 +1704,7 @@
         syncAll().catch(() => toast('Inicie o servidor com "npm start".'));
         checkUpdates(false);
         setInterval(pollOffice, 2500);
+        setInterval(pollConnections, 6000);
       });
     })();
   </script>

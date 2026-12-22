@@ -80,16 +80,29 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status e /api/portfolio retornam versão 0.4.0 e os 5 cases oficiais', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.5.0', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.4.0');
+  assert.equal(health.data.version, '0.5.0');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.4.0');
+  assert.equal(upd.data.currentVersion, '0.5.0');
+
+  const conn = await api('/api/system/connections');
+  assert.equal(conn.status, 200);
+  assert.equal(conn.data.ok, true);
+  assert.equal(typeof conn.data.codex.connected, 'boolean');
+  assert.equal(typeof conn.data.paperclip.connected, 'boolean');
+
+  const envSave = await api('/api/system/env', {
+    method: 'POST',
+    body: JSON.stringify({ WHATSAPP_TEMPLATE_NAME: 'zhep_teste_tpl' })
+  });
+  assert.equal(envSave.status, 200);
+  assert.deepEqual(envSave.data.saved, ['WHATSAPP_TEMPLATE_NAME']);
 
   const portfolio = await api('/api/portfolio');
   assert.equal(portfolio.status, 200);

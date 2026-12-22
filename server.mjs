@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditWebsite } from './lib/site-audit.mjs';
@@ -114,7 +115,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 
 const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
 
@@ -302,17 +303,90 @@ createServer(async (req, res) => {
         googlePlaces: Boolean(process.env.GOOGLE_MAPS_API_KEY)
       });
     }
+    if (req.method === 'GET' && url.pathname === '/api/system/connections') {
+      const codexHome = process.env.CODEX_HOME || (process.platform === 'win32' ? 'E:\\dev\\zhep\\.codex' : path.join(os.homedir(), '.codex'));
+      const paperclipHome = process.env.PAPERCLIP_HOME || (process.platform === 'win32' ? 'E:\\dev\\zhep\\.paperclip' : path.join(os.homedir(), '.paperclip'));
+      const exists = async p => { try { await stat(p); return true; } catch { return false; } };
+      const probe = async targetUrl => {
+        try {
+          const c = new AbortController();
+          const t = setTimeout(() => c.abort(), 700);
+          const r = await fetch(targetUrl, { signal: c.signal });
+          clearTimeout(t);
+          return r.ok || r.status < 500;
+        } catch { return false; }
+      };
+      const [codexAuth, paperclipInit, paperclipOnline, cubicleOnline] = await Promise.all([
+        exists(path.join(codexHome, 'auth.json')),
+        exists(path.join(paperclipHome, 'instances')),
+        probe((process.env.PAPERCLIP_URL || 'http://127.0.0.1:3100').replace(/\/$/, '') + '/api/health'),
+        probe((process.env.CUBICLE_URL || 'http://127.0.0.1:3200').replace(/\/$/, '') + '/')
+      ]);
+      const wpp = whatsAppConfig();
+      const whatsappReady = Boolean(wpp.token && wpp.phoneNumberId && wpp.recipient && wpp.template);
+      const googlePlacesReady = Boolean(process.env.GOOGLE_MAPS_API_KEY);
+      return reply(res, 200, {
+        ok: true,
+        codex: { connected: codexAuth, home: codexHome },
+        paperclip: { connected: paperclipOnline, initialized: paperclipInit, url: 'http://127.0.0.1:3100' },
+        cubicle: { connected: cubicleOnline, url: 'http://127.0.0.1:3200' },
+        googlePlaces: { connected: googlePlacesReady },
+        whatsapp: { connected: whatsappReady }
+      });
+    }
     if (req.method === 'POST' && url.pathname === '/api/system/connect-agents') {
+      const data = await body(req);
+      const target = ['all', 'codex', 'paperclip', 'cubicle'].includes(data.target) ? data.target : 'all';
       if (process.platform === 'win32') {
         const scriptPath = path.join(root, 'scripts', 'conectar-agentes.ps1');
-        spawn('cmd.exe', ['/c', 'start', '', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], {
+        if (target === 'cubicle') {
+          spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', scriptPath, '-Target', 'cubicle'], {
+            cwd: root,
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true
+          }).unref();
+          return reply(res, 200, { ok: true, message: 'Iniciando Cubicle em segundo plano (:3200)... aguarde alguns segundos.' });
+        }
+        spawn('cmd.exe', ['/c', 'start', '', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-Target', target], {
           cwd: root,
           detached: true,
           stdio: 'ignore'
         }).unref();
-        return reply(res, 200, { ok: true, message: 'Assistente de login Codex + Paperclip aberto no Windows.' });
+        const labels = {
+          codex: 'Janela de login do Codex aberta. Conclua o login e volte para cá.',
+          paperclip: 'Assistente do Paperclip aberto. Conclua a configuração e volte para cá.',
+          all: 'Assistente de conexão Codex + Paperclip aberto. Conclua e volte para cá.'
+        };
+        return reply(res, 200, { ok: true, message: labels[target] });
       }
       return reply(res, 200, { ok: true, message: 'Disponível no app local Windows.' });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/system/env') {
+      const data = await body(req);
+      const allowed = ['GOOGLE_MAPS_API_KEY', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_ALERT_RECIPIENT', 'WHATSAPP_TEMPLATE_NAME'];
+      const updates = {};
+      for (const key of allowed) {
+        if (typeof data[key] === 'string') {
+          const clean = data[key].replace(/[\r\n]/g, '').trim();
+          updates[key] = clean;
+        }
+      }
+      const keys = Object.keys(updates);
+      if (!keys.length) throw httpError(422, 'Nenhuma chave válida informada.');
+      const envPath = process.env.ZHEP_DB_FILE ? path.join(dbDir, '.env.test') : path.join(root, '.env');
+      let existing = '';
+      try { existing = await readFile(envPath, 'utf8'); } catch {}
+      const lines = existing ? existing.split(/\r?\n/) : [];
+      for (const key of keys) {
+        const val = updates[key];
+        process.env[key] = val;
+        const idx = lines.findIndex(line => line.startsWith(`${key}=`));
+        if (idx >= 0) lines[idx] = `${key}=${val}`;
+        else lines.push(`${key}=${val}`);
+      }
+      await writeFile(envPath, lines.filter((l, i, arr) => i < arr.length - 1 || l !== '').join('\n') + '\n', 'utf8');
+      return reply(res, 200, { ok: true, saved: keys, message: 'Configurações salvas e aplicadas imediatamente!' });
     }
     if (req.method === 'GET' && url.pathname === '/api/system/update-status') {
       const checkedAt = new Date().toISOString();
