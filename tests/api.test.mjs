@@ -261,3 +261,18 @@ test('GET /api/office/state e GET /office entregam a camada Pixel Art desacoplad
   assert.match(html, /ZHEP OFFICE/);
   assert.match(html, /officeCanvas/);
 });
+
+test('POST /api/agents/hunter/run e /scribe/run executam ações reais e registram logs', async () => {
+  const hunterRes = await api('/api/agents/hunter/run', { method: 'POST' });
+  assert.equal(hunterRes.status, 200);
+  assert.equal(hunterRes.data.ok, true);
+  assert.ok(hunterRes.data.updated >= 3);
+
+  const scribeRes = await api('/api/agents/scribe/run', { method: 'POST' });
+  assert.equal(scribeRes.status, 200);
+  assert.equal(scribeRes.data.ok, true);
+  assert.match(scribeRes.data.file, /^docs\/relatorio-\d{4}-\d{2}-\d{2}\.md$/);
+
+  const state = await api('/api/office/state');
+  assert.ok(Array.isArray(state.data.logs) && state.data.logs.length >= 2);
+});

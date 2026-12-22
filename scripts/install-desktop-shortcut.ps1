@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $repoDir = Split-Path -Parent $PSScriptRoot
 $iconPath = Join-Path $repoDir 'dist\brand\zhep.ico'
 $vbsLauncher = Join-Path $repoDir 'Abrir ZHEP Studio.vbs'
-$psLauncher = Join-Path $repoDir 'scripts\open-zhep-app.ps1'
+$connectCmd = Join-Path $repoDir 'Conectar Agentes (Codex + Paperclip).cmd'
 $updaterCmd = Join-Path $repoDir 'Instalar-ZHEP-Studio.cmd'
 
 $wsh = New-Object -ComObject WScript.Shell
@@ -25,23 +25,21 @@ foreach ($dir in $destinations) {
   $s1.TargetPath = 'wscript.exe'
   $s1.Arguments = "`"$vbsLauncher`""
   $s1.WorkingDirectory = $repoDir
-  $s1.Description = 'ZHEP DEV — Hunter Comercial + Escritório Pixel Art'
+  $s1.Description = 'ZHEP Studio — Agentes Pixel Art + Radar Comercial (auto-update ativo)'
   if (Test-Path $iconPath) { $s1.IconLocation = "$iconPath,0" }
   $s1.Save()
 
-  $s2 = $wsh.CreateShortcut((Join-Path $dir 'ZHEP Office (Pixel Art).lnk'))
-  $s2.TargetPath = 'powershell.exe'
-  $s2.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$psLauncher`" -OfficeOnly"
+  $s2 = $wsh.CreateShortcut((Join-Path $dir 'Conectar Agentes ZHEP.lnk'))
+  $s2.TargetPath = $connectCmd
   $s2.WorkingDirectory = $repoDir
-  $s2.WindowStyle = 7
-  $s2.Description = 'ZHEP Office — Mini agentes em Pixel Art ao vivo'
+  $s2.Description = 'Autenticar Codex + Paperclip + Cubicle no disco E:'
   if (Test-Path $iconPath) { $s2.IconLocation = "$iconPath,0" }
   $s2.Save()
 
   $s3 = $wsh.CreateShortcut((Join-Path $dir 'Atualizar ZHEP Studio.lnk'))
   $s3.TargetPath = $updaterCmd
   $s3.WorkingDirectory = $repoDir
-  $s3.Description = 'Atualizar ZHEP Studio pelo GitHub'
+  $s3.Description = 'Forçar atualização completa do ZHEP Studio'
   if (Test-Path $iconPath) { $s3.IconLocation = "$iconPath,0" }
   $s3.Save()
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="ZHEP DEV — Operação interna: ZHEP Hunter e Escritório Pixel Art" />
-  <title>ZHEP DEV — Hunter &amp; Office</title>
+  <meta name="description" content="ZHEP Studio — Operação privada: Agentes em Pixel Art e Radar Comercial" />
+  <title>ZHEP Studio</title>
   <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <style>
     @font-face {
@@ -15,518 +15,480 @@
       font-display: swap;
     }
 
-    /* Tokens oficiais extraídos de pedroamaralmoreira/zhep-dev (studio.css) */
     :root {
-      --space: #07080d;
-      --surface: #0c0c13;
-      --panel: #101116;
-      --panel-hover: #15161e;
-      --graphite: #1e2022;
+      --bg: #07080d;
+      --rail: #090a10;
+      --surface: #0e1017;
+      --elevated: #141620;
       --wine: #270d19;
       --crimson: #8b1e29;
-      --crimson-hover: #a72b3b;
-      --crimson-border: #b14b58;
+      --crimson-hi: #a82838;
+      --crimson-line: #b84a59;
       --red: #e63850;
-      --paper: #f5f4f0;
-      --quiet: #aaa7ad;
-      --muted: #8c8792;
-      --line: #f5f4f026;
-      --line-soft: #ffffff12;
+      --ink: #f5f4f0;
+      --muted: #9b96a3;
+      --dim: #64606d;
+      --hairline: rgba(245, 244, 240, 0.10);
+      --hairline-strong: rgba(245, 244, 240, 0.18);
       --ok: #57c88e;
       --warn: #e4b04c;
       --info: #87a9ff;
-      --gutter: clamp(20px, 4vw, 64px);
-      --studio-ease: cubic-bezier(.16, 1, .3, 1);
+      --ease: cubic-bezier(.16, 1, .3, 1);
     }
 
     * { box-sizing: border-box; }
-    html { min-height: 100%; background: var(--space); color-scheme: dark; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color-scheme: dark; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(ellipse 68% 42% at 84% 0%, #270d1995 0%, transparent 62%),
-        radial-gradient(ellipse 40% 30% at 12% 10%, #18202a55 0%, transparent 55%),
-        var(--space);
-      color: var(--paper);
+      color: var(--ink);
       font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 14px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(ellipse 65% 50% at 92% 0%, rgba(139, 30, 41, 0.22) 0%, transparent 58%),
+        radial-gradient(ellipse 45% 40% at 15% 100%, rgba(39, 13, 25, 0.35) 0%, transparent 60%),
+        var(--bg);
+      overflow: hidden;
     }
-    ::selection { color: #fff; background: var(--crimson); }
+    ::selection { background: var(--crimson); color: #fff; }
     button, input, select, textarea { font: inherit; color: inherit; }
-    button { cursor: pointer; background: none; border: 0; }
+    button { background: none; border: 0; cursor: pointer; }
     a { color: inherit; text-decoration: none; }
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
-      outline: 2px solid var(--paper);
-      outline-offset: 4px;
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(245, 244, 240, 0.14); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(245, 244, 240, 0.26); }
+
+    /* Shell de aplicativo desktop fluido (sem barras empilhadas) */
+    .shell {
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      height: 100vh;
+      width: 100vw;
     }
 
-    /* Header arquitetural espelhando .studio-nav de zhep-dev */
-    .studio-nav {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      height: 78px;
-      padding: 0 var(--gutter);
+    /* Sidebar arquitetural limpa */
+    .rail {
+      background: var(--rail);
+      border-right: 1px solid var(--hairline);
       display: flex;
-      align-items: center;
-      gap: 28px;
-      background: #07080df0;
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--line);
+      flex-direction: column;
+      padding: 22px 16px 18px;
+      gap: 24px;
+      overflow-y: auto;
     }
-    .studio-brand {
+    .brand {
       display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-shrink: 0;
-    }
-    .studio-brand img {
-      display: block;
-      width: 112px;
-      height: auto;
-    }
-    .studio-brand > span {
-      font-size: 10px;
-      letter-spacing: .18em;
-      text-transform: uppercase;
-      color: #c2bdc5;
-      border-left: 1px solid #ffffff30;
-      padding-left: 14px;
-      white-space: nowrap;
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: clamp(16px, 2.2vw, 34px);
-      margin-left: auto;
-      overflow-x: auto;
-    }
-    .nav-link {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
+      flex-direction: column;
       gap: 8px;
-      padding: 12px 0;
-      font-size: 12px;
-      letter-spacing: .01em;
-      color: #c7c2cb;
-      white-space: nowrap;
-      transition: color .25s var(--studio-ease);
+      padding: 2px 8px 16px;
+      border-bottom: 1px solid var(--hairline);
     }
-    .nav-link > i {
-      font-style: normal;
+    .brand img { width: 108px; height: auto; display: block; }
+    .brand span {
       font-size: 9px;
-      color: #9e6573;
-      letter-spacing: .08em;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
     }
-    .nav-link > b {
-      font-weight: 500;
-      font-size: 10px;
-      color: var(--quiet);
-      padding: 2px 5px;
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-    }
-    .nav-link::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      bottom: 4px;
-      width: 100%;
-      height: 1px;
-      background: var(--red);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform .3s var(--studio-ease);
-    }
-    .nav-link:hover, .nav-link.active { color: var(--paper); }
-    .nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
 
-    /* Botões oficiais ZHEP */
-    .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 11px 18px;
-      border: 1px solid var(--crimson-border);
-      border-radius: 2px;
-      background: var(--crimson);
-      color: var(--paper);
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: background .25s, transform .25s var(--studio-ease);
-    }
-    .btn-primary:hover { background: var(--crimson-hover); transform: translateY(-1px); }
-    .btn-outline {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 15px;
-      border: 1px solid #f5f4f03a;
-      border-radius: 2px;
-      background: transparent;
-      color: var(--paper);
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: background .25s, border-color .25s;
-    }
-    .btn-outline:hover { background: #ffffff0c; border-color: #f5f4f070; }
-
-    /* Faixa ao vivo da equipe */
-    .telemetry-strip {
-      border-bottom: 1px solid var(--line-soft);
-      background: #0b0b11d8;
-      padding: 10px var(--gutter);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .telemetry-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
+    .nav-group { display: grid; gap: 3px; }
+    .nav-label {
       font-size: 9px;
       letter-spacing: .16em;
       text-transform: uppercase;
-      color: #b4acb8;
-      margin: 0;
+      color: var(--dim);
+      padding: 0 10px 6px;
     }
-    .kicker > span { color: var(--red); }
-    .status-dot {
-      display: inline-block;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
+    .nav-item {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: 450;
+      color: var(--muted);
+      transition: background .2s, color .2s;
+    }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.04); color: var(--ink); }
+    .nav-item.active { background: rgba(139, 30, 41, 0.18); color: var(--ink); font-weight: 500; }
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 2px;
       background: var(--red);
-      box-shadow: 0 0 10px #e6385080;
     }
-    .agent-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .agent-chip {
+    .nav-idx { font-size: 9px; color: #b56876; letter-spacing: .08em; width: 16px; }
+    .nav-badge {
+      margin-left: auto;
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Lista compacta de status da equipe na rail */
+    .rail-team {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      gap: 6px;
+    }
+    .rail-agent {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      color: #c8c4ce;
+      transition: background .15s;
+    }
+    .rail-agent:hover { background: rgba(255, 255, 255, 0.04); }
+    .rail-agent-left { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .rail-state { font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+    .rail-foot {
+      padding: 10px 8px 0;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 10px;
+      color: var(--dim);
+    }
+    .conn-line { display: flex; align-items: center; justify-content: space-between; }
+    .conn-on { color: var(--ok); }
+
+    /* Área principal sem bordas pesadas */
+    .stage {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Topbar minimalista única (58px) */
+    .topbar {
+      height: 58px;
+      flex-shrink: 0;
+      padding: 0 28px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(7, 8, 13, 0.72);
+      backdrop-filter: blur(14px);
+    }
+    .topbar-left { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+    .topbar-title { font-size: 16px; font-weight: 500; letter-spacing: -.03em; white-space: nowrap; }
+    .topbar-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .btn {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 5px 9px;
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-      background: var(--panel);
-      font-size: 11px;
-      color: var(--paper);
-      transition: border-color .2s, background .2s;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.02);
+      transition: background .2s, border-color .2s, transform .2s var(--ease);
+      white-space: nowrap;
     }
-    .agent-chip:hover { border-color: var(--crimson-border); background: var(--panel-hover); }
-    .chip-dot { width: 6px; height: 6px; border-radius: 50%; }
-    .chip-state { font-size: 10px; color: var(--quiet); letter-spacing: .04em; }
-    .telemetry-right {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 10px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--quiet);
+    .btn:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(245, 244, 240, 0.34); }
+    .btn:disabled { opacity: .45; cursor: wait; }
+    .btn.primary {
+      background: var(--crimson);
+      border-color: var(--crimson-line);
+      color: var(--ink);
     }
+    .btn.primary:hover { background: var(--crimson-hi); transform: translateY(-1px); }
+    .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+    .btn.ghost:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
 
-    /* Container principal */
-    main {
-      width: calc(100% - var(--gutter) * 2);
-      max-width: 1560px;
-      margin: 0 auto;
-      padding: 36px 0 64px;
-    }
-    .view { display: none; }
-    .view.active { display: block; }
+    /* Views ocupam 100% da altura restante */
+    .view { display: none; flex: 1; min-height: 0; overflow: hidden; }
+    .view.active { display: flex; flex-direction: column; }
 
-    .page-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-      flex-wrap: wrap;
-      padding-bottom: 28px;
-      border-bottom: 1px solid var(--line);
-    }
-    .page-head h1 {
-      font-size: clamp(30px, 3.8vw, 52px);
-      font-weight: 450;
-      letter-spacing: -.055em;
-      line-height: 1.06;
-      margin: 12px 0 0;
-    }
-    .page-head h1 em { font-style: normal; color: var(--muted); }
-    .page-head p {
-      margin: 10px 0 0;
-      color: var(--quiet);
-      font-size: 13px;
-      max-width: 560px;
-    }
-    .head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-
-    /* Barra de campanha e filtros de portfólio */
-    .filter-bar {
-      margin-top: 22px;
+    /* ========== VIEW 1: RADAR COMERCIAL (MASTER-DETAIL LIMPO) ========== */
+    .radar-strip {
+      flex-shrink: 0;
+      padding: 12px 28px;
+      border-bottom: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      padding: 14px 18px;
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-      background: linear-gradient(125deg, #13131b, #0c0d13);
+      background: rgba(12, 13, 20, 0.6);
     }
-    .campaign-info { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .live-pill {
-      font-size: 9px;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      color: #e49aa6;
-      background: #8b1e2928;
-      border: 1px solid #8b1e2966;
-      padding: 5px 8px;
-      border-radius: 2px;
-    }
-    .campaign-title { font-size: 14px; font-weight: 600; }
-    .campaign-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
-    .case-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .case-pill {
-      padding: 6px 10px;
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-      font-size: 11px;
-      color: #c2bdc5;
-      background: transparent;
-      transition: border-color .2s, background .2s, color .2s;
-    }
-    .case-pill:hover { border-color: #f5f4f055; color: var(--paper); }
-    .case-pill.active { background: var(--crimson); border-color: var(--crimson-border); color: var(--paper); }
-
-    /* Métricas editoriais */
-    .metrics {
-      margin-top: 20px;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(140px, 1fr));
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-      background: var(--surface);
-    }
-    .metric {
-      padding: 20px 22px;
-      border-right: 1px solid var(--line-soft);
-    }
-    .metric:last-child { border-right: 0; }
-    .metric-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--quiet); }
-    .metric-value { margin-top: 10px; font-size: 32px; font-weight: 450; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-    .metric-note { margin-top: 6px; font-size: 11px; color: var(--muted); }
-    .metric-note.accent { color: #d87b8a; }
-
-    /* Workspace: Fila + Dossiê */
-    .workspace {
-      margin-top: 22px;
-      display: grid;
-      grid-template-columns: minmax(420px, 1.35fr) minmax(320px, 1fr);
-      gap: 18px;
-      align-items: start;
-    }
-    .box {
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-      background: var(--panel);
-      overflow: hidden;
-    }
-    .box-head {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--line-soft);
+    .kpi-inline {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 20px;
+      font-size: 12px;
+      color: var(--muted);
     }
-    .box-title { font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
-    .box-sub { font-size: 11px; color: var(--quiet); margin-top: 2px; }
+    .kpi-inline strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 4px; }
+    .kpi-inline .warn { color: var(--warn); }
+    .kpi-inline .ok { color: var(--ok); }
+    .case-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .case-tab {
+      padding: 5px 10px;
+      border-radius: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      transition: background .15s, color .15s;
+    }
+    .case-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+    .case-tab.active { background: var(--crimson); color: var(--ink); }
 
-    .lead-list { display: grid; }
-    .lead-row {
+    .radar-split {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 370px 1fr;
+    }
+    .lead-stream {
+      border-right: 1px solid var(--hairline);
+      overflow-y: auto;
+      background: rgba(9, 10, 16, 0.45);
+    }
+    .lead-card {
       position: relative;
       width: 100%;
       text-align: left;
-      padding: 16px 20px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--hairline);
       display: grid;
-      grid-template-columns: minmax(150px, 1.3fr) minmax(110px, .85fr) minmax(120px, 1fr) 64px;
-      gap: 14px;
-      align-items: center;
-      border-bottom: 1px solid var(--line-soft);
-      transition: background .2s;
+      gap: 6px;
+      transition: background .18s;
     }
-    .lead-row:last-child { border-bottom: 0; }
-    .lead-row:hover, .lead-row.selected { background: var(--panel-hover); }
-    .lead-row.selected::before {
+    .lead-card:hover { background: rgba(255, 255, 255, 0.03); }
+    .lead-card.selected { background: rgba(139, 30, 41, 0.12); }
+    .lead-card.selected::before {
       content: "";
       position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
+      left: 0; top: 0; bottom: 0;
       width: 2px;
       background: var(--red);
     }
-    .lead-name { font-size: 13px; font-weight: 600; color: var(--paper); }
-    .lead-loc { font-size: 11px; color: var(--quiet); margin-top: 3px; }
-    .lead-tag {
-      display: inline-flex;
-      padding: 4px 7px;
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-      background: #171821;
+    .lead-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .lead-card-name { font-size: 14px; font-weight: 550; color: var(--ink); letter-spacing: -.015em; }
+    .lead-card-score { font-size: 16px; font-weight: 600; color: #e89ca8; font-variant-numeric: tabular-nums; }
+    .lead-card-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lead-card-reason { font-size: 12px; color: #8c8795; line-height: 1.45; }
+    .mini-pill {
       font-size: 10px;
-      color: #d6d1d9;
-      letter-spacing: .02em;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #d0cbd5;
     }
-    .lead-reason { font-size: 11px; color: #bdb8c2; line-height: 1.45; }
-    .lead-score { text-align: right; font-size: 22px; font-weight: 500; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-    .lead-score small { display: block; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--quiet); }
+    .mini-pill.approved { background: rgba(87, 200, 142, 0.14); color: var(--ok); }
+    .mini-pill.new { background: rgba(228, 176, 76, 0.14); color: var(--warn); }
 
-    /* Dossiê */
-    .dossier { padding: 20px; display: grid; gap: 16px; }
-    .dossier-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .dossier-name { font-size: 20px; font-weight: 500; letter-spacing: -.04em; line-height: 1.15; }
-    .dossier-loc { font-size: 12px; color: var(--quiet); margin-top: 4px; }
-    .status-badge {
-      padding: 5px 8px;
+    /* Dossiê aberto e respirável (estilo editorial) */
+    .dossier-pane {
+      overflow-y: auto;
+      padding: 32px clamp(24px, 4vw, 52px) 48px;
+    }
+    .dossier-inner { max-width: 780px; display: grid; gap: 26px; }
+    .dossier-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .dossier-eyebrow { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #c77282; margin-bottom: 8px; }
+    .dossier-title { font-size: clamp(24px, 2.8vw, 34px); font-weight: 450; letter-spacing: -.045em; line-height: 1.1; margin: 0; }
+    .dossier-loc { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .dossier-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .tag-chip {
+      font-size: 11px;
+      padding: 4px 9px;
+      border: 1px solid var(--hairline);
       border-radius: 2px;
+      background: rgba(255, 255, 255, 0.025);
+      color: #d7d2dc;
+    }
+    .tag-chip.case { border-color: rgba(184, 74, 89, 0.45); background: rgba(139, 30, 41, 0.16); color: #f6cfd4; }
+
+    .score-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .score-item { display: grid; gap: 6px; }
+    .score-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); }
+    .score-row strong { font-size: 22px; font-weight: 500; color: var(--ink); letter-spacing: -.04em; }
+    .score-line { height: 2px; background: rgba(255, 255, 255, 0.1); }
+    .score-line i { display: block; height: 100%; background: var(--red); }
+    .score-line.sys i { background: var(--ink); }
+
+    .section-kicker {
       font-size: 10px;
-      letter-spacing: .1em;
+      letter-spacing: .15em;
       text-transform: uppercase;
-      border: 1px solid #e4b04c55;
-      background: #e4b04c18;
-      color: #efd28e;
-      white-space: nowrap;
+      color: var(--dim);
+      margin-bottom: 10px;
     }
-    .status-badge.approved {
-      border-color: #57c88e55;
-      background: #57c88e18;
-      color: #8de6b7;
+    .ev-list { list-style: none; margin: 0; padding: 0; display: grid; }
+    .ev-list li {
+      padding: 10px 0;
+      border-top: 1px solid var(--hairline);
+      font-size: 13px;
+      color: #dad6df;
     }
-    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .meta-chip {
-      font-size: 10px;
-      padding: 4px 8px;
-      border-radius: 2px;
-      border: 1px solid var(--line-soft);
-      background: #15161f;
-      color: #d3ced7;
-    }
-    .meta-chip.case { border-color: #8b1e2988; background: #8b1e2924; color: #f2ccd1; }
-    .score-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .score-box {
-      padding: 12px 14px;
-      border: 1px solid var(--line-soft);
-      border-radius: 2px;
-      background: var(--surface);
-    }
-    .score-box small { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
-    .score-box strong { display: block; font-size: 24px; font-weight: 500; letter-spacing: -.05em; margin-top: 4px; }
-    .bar-track { margin-top: 8px; height: 2px; background: #ffffff18; }
-    .bar-track i { display: block; height: 100%; background: var(--red); }
-    .bar-track.sys i { background: var(--paper); }
-    .sublabel { font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: #9c94a1; margin-bottom: 8px; }
-    .evidence-list { list-style: none; margin: 0; padding: 0; display: grid; }
-    .evidence-list li {
-      padding: 9px 0;
-      border-top: 1px solid var(--line-soft);
-      font-size: 12px;
-      color: #d5d0d9;
-      line-height: 1.5;
-    }
-    .evidence-list li::before { content: "↗"; color: var(--red); margin-right: 10px; }
-    .message-box {
-      padding: 14px;
-      border: 1px solid var(--line-soft);
-      border-left: 2px solid var(--crimson);
-      background: #0b0b11;
-      font-size: 12px;
-      line-height: 1.65;
-      color: #ded9e1;
-      white-space: pre-wrap;
-    }
-    .dossier-actions { display: flex; gap: 10px; }
-    .dossier-actions > button { flex: 1; justify-content: center; }
+    .ev-list li::before { content: "↗"; color: var(--red); margin-right: 10px; }
 
-    /* Escritório Pixel Art no tema oficial ZHEP DEV */
-    .office-grid {
-      margin-top: 22px;
-      display: grid;
-      grid-template-columns: minmax(320px, 1.55fr) minmax(290px, .85fr);
-      gap: 18px;
-      align-items: start;
+    .composer-box {
+      width: 100%;
+      min-height: 126px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-left: 2px solid var(--crimson);
+      border-radius: 2px;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.65;
+      resize: vertical;
     }
-    .canvas-shell { padding: 16px; background: #090a0f; display: grid; gap: 14px; }
+    .composer-box:focus { outline: none; border-color: var(--crimson-line); }
+    .composer-actions {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ========== VIEW 2: ESCRITÓRIO PIXEL ART + CENTRAL DE COMANDO REAL ========== */
+    .office-layout {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) 390px;
+    }
+    .office-stage {
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    .canvas-frame {
+      position: relative;
+      padding: 12px;
+      background: #08090f;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 3px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    }
     canvas#officeCanvas {
       width: 100%;
       height: auto;
       display: block;
-      border: 1px solid var(--line);
-      border-radius: 2px;
-      background: #07080d;
       image-rendering: pixelated;
       cursor: pointer;
+      border-radius: 2px;
+    }
+    .office-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     .legend {
       display: flex;
       flex-wrap: wrap;
       gap: 14px;
       font-size: 10px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--quiet);
-    }
-    .legend span { display: inline-flex; align-items: center; gap: 7px; }
-    .sw { width: 8px; height: 8px; display: inline-block; }
-
-    .agent-list { display: grid; }
-    .agent-row {
-      width: 100%;
-      text-align: left;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--line-soft);
-      display: grid;
-      gap: 5px;
-      transition: background .2s;
-    }
-    .agent-row:last-child { border-bottom: 0; }
-    .agent-row:hover, .agent-row.selected { background: var(--panel-hover); }
-    .agent-row.selected { border-left: 2px solid var(--red); }
-    .agent-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .agent-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-    .state-pill {
-      font-size: 9px;
       letter-spacing: .1em;
       text-transform: uppercase;
-      padding: 3px 6px;
-      border-radius: 2px;
-      border: 1px solid var(--line-soft);
+      color: var(--muted);
     }
-    .st-working { border-color: #57c88e66; color: #84e4b2; background: #57c88e16; }
-    .st-reviewing { border-color: #87a9ff66; color: #a8c1ff; background: #87a9ff16; }
-    .st-waiting_approval { border-color: #e4b04c66; color: #f2cf83; background: #e4b04c18; }
-    .st-error { border-color: #e6385088; color: #ff8495; background: #e6385020; }
-    .st-idle { color: var(--quiet); background: #ffffff08; }
-    .agent-meta { font-size: 11px; color: var(--quiet); }
-    .agent-task { font-size: 12px; color: #ded9e1; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 7px; height: 7px; display: inline-block; }
 
-    /* Modal estilo editorial ZHEP */
+    /* Painel direito de controle REAL dos agentes */
+    .command-dock {
+      border-left: 1px solid var(--hairline);
+      background: rgba(9, 10, 16, 0.72);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .dock-section {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--hairline);
+      display: grid;
+      gap: 10px;
+    }
+    .cmd-form { display: grid; gap: 8px; }
+    .cmd-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .field-in {
+      width: 100%;
+      padding: 9px 11px;
+      background: var(--surface);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 3px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .field-in:focus { outline: none; border-color: var(--crimson-line); }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quick-btn {
+      padding: 10px 11px;
+      text-align: left;
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      background: var(--surface);
+      display: grid;
+      gap: 2px;
+      transition: border-color .2s, background .2s;
+    }
+    .quick-btn:hover { border-color: var(--crimson-line); background: var(--elevated); }
+    .quick-btn strong { font-size: 12px; font-weight: 550; color: var(--ink); }
+    .quick-btn small { font-size: 10px; color: var(--muted); }
+
+    .log-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 20px;
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+    }
+    .log-entry {
+      padding: 8px 10px;
+      border-left: 2px solid var(--dim);
+      background: rgba(255, 255, 255, 0.025);
+      line-height: 1.45;
+      color: #d2cdd8;
+    }
+    .log-entry.success { border-left-color: var(--ok); }
+    .log-entry.error { border-left-color: var(--red); }
+    .log-entry.warn { border-left-color: var(--warn); }
+    .log-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+
+    /* Modais limpos */
     .modal {
       position: fixed;
       inset: 0;
@@ -534,271 +496,278 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 18px;
-      background: #040508cc;
-      backdrop-filter: blur(8px);
+      padding: 20px;
+      background: rgba(4, 5, 9, 0.78);
+      backdrop-filter: blur(10px);
     }
     .modal.open { display: flex; }
     .modal-card {
-      width: min(560px, 100%);
-      max-height: 92vh;
-      overflow: auto;
-      padding: 26px;
-      border: 1px solid var(--line);
-      border-radius: 2px;
-      background: var(--panel);
-      box-shadow: 0 30px 90px #00000090;
+      width: min(540px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+      background: var(--surface);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 3px;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
     }
-    .modal-card h2 { margin: 8px 0 0; font-size: 22px; font-weight: 450; letter-spacing: -.04em; }
-    .modal-card p { margin: 8px 0 20px; font-size: 12px; color: var(--quiet); line-height: 1.6; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .modal-card h2 { margin: 6px 0 0; font-size: 22px; font-weight: 450; letter-spacing: -.04em; }
+    .modal-card p { margin: 8px 0 20px; font-size: 12px; color: var(--muted); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .form-grid .wide { grid-column: 1 / -1; }
-    .field label {
-      display: block;
-      font-size: 10px;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: #bdb6c2;
-      margin-bottom: 6px;
-    }
-    .field input, .field select, .field textarea {
-      width: 100%;
-      background: #0a0b10;
-      border: 1px solid #ffffff24;
-      border-radius: 2px;
-      padding: 10px 12px;
-      font-size: 12px;
-      color: var(--paper);
-    }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--crimson-border); outline: 0; }
-    .field textarea { resize: vertical; min-height: 88px; line-height: 1.6; }
-    .modal-actions { margin-top: 22px; display: flex; justify-content: flex-end; gap: 10px; }
+    .fg label { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .modal-foot { margin-top: 22px; display: flex; justify-content: flex-end; gap: 8px; }
 
     .toast {
       position: fixed;
       right: 22px;
       bottom: 22px;
-      z-index: 70;
+      z-index: 80;
       padding: 12px 16px;
-      border: 1px solid var(--crimson-border);
-      border-radius: 2px;
-      background: #121018;
-      color: var(--paper);
+      background: #14121b;
+      border: 1px solid var(--crimson-line);
+      border-radius: 3px;
       font-size: 12px;
-      transform: translateY(90px);
+      color: var(--ink);
+      transform: translateY(80px);
       opacity: 0;
-      transition: .25s var(--studio-ease);
-      max-width: 380px;
+      transition: .25s var(--ease);
+      max-width: 390px;
     }
     .toast.show { transform: translateY(0); opacity: 1; }
 
     @media (max-width: 1080px) {
-      .workspace, .office-grid { grid-template-columns: 1fr; }
-      .metrics { grid-template-columns: repeat(2, 1fr); }
-      .metric:nth-child(2) { border-right: 0; }
-      .metric:nth-child(1), .metric:nth-child(2) { border-bottom: 1px solid var(--line-soft); }
-    }
-    @media (max-width: 760px) {
-      .studio-nav { height: auto; padding-block: 12px; flex-wrap: wrap; gap: 12px; }
-      .studio-brand > span { display: none; }
-      .nav-links { width: 100%; margin-left: 0; }
-      .lead-row { grid-template-columns: 1fr 60px; }
-      .lead-row .lead-tag, .lead-row .lead-reason { display: none; }
-      .form-grid { grid-template-columns: 1fr; }
-      .form-grid .wide { grid-column: auto; }
+      .shell { grid-template-columns: 1fr; }
+      .rail { display: none; }
+      .radar-split, .office-layout { grid-template-columns: 1fr; }
+      .lead-stream { max-height: 36vh; border-right: 0; border-bottom: 1px solid var(--hairline); }
+      .command-dock { border-left: 0; border-top: 1px solid var(--hairline); }
     }
   </style>
 </head>
 <body>
-  <header class="studio-nav">
-    <a class="studio-brand" href="#radar" id="brandHome">
-      <img src="/brand/zhep-horizontal-dark.svg" alt="ZHEP DEV" />
-      <span>HUNTER · OPERAÇÃO INTERNA</span>
-    </a>
-    <nav class="nav-links" aria-label="Navegação principal">
-      <button class="nav-link active" data-nav="radar"><i>01</i> Radar <b id="navTotalCount">0</b></button>
-      <button class="nav-link" data-nav="office"><i>02</i> Escritório Pixel Art <b>5</b></button>
-      <button class="nav-link" data-nav="approved"><i>03</i> Aprovados <b id="navApprovedCount">0</b></button>
-      <button class="nav-link" data-nav="freelance"><i>04</i> Workana / Upwork <b id="navFreelanceCount">0</b></button>
-    </nav>
-    <button class="btn-primary" id="newLeadBtn">Novo lead / Workana <span>↗</span></button>
-  </header>
-
-  <div class="telemetry-strip">
-    <div class="telemetry-left">
-      <p class="kicker"><span class="status-dot"></span> EQUIPE VIRTUAL ZHEP</p>
-      <div class="agent-chips" id="liveAgentChips"></div>
-    </div>
-    <div class="telemetry-right">
-      <span id="stripPaperclip">PAPERCLIP: VERIFICANDO</span>
-      <button class="btn-outline" id="toggleOfficeBtn" style="padding:5px 10px;font-size:11px;">Abrir Escritório Pixel Art</button>
-    </div>
-  </div>
-
-  <main>
-    <!-- 01 · RADAR COMERCIAL -->
-    <section class="view active" id="viewRadar">
-      <div class="page-head">
-        <div>
-          <p class="kicker"><span>01</span> ZHEP HUNTER · PROSPECÇÃO PRIVADA</p>
-          <h1>Encontre. Qualifique. <em>Feche.</em></h1>
-          <p>Extensão operacional interna da ZHEP DEV: filtro técnico determinístico pré-IA, portfólio automático e aprovação humana com trava anti-duplicidade.</p>
-        </div>
-        <div class="head-actions">
-          <button class="btn-outline" id="testWhatsApp">Testar alerta WPP</button>
-          <button class="btn-outline" id="analyzeBtn">Recalcular análise</button>
-          <button class="btn-outline" id="newCampaign">+ Nova campanha</button>
-        </div>
+  <div class="shell">
+    <!-- Rail Lateral Minimalista ZHEP DEV -->
+    <aside class="rail">
+      <div class="brand">
+        <img src="/brand/zhep-horizontal-dark.svg" alt="ZHEP DEV" />
+        <span>STUDIO · USO PRIVADO</span>
       </div>
 
-      <section class="filter-bar">
-        <div class="campaign-info">
-          <span class="live-pill">Ativa</span>
-          <div>
-            <div class="campaign-title" id="campaignName">Oficinas e auto centers - Itajaí</div>
-            <div class="campaign-sub" id="campaignDetail">Itajaí · 20 km · Oferta: Site comercial com captação</div>
-          </div>
-        </div>
-        <div class="case-pills" id="caseFilterBar">
-          <button class="case-pill active" data-case="">Todos os cases</button>
-          <button class="case-pill" data-case="Amaral Auto & Náutica">Amaral</button>
-          <button class="case-pill" data-case="BIOVIA">BIOVIA</button>
-          <button class="case-pill" data-case="Tamarrado Shop">Tamarrado</button>
-          <button class="case-pill" data-case="PIBIC Check">PIBIC Check</button>
-          <button class="case-pill" data-case="CEAG">CEAG</button>
-        </div>
-      </section>
+      <nav class="nav-group" aria-label="Navegação">
+        <div class="nav-label">WORKSPACE</div>
+        <button class="nav-item active" data-nav="office"><span class="nav-idx">01</span> Escritório &amp; Agentes <span class="nav-badge">5</span></button>
+        <button class="nav-item" data-nav="radar"><span class="nav-idx">02</span> Radar Comercial <span class="nav-badge" id="navTotalCount">0</span></button>
+        <button class="nav-item" data-nav="freelance"><span class="nav-idx">03</span> Workana / Upwork <span class="nav-badge" id="navFreelanceCount">0</span></button>
+        <button class="nav-item" data-nav="approved"><span class="nav-idx">04</span> Aprovados <span class="nav-badge" id="navApprovedCount">0</span></button>
+      </nav>
 
-      <section class="metrics">
-        <div class="metric">
-          <div class="metric-label">Leads no Radar</div>
-          <div class="metric-value" id="totalMetric">0</div>
-          <div class="metric-note">Base local persistida</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Alta prioridade</div>
-          <div class="metric-value" id="priorityMetric">0</div>
-          <div class="metric-note">Potencial ≥ 75</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Aprovados</div>
-          <div class="metric-value" id="approvedMetric">0</div>
-          <div class="metric-note">Alerta único garantido</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Aguardando Pedro</div>
-          <div class="metric-value" id="pendingMetric">0</div>
-          <div class="metric-note accent">Aprovação humana obrigatória</div>
-        </div>
-      </section>
-
-      <section class="workspace">
-        <div class="box">
-          <div class="box-head">
-            <div>
-              <div class="box-title" id="queueTitle">Fila de recomendação</div>
-              <div class="box-sub">Filtro técnico determinístico + associação automática aos cases da ZHEP DEV.</div>
-            </div>
-            <button class="btn-outline" id="sortBtn" style="padding:6px 10px;font-size:11px;">Prioridade ↓</button>
-          </div>
-          <div class="lead-list" id="leadList"></div>
-        </div>
-
-        <div class="box">
-          <div class="box-head">
-            <div>
-              <div class="box-title">Dossiê do lead</div>
-              <div class="box-sub">Evidências objetivas, case do portfólio e rascunho de abordagem.</div>
-            </div>
-          </div>
-          <div class="dossier" id="details"></div>
-        </div>
-      </section>
-    </section>
-
-    <!-- 02 · ZHEP OFFICE PIXEL ART -->
-    <section class="view" id="viewOffice">
-      <div class="page-head">
-        <div>
-          <p class="kicker"><span>02</span> ZHEP OFFICE · MONITOR VISUAL DESACOPLADO</p>
-          <h1>Mini agentes <em>em operação.</em></h1>
-          <p>Camada somente leitura em Pixel Art na identidade da ZHEP DEV, lendo estados em tempo real do Paperclip, fila híbrida tasks/ e aprovações pendentes do Pedro.</p>
-        </div>
-        <div class="head-actions">
-          <button class="btn-outline" id="backToRadarBtn">← Voltar ao Radar</button>
-        </div>
+      <div class="rail-team">
+        <div class="nav-label">EQUIPE AO VIVO</div>
+        <div id="railAgentList"></div>
       </div>
 
-      <section class="office-grid">
-        <div class="box">
-          <div class="box-head">
-            <div>
-              <div class="box-title">Estúdio ZHEP DEV — Câmera ao Vivo</div>
-              <div class="box-sub">Clique em qualquer personagem para ver o status e a tarefa atual.</div>
-            </div>
-            <span class="live-pill" id="officeLastUpdate">Sincronizando</span>
-          </div>
-          <div class="canvas-shell">
-            <canvas id="officeCanvas" width="640" height="384"></canvas>
-            <div class="legend">
-              <span><i class="sw" style="background:#57c88e"></i> working</span>
-              <span><i class="sw" style="background:#87a9ff"></i> reviewing</span>
-              <span><i class="sw" style="background:#e4b04c"></i> waiting_approval</span>
-              <span><i class="sw" style="background:#8c8792"></i> idle</span>
-              <span><i class="sw" style="background:#e63850"></i> error</span>
-            </div>
-          </div>
-        </div>
+      <div class="rail-foot">
+        <div class="conn-line"><span>Paperclip (:3100)</span><strong id="statusPaperclip">offline</strong></div>
+        <div class="conn-line"><span>Cubicle (:3200)</span><strong id="statusCubicle">offline</strong></div>
+        <div class="conn-line"><span>WhatsApp Cloud</span><strong id="statusWpp">pendente</strong></div>
+      </div>
+    </aside>
 
-        <div class="box">
-          <div class="box-head">
-            <div>
-              <div class="box-title">Equipe Virtual (5 agentes)</div>
-              <div class="box-sub">Aprovação final: Pedro</div>
+    <!-- Área Principal -->
+    <div class="stage">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="topbar-title" id="topbarTitle">Escritório ZHEP · Equipe em Operação</div>
+          <div class="topbar-sub" id="topbarSub">Comande Atlas, Hunter, Dev, Sentinel e Scribe em tempo real</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn ghost" id="openCubicleBtn" style="display:none;">Abrir Cubicle ↗</button>
+          <button class="btn" id="openCaptureBtn">Captar Google Places</button>
+          <button class="btn primary" id="newLeadBtn">Novo lead / Workana <span>↗</span></button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: ESCRITÓRIO PIXEL ART + COMANDO REAL DOS AGENTES -->
+      <section class="view active" id="viewOffice">
+        <div class="office-layout">
+          <div class="office-stage">
+            <div class="canvas-frame">
+              <canvas id="officeCanvas" width="640" height="384"></canvas>
             </div>
-            <span class="meta-chip" id="officePaperclipBadge">Local</span>
+            <div class="office-bar">
+              <div class="legend">
+                <span><i style="background:#57c88e"></i> working</span>
+                <span><i style="background:#87a9ff"></i> reviewing</span>
+                <span><i style="background:#e4b04c"></i> waiting_approval</span>
+                <span><i style="background:#9b96a3"></i> idle</span>
+                <span><i style="background:#e63850"></i> error</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span style="font-size:11px;color:var(--muted);" id="officeSyncTime">Sincronizando...</span>
+                <button class="btn" id="testWhatsApp" style="padding:6px 10px;font-size:11px;">Testar WhatsApp</button>
+              </div>
+            </div>
           </div>
-          <div class="agent-list" id="officeAgentList"></div>
+
+          <!-- Central de Comando Real dos Agentes -->
+          <div class="command-dock">
+            <div class="dock-section">
+              <div class="section-kicker" style="margin:0;">MANDAR TAREFA PARA A EQUIPE (REAL)</div>
+              <form class="cmd-form" id="commandForm">
+                <input class="field-in" id="cmdPrompt" required placeholder="Ex.: Criar página de captura ou revisar server.mjs..." />
+                <div class="cmd-row">
+                  <select class="field-in" id="cmdOwner">
+                    <option value="dev">Dev (executar via Codex CLI)</option>
+                    <option value="atlas">Atlas (criar tarefa em tasks/)</option>
+                    <option value="hunter">Hunter (prospecção / fila)</option>
+                    <option value="sentinel">Sentinel (QA / revisão)</option>
+                    <option value="scribe">Scribe (documentação)</option>
+                  </select>
+                  <button class="btn primary" type="submit" id="cmdSubmitBtn">Enviar ↗</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="dock-section">
+              <div class="section-kicker" style="margin:0;">AÇÕES RÁPIDAS REAIS (1 CLIQUE)</div>
+              <div class="quick-grid">
+                <button class="quick-btn" id="runHunterBtn">
+                  <strong>Hunter · Qualificar</strong>
+                  <small>Audita sites e cases reais</small>
+                </button>
+                <button class="quick-btn" id="runSentinelBtn">
+                  <strong>Sentinel · QA</strong>
+                  <small>Executa npm test real</small>
+                </button>
+                <button class="quick-btn" id="runScribeBtn">
+                  <strong>Scribe · Relatório</strong>
+                  <small>Gera docs/relatorio.md</small>
+                </button>
+                <button class="quick-btn" id="goRadarBtn">
+                  <strong>Pedro · Aprovar</strong>
+                  <small><span id="dockPendingCount">0</span> lead(s) na fila</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="dock-section" style="padding-bottom:10px;border-bottom:0;">
+              <div class="section-kicker" style="margin:0;">ATIVIDADE REAL DOS AGENTES</div>
+            </div>
+            <div class="log-feed" id="agentLogFeed">
+              <div class="log-entry">Pronto para operar. Use os botões acima para colocar os agentes trabalhando de verdade.</div>
+            </div>
+          </div>
         </div>
       </section>
-    </section>
-  </main>
 
-  <!-- Modal Nova Campanha -->
-  <div class="modal" id="modal">
-    <div class="modal-card">
-      <p class="kicker"><span>01</span> NOVA CAMPANHA</p>
-      <h2>Configurar recorte comercial</h2>
-      <p>Defina nicho, cidade e oferta prioritária para organizar a fila do ZHEP Hunter.</p>
-      <form id="campaignForm">
-        <div class="form-grid">
-          <div class="wide field"><label for="campaignInput">Nome da campanha</label><input id="campaignInput" required placeholder="Ex.: Oficinas em Itajaí" /></div>
-          <div class="field"><label for="nicheInput">Nicho</label><input id="nicheInput" required placeholder="Ex.: Oficinas mecânicas" /></div>
-          <div class="field"><label for="locationInput">Cidade e raio</label><input id="locationInput" required placeholder="Ex.: Itajaí · 20 km" /></div>
-          <div class="wide field"><label for="offerInput">Oferta prioritária</label><select id="offerInput"><option>Site comercial com captação</option><option>Site com agendamento</option><option>Catálogo e pedidos por WhatsApp</option><option>Sistema de gestão personalizado</option></select></div>
+      <!-- VIEW 2: RADAR COMERCIAL (MASTER-DETAIL) -->
+      <section class="view" id="viewRadar">
+        <div class="radar-strip">
+          <div class="kpi-inline">
+            <span><strong id="totalMetric">0</strong> leads</span>
+            <span><strong id="priorityMetric">0</strong> alta prioridade</span>
+            <span><strong class="warn" id="pendingMetric">0</strong> aguardando Pedro</span>
+            <span><strong class="ok" id="approvedMetric">0</strong> aprovados</span>
+          </div>
+          <div class="case-tabs" id="caseFilterBar">
+            <button class="case-tab active" data-case="">Todos</button>
+            <button class="case-tab" data-case="Amaral Auto & Náutica">Amaral</button>
+            <button class="case-tab" data-case="BIOVIA">BIOVIA</button>
+            <button class="case-tab" data-case="Tamarrado Shop">Tamarrado</button>
+            <button class="case-tab" data-case="PIBIC Check">PIBIC Check</button>
+            <button class="case-tab" data-case="CEAG">CEAG</button>
+          </div>
         </div>
-        <div class="modal-actions"><button type="button" class="btn-outline" id="cancelModal">Cancelar</button><button class="btn-primary" type="submit">Criar campanha <span>↗</span></button></div>
-      </form>
+
+        <div class="radar-split">
+          <div class="lead-stream" id="leadList"></div>
+          <div class="dossier-pane">
+            <div class="dossier-inner" id="details"></div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
   <!-- Modal Novo Lead / Workana / Upwork -->
   <div class="modal" id="leadModal">
     <div class="modal-card">
-      <p class="kicker"><span>02</span> INTAKE INTELIGENTE</p>
+      <div class="section-kicker">INTAKE INTELIGENTE</div>
       <h2>Novo lead ou vaga Workana / Upwork</h2>
-      <p>Empresas locais passam pelo filtro técnico determinístico (HTTP/HTTPS, latência, mobile) antes de acionar IA. Workana/Upwork roda em modo human-in-the-loop.</p>
+      <p>Empresas locais passam pelo filtro técnico determinístico pré-IA. Vagas Workana/Upwork entram em modo human-in-the-loop para você aprovar e enviar.</p>
       <form id="leadForm">
         <div class="form-grid">
-          <div class="field"><label for="leadSource">Origem</label><select id="leadSource"><option value="manual">Empresa local (auditoria pré-IA)</option><option value="workana">Workana (human-in-the-loop)</option><option value="upwork">Upwork (human-in-the-loop)</option></select></div>
-          <div class="field"><label for="leadNiche">Segmento / Nicho</label><input id="leadNiche" placeholder="Oficina, Engenharia, Loja, Evento, Clínica" /></div>
-          <div class="wide field"><label for="leadName">Nome da empresa ou título da vaga</label><input id="leadName" required placeholder="Ex.: Auto Center Costa Verde / Landing page institucional" /></div>
-          <div class="field"><label for="leadLocation">Cidade / Localidade</label><input id="leadLocation" placeholder="Ex.: Itajaí · 4 km ou Remoto" /></div>
-          <div class="field"><label for="leadWebsite">Site da empresa ou link da vaga</label><input id="leadWebsite" placeholder="https://..." /></div>
-          <div class="wide field"><label for="leadBudget">Orçamento estimado (opcional)</label><input id="leadBudget" placeholder="Ex.: R$ 2.500 - R$ 4.000" /></div>
-          <div class="wide field"><label for="leadDescription">Contexto / texto da vaga</label><textarea id="leadDescription" placeholder="Cole o escopo da vaga ou observações..."></textarea></div>
+          <div class="fg">
+            <label for="leadSource">Origem</label>
+            <select class="field-in" id="leadSource">
+              <option value="manual">Empresa local (auditoria pré-IA)</option>
+              <option value="workana">Workana (human-in-the-loop)</option>
+              <option value="upwork">Upwork (human-in-the-loop)</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label for="leadNiche">Segmento</label>
+            <input class="field-in" id="leadNiche" placeholder="Oficina, Engenharia, Loja, Evento" />
+          </div>
+          <div class="fg wide">
+            <label for="leadName">Empresa ou título da vaga *</label>
+            <input class="field-in" id="leadName" required placeholder="Ex.: Auto Center Costa Verde / Landing page comercial" />
+          </div>
+          <div class="fg">
+            <label for="leadLocation">Cidade / Localidade</label>
+            <input class="field-in" id="leadLocation" placeholder="Itajaí · 4 km ou Remoto" />
+          </div>
+          <div class="fg">
+            <label for="leadWebsite">Site ou link da vaga</label>
+            <input class="field-in" id="leadWebsite" placeholder="https://..." />
+          </div>
+          <div class="fg wide">
+            <label for="leadBudget">Orçamento estimado (opcional)</label>
+            <input class="field-in" id="leadBudget" placeholder="Ex.: R$ 2.500 - R$ 4.000" />
+          </div>
+          <div class="fg wide">
+            <label for="leadDescription">Contexto / texto da vaga</label>
+            <textarea class="field-in" id="leadDescription" rows="3" placeholder="Cole o escopo da vaga ou observações..."></textarea>
+          </div>
         </div>
-        <div class="modal-actions"><button type="button" class="btn-outline" id="cancelLeadModal">Cancelar</button><button class="btn-primary" type="submit">Qualificar e salvar <span>↗</span></button></div>
+        <div class="modal-foot">
+          <button type="button" class="btn" id="cancelLeadModal">Cancelar</button>
+          <button type="submit" class="btn primary">Qualificar e adicionar ↗</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Captação Google Places -->
+  <div class="modal" id="captureModal">
+    <div class="modal-card">
+      <div class="section-kicker">CAPTAÇÃO AUTORIZADA · GOOGLE PLACES</div>
+      <h2>Captar empresas por nicho e cidade</h2>
+      <p>Consulta a API oficial do Google Places, executa o filtro técnico determinístico em cada empresa encontrada (HTTP/HTTPS, tempo de resposta, mobile) e qualifica com seus cases.</p>
+      <form id="captureForm">
+        <div class="form-grid">
+          <div class="fg wide">
+            <label for="capQuery">Nicho / Termo de busca *</label>
+            <input class="field-in" id="capQuery" required placeholder="Ex.: oficina mecânica diesel" />
+          </div>
+          <div class="fg">
+            <label for="capLocation">Cidade *</label>
+            <input class="field-in" id="capLocation" required value="Itajaí SC" />
+          </div>
+          <div class="fg">
+            <label for="capLimit">Limite de empresas</label>
+            <select class="field-in" id="capLimit">
+              <option value="5">5 empresas</option>
+              <option value="10" selected>10 empresas</option>
+              <option value="15">15 empresas</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" id="cancelCaptureModal">Cancelar</button>
+          <button type="submit" class="btn primary" id="captureSubmitBtn">Executar captação ↗</button>
+        </div>
       </form>
     </div>
   </div>
@@ -807,30 +776,42 @@
 
   <script type="module">
     import { createPixelOffice } from '/pixel-office.js';
+
     (() => {
       let allLeads = [];
-      let activeNav = window.location.hash === '#office' ? 'office' : 'radar';
+      let activeNav = window.location.hash === '#radar' ? 'radar' : 'office';
       let activeCaseFilter = '';
       let selectedLeadId = null;
-      let editingMessage = false;
+      let officeData = null;
 
       const $ = s => document.querySelector(s);
-      const escapeHTML = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[c]));
+      const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[c]));
+
+      const STATE_COLORS = { idle: '#8c8792', working: '#57c88e', reviewing: '#87a9ff', waiting_approval: '#e4b04c', error: '#e63850' };
 
       const api = async (path, options = {}) => {
-        const response = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
+        const res = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
         return data;
       };
 
-      function toast(message) {
+      function toast(msg) {
         const t = $('#toast');
-        t.textContent = message;
+        t.textContent = msg;
         t.classList.add('show');
-        clearTimeout(window._toastTimer);
-        window._toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+        clearTimeout(window._t);
+        window._t = setTimeout(() => t.classList.remove('show'), 3600);
       }
+
+      const pixelOffice = createPixelOffice($('#officeCanvas'), {
+        onSelect(agentId) {
+          if (officeData) {
+            const ag = (officeData.agents || []).find(a => a.id === agentId);
+            if (ag) toast(`${ag.name} (${ag.state}): ${ag.currentTask}`);
+          }
+        }
+      });
 
       function visibleLeads() {
         let list = [...allLeads];
@@ -843,22 +824,29 @@
       function setView(navName, caseFilter = activeCaseFilter) {
         activeNav = navName;
         activeCaseFilter = caseFilter ?? '';
-        editingMessage = false;
 
-        document.querySelectorAll('.nav-link').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === navName));
-        document.querySelectorAll('.case-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.case === activeCaseFilter));
+        document.querySelectorAll('.nav-item[data-nav]').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === navName));
+        document.querySelectorAll('.case-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.case === activeCaseFilter));
 
         const isOffice = navName === 'office';
-        $('#viewRadar').classList.toggle('active', !isOffice);
         $('#viewOffice').classList.toggle('active', isOffice);
-        $('#toggleOfficeBtn').textContent = isOffice ? 'Voltar ao Radar' : 'Abrir Escritório Pixel Art';
+        $('#viewRadar').classList.toggle('active', !isOffice);
+
+        if (isOffice) {
+          $('#topbarTitle').textContent = 'Escritório ZHEP · Equipe em Operação';
+          $('#topbarSub').textContent = 'Atlas, Hunter, Dev (Codex), Sentinel (QA) e Scribe em tempo real';
+        } else if (navName === 'freelance') {
+          $('#topbarTitle').textContent = 'Workana / Upwork';
+          $('#topbarSub').textContent = 'Qualificação e propostas em modo human-in-the-loop';
+        } else if (navName === 'approved') {
+          $('#topbarTitle').textContent = 'Abordagens Aprovadas';
+          $('#topbarSub').textContent = 'Prontas para envio com trava anti-duplicidade';
+        } else {
+          $('#topbarTitle').textContent = 'Radar Comercial';
+          $('#topbarSub').textContent = 'Prospecção privada com auditoria técnica pré-IA e portfólio ZHEP';
+        }
 
         if (!isOffice) {
-          $('#queueTitle').textContent = activeCaseFilter
-            ? `Fila filtrada · Case ${activeCaseFilter}`
-            : navName === 'approved' ? 'Abordagens aprovadas'
-            : navName === 'freelance' ? 'Vagas Workana / Upwork (human-in-the-loop)'
-            : 'Fila de recomendação';
           renderLeads();
           renderDetails();
         }
@@ -866,35 +854,42 @@
 
       function renderMetrics() {
         const total = allLeads.length;
-        const priority = allLeads.filter(l => l.score >= 75).length;
+        const prio = allLeads.filter(l => l.score >= 75).length;
         const approved = allLeads.filter(l => l.status === 'Aprovado').length;
         const pending = allLeads.filter(l => l.status === 'Novo').length;
-        const freelance = allLeads.filter(l => l.source === 'workana' || l.source === 'upwork').length;
+        const free = allLeads.filter(l => l.source === 'workana' || l.source === 'upwork').length;
 
         $('#totalMetric').textContent = total;
-        $('#priorityMetric').textContent = priority;
+        $('#priorityMetric').textContent = prio;
         $('#approvedMetric').textContent = approved;
         $('#pendingMetric').textContent = pending;
+        $('#dockPendingCount').textContent = pending;
         $('#navTotalCount').textContent = total;
         $('#navApprovedCount').textContent = approved;
-        $('#navFreelanceCount').textContent = freelance;
+        $('#navFreelanceCount').textContent = free;
       }
 
       function renderLeads() {
         const list = visibleLeads();
         if (!list.length) {
-          $('#leadList').innerHTML = '<div style="padding:24px;color:#aaa7ad;font-size:12px;">Nenhum lead encontrado neste recorte.</div>';
+          $('#leadList').innerHTML = '<div style="padding:28px;color:var(--muted);font-size:12px;">Nenhum lead neste filtro. Clique em "Novo lead / Workana" para adicionar.</div>';
           selectedLeadId = null;
           return;
         }
         if (!selectedLeadId || !list.some(l => l.id === selectedLeadId)) selectedLeadId = list[0].id;
 
-        $('#leadList').innerHTML = list.map(lead => `
-          <button class="lead-row ${lead.id === selectedLeadId ? 'selected' : ''}" data-lead="${escapeHTML(lead.id)}">
-            <div><div class="lead-name">${escapeHTML(lead.name)}</div><div class="lead-loc">${escapeHTML(lead.location)}</div></div>
-            <div><span class="lead-tag">${escapeHTML(lead.portfolioCase || lead.tag)}</span></div>
-            <div class="lead-reason">${escapeHTML(lead.reason)}</div>
-            <div class="lead-score">${escapeHTML(lead.score)}<small>score</small></div>
+        $('#leadList').innerHTML = list.map(l => `
+          <button class="lead-card ${l.id === selectedLeadId ? 'selected' : ''}" data-lead="${esc(l.id)}">
+            <div class="lead-card-top">
+              <div class="lead-card-name">${esc(l.name)}</div>
+              <div class="lead-card-score">${esc(l.score)}</div>
+            </div>
+            <div class="lead-card-meta">
+              <span>${esc(l.location)}</span>
+              <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}">${esc(l.status)}</span>
+              ${l.portfolioCase ? `<span class="mini-pill">${esc(l.portfolioCase)}</span>` : ''}
+            </div>
+            <div class="lead-card-reason">${esc(l.reason)}</div>
           </button>
         `).join('');
       }
@@ -902,220 +897,252 @@
       function renderDetails() {
         const l = visibleLeads().find(item => item.id === selectedLeadId);
         if (!l) {
-          $('#details').innerHTML = '<div style="color:#aaa7ad;font-size:12px;">Selecione um lead para abrir o dossiê.</div>';
+          $('#details').innerHTML = '<div style="color:var(--muted);font-size:13px;">Selecione um lead na coluna à esquerda para abrir o dossiê completo.</div>';
           return;
         }
 
         const chips = [];
-        if (l.portfolioCase) chips.push(`<span class="meta-chip case">Case ZHEP: ${escapeHTML(l.portfolioCase)}</span>`);
-        if (l.source) chips.push(`<span class="meta-chip">Origem: ${escapeHTML(l.source)}</span>`);
+        if (l.portfolioCase) chips.push(`<span class="tag-chip case">Case: ${esc(l.portfolioCase)}</span>`);
+        if (l.source) chips.push(`<span class="tag-chip">Origem: ${esc(l.source)}</span>`);
         if (l.audit && l.audit.hasWebsite) {
-          chips.push(`<span class="meta-chip">${l.audit.https ? 'HTTPS OK' : 'Sem HTTPS'} · ${l.audit.responseTimeMs ?? '-'}ms · ${l.audit.mobileFriendly ? 'Mobile OK' : 'Sem mobile'}</span>`);
+          chips.push(`<span class="tag-chip">${l.audit.https ? 'HTTPS OK' : 'Sem HTTPS'} · ${l.audit.responseTimeMs ?? '-'}ms · ${l.audit.mobileFriendly ? 'Mobile OK' : 'Sem mobile'}</span>`);
         }
-        if (l.alerta_enviado_em) chips.push('<span class="meta-chip">Alerta único enviado</span>');
-
-        const messageArea = editingMessage
-          ? `<div class="field"><textarea id="editMessageBox">${escapeHTML(l.message || '')}</textarea></div>
-             <div class="dossier-actions">
-               <button class="btn-outline" id="cancelEditBtn">Cancelar</button>
-               <button class="btn-primary" id="saveMessageBtn">Salvar mensagem</button>
-             </div>`
-          : `<div class="message-box">${escapeHTML(l.message || 'Nenhuma abordagem definida.')}</div>
-             <div class="dossier-actions">
-               <button class="btn-outline" id="editBtn">Editar mensagem</button>
-               <button class="btn-primary" id="approveBtn">${l.status === 'Aprovado' ? 'Aprovado ✓' : 'Aprovar abordagem ↗'}</button>
-             </div>`;
+        if (l.alerta_enviado_em) chips.push('<span class="tag-chip">Alerta único enviado</span>');
 
         $('#details').innerHTML = `
-          <div class="dossier-top">
-            <div><div class="dossier-name">${escapeHTML(l.name)}</div><div class="dossier-loc">${escapeHTML(l.location)}</div></div>
-            <span class="status-badge ${l.status === 'Aprovado' ? 'approved' : ''}">${escapeHTML(l.status)}</span>
+          <div class="dossier-header">
+            <div>
+              <div class="dossier-eyebrow">DOSSIÊ DO LEAD · ${esc(l.tag || 'OPORTUNIDADE')}</div>
+              <h1 class="dossier-title">${esc(l.name)}</h1>
+              <div class="dossier-loc">${esc(l.location)}${l.website ? ` · <a href="${esc(l.website)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">${esc(l.website)}</a>` : ''}</div>
+              <div class="dossier-tags">${chips.join('')}</div>
+            </div>
+            <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}" style="padding:6px 10px;font-size:11px;">${esc(l.status)}</span>
           </div>
-          ${chips.length ? `<div class="meta-row">${chips.join('')}</div>` : ''}
-          <div class="score-pair">
-            <div class="score-box"><small>Potencial site</small><strong>${escapeHTML(l.site)}</strong><div class="bar-track"><i style="width:${Number(l.site) || 0}%"></i></div></div>
-            <div class="score-box"><small>Potencial sistema</small><strong>${escapeHTML(l.system)}</strong><div class="bar-track sys"><i style="width:${Number(l.system) || 0}%"></i></div></div>
+
+          <div class="score-strip">
+            <div class="score-item">
+              <div class="score-row"><span>Potencial para site</span><strong>${esc(l.site)}</strong></div>
+              <div class="score-line"><i style="width:${Number(l.site) || 0}%"></i></div>
+            </div>
+            <div class="score-item">
+              <div class="score-row"><span>Potencial para sistema</span><strong>${esc(l.system)}</strong></div>
+              <div class="score-line sys"><i style="width:${Number(l.system) || 0}%"></i></div>
+            </div>
           </div>
+
           <div>
-            <div class="sublabel">Evidências objetivas</div>
-            <ul class="evidence-list">${(l.evidence || []).map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul>
+            <div class="section-kicker">Evidências objetivas</div>
+            <ul class="ev-list">${(l.evidence || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
           </div>
+
           <div>
-            <div class="sublabel">Abordagem / proposta sugerida</div>
-            ${messageArea}
+            <div class="section-kicker">Abordagem / proposta (editável diretamente)</div>
+            <textarea class="composer-box" id="composerBox">${esc(l.message || '')}</textarea>
+            <div class="composer-actions">
+              <div style="display:flex;gap:8px;">
+                <button class="btn" id="copyMsgBtn">Copiar texto</button>
+                <button class="btn" id="saveMsgBtn">Salvar edição</button>
+              </div>
+              <button class="btn primary" id="approveBtn">${l.status === 'Aprovado' ? 'Aprovado ✓' : 'Aprovar abordagem ↗'}</button>
+            </div>
           </div>
         `;
       }
 
-      async function syncLeads() {
-        const [leadData, campaigns] = await Promise.all([api('/api/leads'), api('/api/campaigns')]);
-        allLeads = leadData;
-        if (campaigns.length) {
-          const c = campaigns[0];
-          $('#campaignName').textContent = c.name;
-          $('#campaignDetail').textContent = `${c.location} · Oferta: ${c.offer}`;
-        }
-        renderMetrics();
-        renderLeads();
-        renderDetails();
-        pollOfficeState();
-      }
-
-      // ===== ESCRITÓRIO PIXEL ART HD (ESTILO PIXEL AGENTS / CUBICLE NA IDENTIDADE ZHEP) =====
-      const STATE_COLORS = { idle: '#8c8792', working: '#57c88e', reviewing: '#87a9ff', waiting_approval: '#e4b04c', error: '#e63850' };
-      let officeData = null;
-      let selectedAgentId = null;
-
-      const pixelOffice = createPixelOffice(document.getElementById('officeCanvas'), {
-        onSelect(agentId) {
-          selectedAgentId = agentId;
-          if (officeData) renderOfficeUI(officeData);
-        }
-      });
-
       function renderOfficeUI(data) {
-        const connected = Boolean(data.paperclip?.connected);
-        $('#stripPaperclip').textContent = connected ? 'PAPERCLIP: CONECTADO' : 'PAPERCLIP: HÍBRIDO LOCAL';
-        $('#officePaperclipBadge').textContent = connected ? 'Paperclip ON' : 'Modo Local';
-        $('#officeLastUpdate').textContent = new Date(data.updatedAt).toLocaleTimeString('pt-BR');
+        $('#officeSyncTime').textContent = `Atualizado ${new Date(data.updatedAt).toLocaleTimeString('pt-BR')}`;
 
-        $('#liveAgentChips').innerHTML = (data.agents || []).map(a => `
-          <button class="agent-chip" data-open-agent="${escapeHTML(a.id)}" title="${escapeHTML(a.currentTask)}">
-            <span class="chip-dot" style="background:${STATE_COLORS[a.state] || STATE_COLORS.idle}"></span>
-            <strong>${escapeHTML(a.name)}</strong>
-            <span class="chip-state">${escapeHTML(a.state)}</span>
+        const pEl = $('#statusPaperclip');
+        pEl.textContent = data.paperclip?.connected ? 'online' : 'offline';
+        pEl.className = data.paperclip?.connected ? 'conn-on' : '';
+
+        const cEl = $('#statusCubicle');
+        const cubOn = Boolean(data.cubicle?.connected);
+        cEl.textContent = cubOn ? 'online' : 'offline';
+        cEl.className = cubOn ? 'conn-on' : '';
+        $('#openCubicleBtn').style.display = cubOn ? 'inline-flex' : 'none';
+
+        $('#railAgentList').innerHTML = (data.agents || []).map(a => `
+          <button class="rail-agent" data-focus-agent="${esc(a.id)}" title="${esc(a.currentTask)}">
+            <span class="rail-agent-left">
+              <span class="dot" style="background:${STATE_COLORS[a.state] || STATE_COLORS.idle}"></span>
+              <span>${esc(a.name)}</span>
+            </span>
+            <span class="rail-state">${esc(a.state === 'waiting_approval' ? 'pedro' : a.state)}</span>
           </button>
         `).join('');
 
-        $('#officeAgentList').innerHTML = (data.agents || []).map(agent => `
-          <button class="agent-row ${selectedAgentId === agent.id ? 'selected' : ''}" data-agent-id="${escapeHTML(agent.id)}">
-            <div class="agent-top">
-              <div class="agent-title"><span class="sw" style="background:${escapeHTML(agent.color)}"></span>${escapeHTML(agent.name)}</div>
-              <span class="state-pill st-${escapeHTML(agent.state)}">${escapeHTML(agent.state)}</span>
+        if (Array.isArray(data.logs) && data.logs.length) {
+          $('#agentLogFeed').innerHTML = data.logs.map(log => `
+            <div class="log-entry ${esc(log.level || 'info')}">
+              <div class="log-head">
+                <strong>${esc(String(log.agentId || '').toUpperCase())}</strong>
+                <span>${new Date(log.createdAt).toLocaleTimeString('pt-BR')}</span>
+              </div>
+              <div>${esc(log.text)}</div>
             </div>
-            <div class="agent-meta">${escapeHTML(agent.role)} · ${escapeHTML(agent.engine)}</div>
-            <div class="agent-task">${escapeHTML(agent.currentTask)}</div>
-          </button>
-        `).join('');
+          `).join('');
+        }
       }
 
-      async function pollOfficeState() {
+      async function pollOffice() {
         try {
           officeData = await api('/api/office/state');
           pixelOffice.setAgents(officeData.agents || []);
           renderOfficeUI(officeData);
         } catch {
-          $('#officeLastUpdate').textContent = 'Offline';
+          $('#officeSyncTime').textContent = 'Offline';
         }
       }
 
-      document.addEventListener('click', async event => {
-        const nav = event.target.closest('.nav-link[data-nav]');
-        if (nav) { setView(nav.dataset.nav, nav.dataset.nav === 'radar' ? activeCaseFilter : ''); return; }
+      async function syncAll() {
+        const [leads, health] = await Promise.all([api('/api/leads'), api('/api/health')]);
+        allLeads = leads;
+        const wEl = $('#statusWpp');
+        wEl.textContent = health.whatsapp ? 'conectado' : 'pendente';
+        wEl.className = health.whatsapp ? 'conn-on' : '';
+        renderMetrics();
+        renderLeads();
+        renderDetails();
+        await pollOffice();
+      }
 
-        const casePill = event.target.closest('.case-pill');
-        if (casePill) { setView('radar', casePill.dataset.case); return; }
+      // ===== AÇÕES REAIS DOS AGENTES =====
+      $('#commandForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const prompt = $('#cmdPrompt').value.trim();
+        const owner = $('#cmdOwner').value;
+        if (!prompt) return;
 
-        const leadRow = event.target.closest('.lead-row');
-        if (leadRow) { selectedLeadId = leadRow.dataset.lead; editingMessage = false; renderLeads(); renderDetails(); return; }
-
-        const openAgent = event.target.closest('[data-open-agent]');
-        if (openAgent) {
-          selectedAgentId = openAgent.dataset.openAgent;
-          pixelOffice.setSelected(selectedAgentId);
-          setView('office', '');
-          if (officeData) renderOfficeUI(officeData);
-          return;
-        }
-
-        const agentRow = event.target.closest('[data-agent-id]');
-        if (agentRow) {
-          selectedAgentId = agentRow.dataset.agentId;
-          pixelOffice.setSelected(selectedAgentId);
-          if (officeData) renderOfficeUI(officeData);
-          return;
-        }
-
-        if (event.target.closest('#brandHome')) { event.preventDefault(); setView('radar', ''); return; }
-        if (event.target.closest('#toggleOfficeBtn')) { setView(activeNav === 'office' ? 'radar' : 'office', ''); return; }
-        if (event.target.closest('#backToRadarBtn')) { setView('radar', ''); return; }
-
-        if (event.target.closest('#testWhatsApp')) {
-          try {
-            const result = await api('/api/notifications/test', { method: 'POST' });
-            toast(result.sent ? 'Alerta enviado para seu WhatsApp.' : 'Alerta registrado. Conecte o WhatsApp oficial no .env.');
-          } catch (error) { toast(error.message); }
-          return;
-        }
-        if (event.target.closest('#analyzeBtn')) {
-          try {
-            await Promise.all(allLeads.map(lead => api(`/api/leads/${lead.id}/analyze`, { method: 'POST' })));
-            await syncLeads();
-            toast('Pontuações e cases recalculados.');
-          } catch (error) { toast(error.message); }
-          return;
-        }
-        if (event.target.closest('#approveBtn')) {
-          const lead = allLeads.find(item => item.id === selectedLeadId);
-          if (!lead) return;
-          try {
-            const updated = await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'Aprovado' }) });
-            await syncLeads();
-            toast(updated.alerta_enviado_em ? 'Lead aprovado com trava anti-duplicidade.' : 'Lead aprovado.');
-          } catch (error) { toast(error.message); }
-          return;
-        }
-        if (event.target.closest('#editBtn')) { editingMessage = true; renderDetails(); return; }
-        if (event.target.closest('#cancelEditBtn')) { editingMessage = false; renderDetails(); return; }
-        if (event.target.closest('#saveMessageBtn')) {
-          const lead = allLeads.find(item => item.id === selectedLeadId);
-          try {
-            await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ message: $('#editMessageBox')?.value ?? '' }) });
-            editingMessage = false;
-            await syncLeads();
-            toast('Mensagem atualizada sem reenviar alertas.');
-          } catch (error) { toast(error.message); }
-          return;
-        }
-        if (event.target.closest('#sortBtn')) {
-          allLeads.sort((a, b) => (b.score || 0) - (a.score || 0));
-          renderLeads();
-          renderDetails();
+        const btn = $('#cmdSubmitBtn');
+        btn.disabled = true;
+        try {
+          pixelOffice.dispatchTask('atlas', owner);
+          if (owner === 'dev') {
+            toast('Dev recebeu a tarefa — iniciando Codex CLI...');
+            const res = await api('/api/agents/dev/run', { method: 'POST', body: JSON.stringify({ prompt }) });
+            toast(res.summary);
+          } else {
+            await api('/api/agents/atlas/dispatch', { method: 'POST', body: JSON.stringify({ title: prompt, owner }) });
+            toast(`Atlas despachou tarefa para ${owner.toUpperCase()}!`);
+          }
+          $('#cmdPrompt').value = '';
+          await pollOffice();
+        } catch (err) {
+          toast(err.message);
+        } finally {
+          btn.disabled = false;
         }
       });
 
-      $('#newCampaign').addEventListener('click', () => $('#modal').classList.add('open'));
-      $('#cancelModal').addEventListener('click', () => $('#modal').classList.remove('open'));
-      $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.remove('open'); });
+      $('#runHunterBtn').addEventListener('click', async () => {
+        pixelOffice.dispatchTask('atlas', 'hunter');
+        toast('Hunter iniciado — auditando sites e qualificando leads...');
+        try {
+          const res = await api('/api/agents/hunter/run', { method: 'POST' });
+          await syncAll();
+          toast(res.summary);
+        } catch (err) { toast(err.message); }
+      });
 
+      $('#runSentinelBtn').addEventListener('click', async () => {
+        pixelOffice.dispatchTask('atlas', 'sentinel');
+        toast('Sentinel rodando suíte real de testes (npm test)...');
+        try {
+          const res = await api('/api/agents/sentinel/run', { method: 'POST' });
+          await pollOffice();
+          toast(res.summary);
+        } catch (err) {
+          await pollOffice();
+          toast(err.message);
+        }
+      });
+
+      $('#runScribeBtn').addEventListener('click', async () => {
+        pixelOffice.dispatchTask('atlas', 'scribe');
+        try {
+          const res = await api('/api/agents/scribe/run', { method: 'POST' });
+          await pollOffice();
+          toast(res.summary);
+        } catch (err) { toast(err.message); }
+      });
+
+      $('#goRadarBtn').addEventListener('click', () => setView('radar', ''));
+      $('#openCubicleBtn').addEventListener('click', () => {
+        if (officeData?.cubicle?.url) window.open(officeData.cubicle.url, '_blank');
+      });
+
+      document.addEventListener('click', async event => {
+        const nav = event.target.closest('.nav-item[data-nav]');
+        if (nav) { setView(nav.dataset.nav, nav.dataset.nav === 'radar' ? activeCaseFilter : ''); return; }
+
+        const tab = event.target.closest('.case-tab');
+        if (tab) { setView('radar', tab.dataset.case); return; }
+
+        const card = event.target.closest('.lead-card');
+        if (card) { selectedLeadId = card.dataset.lead; renderLeads(); renderDetails(); return; }
+
+        const railAg = event.target.closest('[data-focus-agent]');
+        if (railAg) {
+          pixelOffice.setSelected(railAg.dataset.focusAgent);
+          setView('office', '');
+          return;
+        }
+
+        if (event.target.closest('#testWhatsApp')) {
+          try {
+            const res = await api('/api/notifications/test', { method: 'POST' });
+            toast(res.sent ? 'Alerta enviado no WhatsApp!' : 'Alerta registrado localmente (falta token WhatsApp no .env).');
+          } catch (err) { toast(err.message); }
+          return;
+        }
+
+        if (event.target.closest('#copyMsgBtn')) {
+          const text = $('#composerBox')?.value || '';
+          await navigator.clipboard.writeText(text).catch(() => {});
+          toast('Texto copiado para a área de transferência.');
+          return;
+        }
+
+        if (event.target.closest('#saveMsgBtn')) {
+          const l = allLeads.find(x => x.id === selectedLeadId);
+          if (!l) return;
+          try {
+            await api(`/api/leads/${l.id}`, { method: 'PATCH', body: JSON.stringify({ message: $('#composerBox')?.value ?? '' }) });
+            await syncAll();
+            toast('Mensagem salva sem reenviar alertas.');
+          } catch (err) { toast(err.message); }
+          return;
+        }
+
+        if (event.target.closest('#approveBtn')) {
+          const l = allLeads.find(x => x.id === selectedLeadId);
+          if (!l) return;
+          try {
+            await api(`/api/leads/${l.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: 'Aprovado', message: $('#composerBox')?.value ?? l.message })
+            });
+            await syncAll();
+            toast('Abordagem aprovada (alerta único garantido).');
+          } catch (err) { toast(err.message); }
+        }
+      });
+
+      // Modais
       $('#newLeadBtn').addEventListener('click', () => $('#leadModal').classList.add('open'));
       $('#cancelLeadModal').addEventListener('click', () => $('#leadModal').classList.remove('open'));
       $('#leadModal').addEventListener('click', e => { if (e.target.id === 'leadModal') $('#leadModal').classList.remove('open'); });
 
-      $('#campaignForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        try {
-          const campaign = await api('/api/campaigns', {
-            method: 'POST',
-            body: JSON.stringify({
-              name: $('#campaignInput').value.trim(),
-              niche: $('#nicheInput').value.trim(),
-              location: $('#locationInput').value.trim(),
-              offer: $('#offerInput').value
-            })
-          });
-          $('#campaignName').textContent = campaign.name;
-          $('#campaignDetail').textContent = `${campaign.location} · Oferta: ${campaign.offer}`;
-          $('#modal').classList.remove('open');
-          e.target.reset();
-          toast(`Campanha "${campaign.name}" salva.`);
-        } catch (error) { toast(error.message); }
-      });
+      $('#openCaptureBtn').addEventListener('click', () => $('#captureModal').classList.add('open'));
+      $('#cancelCaptureModal').addEventListener('click', () => $('#captureModal').classList.remove('open'));
+      $('#captureModal').addEventListener('click', e => { if (e.target.id === 'captureModal') $('#captureModal').classList.remove('open'); });
 
       $('#leadForm').addEventListener('submit', async e => {
         e.preventDefault();
         const source = $('#leadSource').value;
-        const isFreelance = source === 'workana' || source === 'upwork';
+        const isFree = source === 'workana' || source === 'upwork';
         const siteOrUrl = $('#leadWebsite').value.trim();
         try {
           const created = await api('/api/leads/intake', {
@@ -1125,8 +1152,8 @@
               name: $('#leadName').value.trim(),
               niche: $('#leadNiche').value.trim(),
               location: $('#leadLocation').value.trim(),
-              website: isFreelance ? '' : siteOrUrl,
-              url: isFreelance ? siteOrUrl : '',
+              website: isFree ? '' : siteOrUrl,
+              url: isFree ? siteOrUrl : '',
               budget: $('#leadBudget').value.trim(),
               description: $('#leadDescription').value.trim()
             })
@@ -1134,16 +1161,41 @@
           $('#leadModal').classList.remove('open');
           e.target.reset();
           selectedLeadId = created.id;
-          setView(isFreelance ? 'freelance' : 'radar', '');
-          await syncLeads();
-          toast(`Lead "${created.name}" qualificado com case ${created.portfolioCase}.`);
-        } catch (error) { toast(error.message); }
+          setView(isFree ? 'freelance' : 'radar', '');
+          await syncAll();
+          toast(`"${created.name}" qualificado com case ${created.portfolioCase}.`);
+        } catch (err) { toast(err.message); }
+      });
+
+      $('#captureForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = $('#captureSubmitBtn');
+        btn.disabled = true;
+        try {
+          pixelOffice.dispatchTask('atlas', 'hunter');
+          const res = await api('/api/capture/google-places', {
+            method: 'POST',
+            body: JSON.stringify({
+              query: $('#capQuery').value.trim(),
+              location: $('#capLocation').value.trim(),
+              limit: Number($('#capLimit').value)
+            })
+          });
+          $('#captureModal').classList.remove('open');
+          setView('radar', '');
+          await syncAll();
+          toast(`Captação concluída: ${res.createdCount} novo(s) lead(s) qualificados.`);
+        } catch (err) {
+          toast(err.message);
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       window.addEventListener('load', () => {
         setView(activeNav, '');
-        syncLeads().catch(() => toast('Inicie o servidor com "npm start" para carregar os dados.'));
-        setInterval(pollOfficeState, 3000);
+        syncAll().catch(() => toast('Inicie o servidor com "npm start".'));
+        setInterval(pollOffice, 2500);
       });
     })();
   </script>

@@ -6,6 +6,7 @@ import { auditWebsite } from './lib/site-audit.mjs';
 import { PORTFOLIO_CASES, matchPortfolioCase, buildDraftMessage, scoreLeadWithSignals } from './lib/portfolio.mjs';
 import { captureFromGooglePlaces } from './lib/capture.mjs';
 import { buildOfficeState } from './lib/office-state.mjs';
+import { dispatchAtlasTask, runHunterCycle, runSentinelQA, runScribeReport, runDevCodex } from './lib/agent-runner.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'dist');
@@ -295,6 +296,39 @@ createServer(async (req, res) => {
       const db = await database();
       const state = await buildOfficeState({ rootDir: root, db });
       return reply(res, 200, state);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/agents/atlas/dispatch') {
+      const input = await body(req);
+      const task = await dispatchAtlasTask({
+        rootDir: root,
+        title: input.title || input.prompt,
+        owner: input.owner || 'dev',
+        engine: input.engine || 'codex',
+        summary: input.summary || '',
+        requiresApproval: Boolean(input.requiresApproval)
+      });
+      return reply(res, 201, task);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/agents/hunter/run') {
+      const report = await withDbLock(async () => {
+        const db = await database();
+        return await runHunterCycle({ db, saveDb: save });
+      });
+      return reply(res, 200, report);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/agents/sentinel/run') {
+      const report = await runSentinelQA({ rootDir: root });
+      return reply(res, report.ok ? 200 : 500, report);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/agents/scribe/run') {
+      const db = await database();
+      const report = await runScribeReport({ rootDir: root, db });
+      return reply(res, 200, report);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/agents/dev/run') {
+      const input = await body(req);
+      const report = await runDevCodex({ rootDir: root, prompt: input.prompt || input.title });
+      return reply(res, report.ok ? 200 : 202, report);
     }
     if (req.method === 'POST' && url.pathname === '/api/audit') {
       const input = await body(req);
