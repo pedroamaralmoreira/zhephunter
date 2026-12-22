@@ -112,9 +112,42 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
+function healCorruptedSeed(db) {
+  let dirty = false;
+  const hasBadChar = value => typeof value === 'string' && value.includes('\uFFFD');
+
+  for (const camp of db.campaigns || []) {
+    const clean = seed.campaigns.find(c => c.id === camp.id);
+    if (!clean) continue;
+    for (const key of ['name', 'niche', 'location', 'offer']) {
+      if (hasBadChar(camp[key])) { camp[key] = clean[key]; dirty = true; }
+    }
+  }
+  for (const lead of db.leads || []) {
+    const clean = seed.leads.find(l => l.id === lead.id);
+    if (!clean) continue;
+    for (const key of ['name', 'location', 'tag', 'reason', 'message']) {
+      if (hasBadChar(lead[key])) { lead[key] = clean[key]; dirty = true; }
+    }
+    if (Array.isArray(lead.evidence) && lead.evidence.some(hasBadChar)) {
+      lead.evidence = [...clean.evidence];
+      dirty = true;
+    }
+    if (!lead.portfolioCase && clean.portfolioCase) { lead.portfolioCase = clean.portfolioCase; dirty = true; }
+    if (!lead.source && clean.source) { lead.source = clean.source; dirty = true; }
+  }
+  return dirty;
+}
 async function database() {
-  try { return JSON.parse(await readFile(dbFile, 'utf8')); }
-  catch { await mkdir(dbDir, { recursive: true }); await writeFile(dbFile, JSON.stringify(seed, null, 2), 'utf8'); return structuredClone(seed); }
+  try {
+    const data = JSON.parse(await readFile(dbFile, 'utf8'));
+    if (healCorruptedSeed(data)) await save(data);
+    return data;
+  } catch {
+    await mkdir(dbDir, { recursive: true });
+    await writeFile(dbFile, JSON.stringify(seed, null, 2), 'utf8');
+    return structuredClone(seed);
+  }
 }
 async function save(data) { await mkdir(dbDir, { recursive: true }); await writeFile(dbFile, JSON.stringify(data, null, 2), 'utf8'); }
 async function body(req) {
