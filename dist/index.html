@@ -739,7 +739,7 @@
             <span class="live-pill" id="officeLastUpdate">Sincronizando</span>
           </div>
           <div class="canvas-shell">
-            <canvas id="officeCanvas" width="480" height="288"></canvas>
+            <canvas id="officeCanvas" width="640" height="384"></canvas>
             <div class="legend">
               <span><i class="sw" style="background:#57c88e"></i> working</span>
               <span><i class="sw" style="background:#87a9ff"></i> reviewing</span>
@@ -805,7 +805,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>
+  <script type="module">
+    import { createPixelOffice } from '/pixel-office.js';
     (() => {
       let allLeads = [];
       let activeNav = window.location.hash === '#office' ? 'office' : 'radar';
@@ -960,129 +961,17 @@
         pollOfficeState();
       }
 
-      // ===== ESCRITÓRIO PIXEL ART NO TEMA ZHEP DEV (OBSÍDIA + CRIMSON + PAPER) =====
-      const canvas = document.getElementById('officeCanvas');
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-
+      // ===== ESCRITÓRIO PIXEL ART HD (ESTILO PIXEL AGENTS / CUBICLE NA IDENTIDADE ZHEP) =====
       const STATE_COLORS = { idle: '#8c8792', working: '#57c88e', reviewing: '#87a9ff', waiting_approval: '#e4b04c', error: '#e63850' };
-      const DESKS = { atlas: { x: 64, y: 78 }, hunter: { x: 152, y: 78 }, dev: { x: 240, y: 78 }, sentinel: { x: 108, y: 154 }, scribe: { x: 196, y: 154 } };
-      const REVIEW_SLOTS = [{ x: 344, y: 80 }, { x: 392, y: 80 }, { x: 430, y: 112 }, { x: 358, y: 112 }, { x: 404, y: 112 }];
-      const APPROVAL_SLOTS = [{ x: 356, y: 198 }, { x: 394, y: 198 }, { x: 432, y: 198 }, { x: 374, y: 230 }, { x: 416, y: 230 }];
-      const LOUNGE_SLOTS = [{ x: 66, y: 234 }, { x: 112, y: 242 }, { x: 158, y: 234 }, { x: 204, y: 242 }, { x: 248, y: 234 }];
-
       let officeData = null;
       let selectedAgentId = null;
-      const actors = new Map();
-      let tick = 0;
 
-      function targetFor(agent, i) {
-        if (agent.state === 'working' || agent.state === 'error') return DESKS[agent.id] || { x: 80 + i * 52, y: 90 };
-        if (agent.state === 'reviewing') return REVIEW_SLOTS[i % REVIEW_SLOTS.length];
-        if (agent.state === 'waiting_approval') return APPROVAL_SLOTS[i % APPROVAL_SLOTS.length];
-        return LOUNGE_SLOTS[i % LOUNGE_SLOTS.length];
-      }
-
-      function syncActors(agents) {
-        agents.forEach((a, i) => {
-          const t = targetFor(a, i);
-          const ex = actors.get(a.id);
-          if (!ex) actors.set(a.id, { ...a, x: t.x, y: t.y, tx: t.x, ty: t.y });
-          else Object.assign(ex, a, { tx: t.x, ty: t.y });
-        });
-      }
-
-      function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
-
-      function drawStudio() {
-        for (let y = 0; y < 288; y += 16) {
-          for (let x = 0; x < 480; x += 16) {
-            px(x, y, 16, 16, ((x / 16) + (y / 16)) % 2 === 0 ? '#0b0c12' : '#0e1017');
-          }
+      const pixelOffice = createPixelOffice(document.getElementById('officeCanvas'), {
+        onSelect(agentId) {
+          selectedAgentId = agentId;
+          if (officeData) renderOfficeUI(officeData);
         }
-        // Paredes e divisórias editoriais ZHEP
-        px(0, 0, 480, 18, '#15161f');
-        px(0, 18, 480, 2, '#8b1e29');
-        px(300, 18, 3, 270, '#262834');
-        px(300, 146, 180, 3, '#262834');
-        px(0, 198, 300, 3, '#1e202b');
-
-        // Tapetes das salas na paleta ZHEP
-        px(12, 208, 276, 68, '#13141c');        // Lounge
-        px(312, 28, 156, 110, '#101522');       // QA / Revisão
-        px(312, 158, 156, 118, '#220e17');      // Sala de Aprovação (ZHEP Wine)
-
-        ctx.font = 'bold 9px monospace';
-        ctx.fillStyle = '#aaa7ad'; ctx.fillText('01 · ESTACOES ZHEP', 14, 12);
-        ctx.fillStyle = '#87a9ff'; ctx.fillText('02 · QA / REVISAO', 316, 12);
-        ctx.fillStyle = '#8c8792'; ctx.fillText('LOUNGE · IDLE', 20, 220);
-        ctx.fillStyle = '#e63850'; ctx.fillText('PEDRO · APROVACAO', 320, 172);
-
-        // Estações de trabalho
-        Object.entries(DESKS).forEach(([id, pos]) => {
-          const actor = actors.get(id);
-          const working = actor && actor.state === 'working';
-          const err = actor && actor.state === 'error';
-          px(pos.x - 22, pos.y - 24, 44, 18, '#1e2029');
-          px(pos.x - 20, pos.y - 22, 40, 14, '#292b36');
-          px(pos.x - 10, pos.y - 22, 20, 10, '#07080d');
-          px(pos.x - 8, pos.y - 20, 16, 6, err ? (tick % 20 < 10 ? '#e63850' : '#4a121a') : working ? (tick % 30 < 15 ? '#57c88e' : '#3ea06e') : '#1c202c');
-        });
-
-        // Mesa QA e Mesa do Pedro
-        px(344, 52, 92, 16, '#1e283b');
-        px(344, 180, 96, 14, '#8b1e29');
-        px(352, 182, 80, 8, '#a72b3b');
-        px(386, 164, 12, 12, '#f0c4a0');
-        px(386, 161, 12, 4, '#1b161c');
-        px(384, 176, 16, 6, '#f5f4f0');
-
-        // Sofá lounge
-        px(24, 248, 56, 16, '#232431');
-      }
-
-      function drawAgent(a) {
-        const x = Math.round(a.x), y = Math.round(a.y);
-        const moving = Math.hypot(a.tx - a.x, a.ty - a.y) > 1.5;
-        const bob = moving ? (Math.floor(tick / 6) % 2 === 0 ? -1 : 1) : (a.state === 'working' && tick % 24 < 12 ? -1 : 0);
-
-        px(x - 7, y + 7, 14, 4, 'rgba(0,0,0,0.5)');
-        if (selectedAgentId === a.id) { ctx.strokeStyle = '#f5f4f0'; ctx.lineWidth = 1; ctx.strokeRect(x - 11, y - 16, 22, 27); }
-
-        const leg = moving ? (Math.floor(tick / 6) % 2 === 0 ? 1 : -1) : 0;
-        px(x - 5, y + 3 + leg, 4, 5, '#191b24');
-        px(x + 1, y + 3 - leg, 4, 5, '#191b24');
-        px(x - 6, y - 5 + bob, 12, 9, a.color || '#8b1e29');
-        px(x - 5, y - 13 + bob, 10, 8, '#f0c4a0');
-        px(x - 5, y - 15 + bob, 10, 3, '#1b161c');
-        px(x - 3, y - 10 + bob, 2, 2, '#07080d');
-        px(x + 1, y - 10 + bob, 2, 2, '#07080d');
-
-        const sc = STATE_COLORS[a.state] || STATE_COLORS.idle;
-        if (a.state === 'waiting_approval' || a.state === 'error') {
-          const pulse = tick % 30 < 15 ? -2 : 0;
-          px(x - 6, y - 27 + pulse, 12, 10, sc);
-          ctx.fillStyle = '#07080d'; ctx.font = 'bold 9px monospace';
-          ctx.fillText(a.state === 'error' ? 'X' : '!', x - 2, y - 19 + pulse);
-        } else {
-          px(x - 3, y - 21 + bob, 6, 4, sc);
-        }
-
-        ctx.font = 'bold 8px monospace'; ctx.fillStyle = '#f5f4f0';
-        const label = a.name.toUpperCase();
-        ctx.fillText(label, x - Math.round(label.length * 2.4), y + 18);
-      }
-
-      function animateOffice() {
-        tick++;
-        for (const a of actors.values()) {
-          const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
-          if (d > 1) { const s = Math.min(d, 1.4); a.x += (dx / d) * s; a.y += (dy / d) * s; }
-        }
-        drawStudio();
-        [...actors.values()].sort((a, b) => a.y - b.y).forEach(drawAgent);
-        requestAnimationFrame(animateOffice);
-      }
+      });
 
       function renderOfficeUI(data) {
         const connected = Boolean(data.paperclip?.connected);
@@ -1113,21 +1002,12 @@
       async function pollOfficeState() {
         try {
           officeData = await api('/api/office/state');
-          syncActors(officeData.agents || []);
+          pixelOffice.setAgents(officeData.agents || []);
           renderOfficeUI(officeData);
         } catch {
           $('#officeLastUpdate').textContent = 'Offline';
         }
       }
-
-      canvas.addEventListener('click', event => {
-        const rect = canvas.getBoundingClientRect();
-        const cx = ((event.clientX - rect.left) / rect.width) * canvas.width;
-        const cy = ((event.clientY - rect.top) / rect.height) * canvas.height;
-        for (const a of actors.values()) {
-          if (Math.hypot(a.x - cx, a.y - cy) < 18) { selectedAgentId = a.id; if (officeData) renderOfficeUI(officeData); break; }
-        }
-      });
 
       document.addEventListener('click', async event => {
         const nav = event.target.closest('.nav-link[data-nav]');
@@ -1140,10 +1020,21 @@
         if (leadRow) { selectedLeadId = leadRow.dataset.lead; editingMessage = false; renderLeads(); renderDetails(); return; }
 
         const openAgent = event.target.closest('[data-open-agent]');
-        if (openAgent) { selectedAgentId = openAgent.dataset.openAgent; setView('office', ''); if (officeData) renderOfficeUI(officeData); return; }
+        if (openAgent) {
+          selectedAgentId = openAgent.dataset.openAgent;
+          pixelOffice.setSelected(selectedAgentId);
+          setView('office', '');
+          if (officeData) renderOfficeUI(officeData);
+          return;
+        }
 
         const agentRow = event.target.closest('[data-agent-id]');
-        if (agentRow) { selectedAgentId = agentRow.dataset.agentId; if (officeData) renderOfficeUI(officeData); return; }
+        if (agentRow) {
+          selectedAgentId = agentRow.dataset.agentId;
+          pixelOffice.setSelected(selectedAgentId);
+          if (officeData) renderOfficeUI(officeData);
+          return;
+        }
 
         if (event.target.closest('#brandHome')) { event.preventDefault(); setView('radar', ''); return; }
         if (event.target.closest('#toggleOfficeBtn')) { setView(activeNav === 'office' ? 'radar' : 'office', ''); return; }
@@ -1253,7 +1144,6 @@
         setView(activeNav, '');
         syncLeads().catch(() => toast('Inicie o servidor com "npm start" para carregar os dados.'));
         setInterval(pollOfficeState, 3000);
-        requestAnimationFrame(animateOffice);
       });
     })();
   </script>

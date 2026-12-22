@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
   Setup automatizado ZHEP DEV no Windows mantendo disco C: livre.
-  Instala e configura diretórios em E:\dev\zhep\.tools, .paperclip e .codex.
+  Instala @openai/codex, paperclipai e @caglarutkuguler/cubicle em E:\dev\zhep\.tools\npm-global.
 #>
 $ErrorActionPreference = 'Stop'
 
@@ -28,7 +28,6 @@ $env:CODEX_HOME = $CodexHome
 $env:npm_config_prefix = $NpmGlobal
 $env:npm_config_cache = $NpmCache
 
-# Garantir precedência de E:\Git\cmd e npm-global no PATH do usuário
 $currentPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 $parts = @($NpmGlobal, $GitBin) + ($currentPath -split ';' | Where-Object { $_ -and $_ -ne $NpmGlobal -and $_ -ne $GitBin })
 $newPath = ($parts | Select-Object -Unique) -join ';'
@@ -39,8 +38,8 @@ if (Get-Command pnpm -ErrorAction SilentlyContinue) {
   pnpm config set store-dir $PnpmStore | Out-Null
 }
 
-Write-Host '==> Instalando @openai/codex e paperclipai em E:\dev\zhep\.tools\npm-global ...' -ForegroundColor Cyan
-npm install -g @openai/codex paperclipai
+Write-Host '==> Instalando Codex, Paperclip e Cubicle (Pixel Office para Paperclip + Codex) em E: ...' -ForegroundColor Cyan
+npm install -g @openai/codex paperclipai @caglarutkuguler/cubicle
 
 Write-Host '==> Validando versões instaladas ...' -ForegroundColor Green
 node -v
@@ -54,4 +53,4 @@ if (-not (Test-Path "$repoDir\.env") -and (Test-Path "$repoDir\.env.example")) {
 }
 
 Write-Host ''
-Write-Host 'Setup concluído! Próximo passo único: rodar scripts\start-zhep.ps1' -ForegroundColor Green
+Write-Host 'Setup concluído! Use scripts\open-zhep-app.ps1 para abrir tudo em modo aplicativo.' -ForegroundColor Green
