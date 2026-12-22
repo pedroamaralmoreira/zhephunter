@@ -65,19 +65,19 @@ function Ensure-Cli([string]$CmdName, [string]$PkgName, [string]$Label) {
   if ($hasCmd -and (Test-PackageHealthy $PkgName)) { return $true }
 
   if ($hasCmd) {
-    Write-Host "[$Label] Instalacao anterior corrompida detectada. Reparando automaticamente..." -ForegroundColor Yellow
+    Write-Host "[$Label] Instalacao anterior incompleta detectada. Reparando..." -ForegroundColor Yellow
   } else {
-    Write-Host "[$Label] Instalando $PkgName em E:\dev\zhep\.tools\npm-global..." -ForegroundColor Cyan
+    Write-Host "[$Label] Instalando $PkgName no disco E: (acompanhe o progresso abaixo)..." -ForegroundColor Cyan
   }
 
   Remove-BrokenPackage $CmdName $PkgName
-  & cmd.exe /c "npm install -g --force --no-audit --no-fund $PkgName@latest"
+  & cmd.exe /c "npm install -g --force --no-audit --no-fund --loglevel=info $PkgName@latest"
 
   if (-not (Test-PackageHealthy $PkgName)) {
-    Write-Host "[$Label] Primeira tentativa falhou; limpando cache do npm e tentando de novo..." -ForegroundColor Yellow
+    Write-Host "[$Label] Primeira tentativa falhou; limpando cache e tentando de novo..." -ForegroundColor Yellow
     & cmd.exe /c "npm cache clean --force" | Out-Null
     Remove-BrokenPackage $CmdName $PkgName
-    & cmd.exe /c "npm install -g --force --no-audit --no-fund $PkgName@latest"
+    & cmd.exe /c "npm install -g --force --no-audit --no-fund --loglevel=info $PkgName@latest"
   }
 
   $ok = (Test-PackageHealthy $PkgName) -and [bool](Get-Command $CmdName -ErrorAction SilentlyContinue)
@@ -115,20 +115,45 @@ if ($Target -eq 'all' -or $Target -eq 'codex') {
 }
 
 if ($Target -eq 'all' -or $Target -eq 'paperclip') {
+  # Encerra eventual postgres/paperclip travado antes de instalar/subir
+  if (-not (Test-PortOk 'http://127.0.0.1:3100/api/health')) {
+    Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { $_.CommandLine -like '*paperclip*' } |
+      ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  }
+
   if (Ensure-Cli 'paperclipai' 'paperclipai' 'Paperclip') {
-    if (-not (Test-Path "$env:PAPERCLIP_HOME\instances")) {
-      Write-Host '[Paperclip] Iniciando configuracao inicial no disco E:...' -ForegroundColor Cyan
-      & paperclipai onboard
-    }
-    if (-not (Test-PortOk 'http://127.0.0.1:3100/api/health')) {
-      Write-Host '[Paperclip] Iniciando servico em segundo plano (:3100)...' -ForegroundColor Cyan
-      Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'paperclipai run' -WindowStyle Hidden
-      Start-Sleep -Seconds 3
-    }
     if (Test-PortOk 'http://127.0.0.1:3100/api/health') {
-      Write-Host '[Paperclip] Online na porta 3100!' -ForegroundColor Green
+      Write-Host '[Paperclip] Ja esta online na porta 3100!' -ForegroundColor Green
     } else {
-      Write-Host '[Paperclip] Servico iniciado em segundo plano (aguarde alguns segundos no app).' -ForegroundColor Yellow
+      $logFile = Join-Path $env:PAPERCLIP_HOME 'paperclip-boot.log'
+      if (-not (Test-Path "$env:PAPERCLIP_HOME\instances")) {
+        Write-Host '[Paperclip] Inicializando banco local e servidor no disco E: (ate 90s na 1a vez)...' -ForegroundColor Cyan
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "paperclipai onboard --yes > `"$logFile`" 2>&1" -WindowStyle Hidden
+      } else {
+        Write-Host '[Paperclip] Iniciando servico em segundo plano (:3100)...' -ForegroundColor Cyan
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "paperclipai run > `"$logFile`" 2>&1" -WindowStyle Hidden
+      }
+
+      $online = $false
+      for ($i = 1; $i -le 45; $i++) {
+        Start-Sleep -Seconds 2
+        if (Test-PortOk 'http://127.0.0.1:3100/api/health') {
+          $online = $true
+          break
+        }
+        Write-Host "  ... aguardando Paperclip subir ($($i * 2)s)" -ForegroundColor DarkGray
+      }
+
+      if ($online) {
+        Write-Host '[Paperclip] Online na porta 3100!' -ForegroundColor Green
+      } else {
+        Write-Host '[Paperclip] Demorou para responder na porta 3100. Ultimas linhas do log:' -ForegroundColor Yellow
+        if (Test-Path $logFile) {
+          Get-Content $logFile -Tail 12 | ForEach-Object { Write-Host "  $_" -ForegroundColor Gray }
+        }
+        $script:Failures += 'Paperclip (timeout ao iniciar :3100)'
+      }
     }
   } else {
     Write-Host '[Paperclip] Nao foi possivel instalar paperclipai.' -ForegroundColor Red
