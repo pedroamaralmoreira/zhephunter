@@ -3,7 +3,7 @@
   Setup automatizado ZHEP DEV no Windows mantendo disco C: livre.
   Instala @openai/codex, paperclipai e @caglarutkuguler/cubicle em E:\dev\zhep\.tools\npm-global.
 #>
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 
 $BaseDir   = 'E:\dev\zhep'
 $ToolsDir  = "$BaseDir\.tools"
@@ -35,16 +35,20 @@ $newPath = ($parts | Select-Object -Unique) -join ';'
 $env:Path = "$NpmGlobal;$GitBin;$env:Path"
 
 if (Get-Command pnpm -ErrorAction SilentlyContinue) {
-  pnpm config set store-dir $PnpmStore | Out-Null
+  & pnpm config set store-dir $PnpmStore 2>$null | Out-Null
 }
 
-Write-Host '==> Instalando Codex, Paperclip e Cubicle (Pixel Office para Paperclip + Codex) em E: ...' -ForegroundColor Cyan
-npm install -g @openai/codex paperclipai @caglarutkuguler/cubicle
-
-Write-Host '==> Validando versões instaladas ...' -ForegroundColor Green
-node -v
-codex --version
-paperclipai --version
+if (Get-Command npm -ErrorAction SilentlyContinue) {
+  Write-Host '==> Instalando Codex, Paperclip e Cubicle em E:\dev\zhep\.tools\npm-global ...' -ForegroundColor Cyan
+  & cmd.exe /c "npm install -g @openai/codex paperclipai @caglarutkuguler/cubicle"
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host '==> CLIs instaladas com sucesso no disco E:!' -ForegroundColor Green
+  } else {
+    Write-Host '==> Aviso: alguma CLI retornou aviso no npm; continuando instalação do ZHEP Studio.' -ForegroundColor Yellow
+  }
+} else {
+  Write-Host '==> Aviso: npm não encontrado no PATH.' -ForegroundColor Yellow
+}
 
 $repoDir = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path "$repoDir\.env") -and (Test-Path "$repoDir\.env.example")) {
@@ -56,6 +60,3 @@ $shortcutScript = Join-Path $PSScriptRoot 'install-desktop-shortcut.ps1'
 if (Test-Path $shortcutScript) {
   & $shortcutScript
 }
-
-Write-Host ''
-Write-Host 'Setup concluído! Basta clicar no atalho "ZHEP Studio" na Área de Trabalho.' -ForegroundColor Green

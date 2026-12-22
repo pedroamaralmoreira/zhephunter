@@ -19,7 +19,12 @@ echo.
 
 if not exist "%BASE_DIR%" mkdir "%BASE_DIR%"
 
-echo [1/5] Baixando / atualizando codigo do GitHub...
+echo [1/6] Encerrando instancia antiga do ZHEP Radar (se houver)...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*server.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+echo       OK.
+echo.
+
+echo [2/6] Baixando / atualizando codigo do GitHub...
 set "SYNC_OK=0"
 
 if not exist "%GIT_EXE%" (
@@ -42,57 +47,65 @@ if exist "%GIT_EXE%" (
 )
 
 if "%SYNC_OK%"=="0" (
-  echo       Git indisponivel ou divergente; baixando ZIP oficial do GitHub...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; $zip=Join-Path $env:TEMP 'zhephunter-main.zip'; $ext=Join-Path $env:TEMP 'zhephunter-ext'; if(Test-Path $ext){Remove-Item $ext -Recurse -Force}; Invoke-WebRequest -Uri '%ZIP_URL%' -OutFile $zip -UseBasicParsing; Expand-Archive -Path $zip -DestinationPath $ext -Force; $src=Join-Path $ext 'zhephunter-main'; if(-not(Test-Path '%TARGET_DIR%')){New-Item -ItemType Directory -Force '%TARGET_DIR%'|Out-Null}; Get-ChildItem -Path $src -Force | ForEach-Object { if($_.Name -ne '.env' -and $_.Name -ne 'data'){ Copy-Item $_.FullName (Join-Path '%TARGET_DIR%' $_.Name) -Recurse -Force } }; Remove-Item $zip -Force -ErrorAction SilentlyContinue; Remove-Item $ext -Recurse -Force -ErrorAction SilentlyContinue"
+  echo       Git indisponivel ou com conflito local; atualizando via ZIP oficial do GitHub...
+  set "TMP_ZIP=%TEMP%\zhephunter-main.zip"
+  set "TMP_EXT=%TEMP%\zhephunter-ext"
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; if(Test-Path $env:TMP_EXT){Remove-Item $env:TMP_EXT -Recurse -Force}; Invoke-WebRequest -Uri '%ZIP_URL%' -OutFile $env:TMP_ZIP -UseBasicParsing; Expand-Archive -Path $env:TMP_ZIP -DestinationPath $env:TMP_EXT -Force"
   if errorlevel 1 (
-    echo.
-    echo [ERRO] Nao foi possivel baixar o projeto do GitHub. Verifique sua internet.
-    echo.
+    echo [ERRO] Falha ao baixar ZIP do GitHub. Verifique sua internet.
     pause
     exit /b 1
   )
+  if not exist "%TARGET_DIR%" mkdir "%TARGET_DIR%"
+  robocopy "%TMP_EXT%\zhephunter-main" "%TARGET_DIR%" /E /XD .git data /XF .env /NFL /NDL /NJH /NJS >nul
+  if !errorlevel! geq 8 (
+    echo [ERRO] Falha ao copiar arquivos atualizados para %TARGET_DIR%.
+    pause
+    exit /b 1
+  )
+  del /Q "%TMP_ZIP%" 2>nul
+  rmdir /S /Q "%TMP_EXT%" 2>nul
 )
 echo       Codigo sincronizado em %TARGET_DIR%.
 echo.
 
-echo [2/5] Garantindo arquivo .env local...
+echo [3/6] Garantindo arquivo .env local...
 if not exist "%TARGET_DIR%\.env" (
   if exist "%TARGET_DIR%\.env.example" (
     copy /Y "%TARGET_DIR%\.env.example" "%TARGET_DIR%\.env" >nul
-    echo       Arquivo .env criado a partir de .env.example.
+    echo       Arquivo .env criado.
   )
 ) else (
-  echo       Arquivo .env ja existe (preservado).
+  echo       Arquivo .env preservado.
 )
 echo.
 
-echo [3/5] Configurando disco E: e instalando Codex + Paperclip + Cubicle...
+echo [4/6] Configurando disco E: e instalando Codex + Paperclip + Cubicle...
 if exist "%TARGET_DIR%\scripts\setup-zhep-windows.ps1" (
   powershell -NoProfile -ExecutionPolicy Bypass -File "%TARGET_DIR%\scripts\setup-zhep-windows.ps1"
-  if errorlevel 1 (
-    echo       [Aviso] Alguma etapa das CLIs retornou aviso, continuando instalacao do app...
-  )
 ) else (
-  echo       [Aviso] scripts\setup-zhep-windows.ps1 nao encontrado.
+  echo       [ERRO] scripts\setup-zhep-windows.ps1 nao encontrado em %TARGET_DIR%!
 )
 echo.
 
-echo [4/5] Criando atalhos na Area de Trabalho com icone oficial ZHEP...
+echo [5/6] Verificando / criando atalhos na Area de Trabalho...
 if exist "%TARGET_DIR%\scripts\install-desktop-shortcut.ps1" (
   powershell -NoProfile -ExecutionPolicy Bypass -File "%TARGET_DIR%\scripts\install-desktop-shortcut.ps1"
+) else (
+  echo       [ERRO] scripts\install-desktop-shortcut.ps1 nao encontrado em %TARGET_DIR%!
 )
 echo.
 
-echo [5/5] Abrindo ZHEP Studio em janela de aplicativo...
+echo [6/6] Abrindo ZHEP Studio em janela de aplicativo...
 if exist "%TARGET_DIR%\Abrir ZHEP Studio.vbs" (
   start "" wscript.exe "%TARGET_DIR%\Abrir ZHEP Studio.vbs"
 ) else (
-  echo       [Aviso] Abrir ZHEP Studio.vbs nao encontrado em %TARGET_DIR%.
+  echo       [ERRO] Abrir ZHEP Studio.vbs nao encontrado em %TARGET_DIR%!
 )
 
 echo.
 echo ====================================================================
-echo   CONCLUIDO! Use o atalho "ZHEP Studio" na sua Area de Trabalho.
+echo   CONCLUIDO! Procure o icone "ZHEP Studio" na sua Area de Trabalho.
 echo ====================================================================
 echo.
 pause
