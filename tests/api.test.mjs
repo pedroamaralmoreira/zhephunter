@@ -56,7 +56,8 @@ test.before(async () => {
       PORT: String(port),
       ZHEP_DB_FILE: dbPath,
       GOOGLE_MAPS_API_KEY: '',
-      PAPERCLIP_URL: 'http://127.0.0.1:1'
+      PAPERCLIP_URL: 'http://127.0.0.1:1',
+      ZHEP_OFFLINE_CHECK: '1'
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -79,11 +80,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health e GET /api/portfolio retornam versão 0.3.0 e os 5 cases oficiais', async () => {
+test('GET /api/health, /api/system/update-status e /api/portfolio retornam versão 0.4.0 e os 5 cases oficiais', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.3.0');
+  assert.equal(health.data.version, '0.4.0');
+
+  const upd = await api('/api/system/update-status');
+  assert.equal(upd.status, 200);
+  assert.equal(upd.data.ok, true);
+  assert.equal(upd.data.currentVersion, '0.4.0');
 
   const portfolio = await api('/api/portfolio');
   assert.equal(portfolio.status, 200);

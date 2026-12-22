@@ -4,4 +4,6 @@ data/
 .env.*
 !.env.example
 .openai/
+.zhep-commit
+docs/relatorio-*.md
 

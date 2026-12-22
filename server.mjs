@@ -114,7 +114,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 
 const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
 
@@ -313,6 +313,49 @@ createServer(async (req, res) => {
         return reply(res, 200, { ok: true, message: 'Assistente de login Codex + Paperclip aberto no Windows.' });
       }
       return reply(res, 200, { ok: true, message: 'Disponível no app local Windows.' });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/system/update-status') {
+      const checkedAt = new Date().toISOString();
+      let currentSha = '';
+      try { currentSha = (await readFile(path.join(root, '.zhep-commit'), 'utf8')).trim(); } catch {}
+      if (process.env.ZHEP_OFFLINE_CHECK === '1') {
+        return reply(res, 200, { ok: true, offline: true, currentVersion: APP_VERSION, latestVersion: APP_VERSION, currentSha, latestSha: '', updateAvailable: false, checkedAt });
+      }
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const headers = { 'User-Agent': 'ZHEP-Studio-Updater' };
+        const [pkgRes, commitRes] = await Promise.all([
+          fetch(`https://raw.githubusercontent.com/pedroamaralmoreira/zhephunter/main/package.json?t=${Date.now()}`, { headers, signal: ctrl.signal }).catch(() => null),
+          fetch('https://api.github.com/repos/pedroamaralmoreira/zhephunter/commits/main', { headers, signal: ctrl.signal }).catch(() => null)
+        ]);
+        clearTimeout(timer);
+        const remotePkg = pkgRes?.ok ? await pkgRes.json().catch(() => null) : null;
+        const remoteCommit = commitRes?.ok ? await commitRes.json().catch(() => null) : null;
+        const latestVersion = remotePkg?.version || APP_VERSION;
+        const latestSha = remoteCommit?.sha || '';
+        const offline = !remotePkg && !remoteCommit;
+        const updateAvailable = !offline && (
+          (remotePkg?.version && remotePkg.version !== APP_VERSION) ||
+          Boolean(currentSha && latestSha && currentSha !== latestSha)
+        );
+        return reply(res, 200, { ok: true, offline, currentVersion: APP_VERSION, latestVersion, currentSha, latestSha, updateAvailable, checkedAt });
+      } catch {
+        return reply(res, 200, { ok: true, offline: true, currentVersion: APP_VERSION, latestVersion: APP_VERSION, currentSha, latestSha: '', updateAvailable: false, checkedAt });
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/system/apply-update') {
+      if (process.platform === 'win32') {
+        const scriptPath = path.join(root, 'scripts', 'open-zhep-app.ps1');
+        spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', scriptPath, '-ForceUpdate'], {
+          cwd: root,
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true
+        }).unref();
+        return reply(res, 200, { ok: true, message: 'Atualizador do ZHEP Studio aberto! O app vai reiniciar automaticamente.' });
+      }
+      return reply(res, 200, { ok: true, message: 'Atualizador Steam disponível no app desktop Windows.' });
     }
     if (req.method === 'GET' && url.pathname === '/api/portfolio') {
       return reply(res, 200, PORTFOLIO_CASES);

@@ -571,7 +571,9 @@
         <div class="conn-line"><span>Paperclip (:3100)</span><strong id="statusPaperclip">offline</strong></div>
         <div class="conn-line"><span>Cubicle (:3200)</span><strong id="statusCubicle">offline</strong></div>
         <div class="conn-line"><span>WhatsApp Cloud</span><strong id="statusWpp">pendente</strong></div>
-        <button class="btn" id="connectAgentsBtn" style="margin-top:8px;width:100%;justify-content:center;padding:7px 10px;font-size:11px;">Conectar Codex / Paperclip</button>
+        <div class="conn-line"><span>Versão</span><strong id="statusVersion">v0.4.0</strong></div>
+        <button class="btn" id="checkUpdateBtn" style="margin-top:8px;width:100%;justify-content:center;padding:7px 10px;font-size:11px;">Verificar atualizações</button>
+        <button class="btn" id="connectAgentsBtn" style="margin-top:6px;width:100%;justify-content:center;padding:7px 10px;font-size:11px;">Conectar Codex / Paperclip</button>
       </div>
     </aside>
 
@@ -997,12 +999,41 @@
         }
       }
 
+      let latestUpdateInfo = null;
+
+      async function checkUpdates(manual = false) {
+        const btn = $('#checkUpdateBtn');
+        if (manual) {
+          btn.disabled = true;
+          btn.textContent = 'Verificando GitHub...';
+        }
+        try {
+          const info = await api('/api/system/update-status');
+          latestUpdateInfo = info;
+          if (info.currentVersion) $('#statusVersion').textContent = `v${info.currentVersion}`;
+          if (info.updateAvailable) {
+            btn.classList.add('primary');
+            btn.textContent = `Atualizar para v${info.latestVersion} ↗`;
+            if (manual) toast(`Nova versão disponível (v${info.latestVersion})! Clique novamente para atualizar.`);
+          } else {
+            btn.classList.remove('primary');
+            btn.textContent = info.offline ? 'Verificar atualizações (offline)' : 'Atualizado · verificar';
+            if (manual) toast(info.offline ? 'Sem acesso ao GitHub no momento.' : `Você já está na versão mais recente (v${info.currentVersion}).`);
+          }
+        } catch {
+          if (manual) toast('Não foi possível verificar atualizações agora.');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
       async function syncAll() {
         const [leads, health] = await Promise.all([api('/api/leads'), api('/api/health')]);
         allLeads = leads;
         const wEl = $('#statusWpp');
         wEl.textContent = health.whatsapp ? 'conectado' : 'pendente';
         wEl.className = health.whatsapp ? 'conn-on' : '';
+        if (health.version) $('#statusVersion').textContent = `v${health.version}`;
         renderMetrics();
         renderLeads();
         renderDetails();
@@ -1078,6 +1109,16 @@
           const res = await api('/api/system/connect-agents', { method: 'POST' });
           toast(res.message || 'Assistente Codex + Paperclip aberto.');
         } catch (err) { toast(err.message); }
+      });
+      $('#checkUpdateBtn').addEventListener('click', async () => {
+        if (latestUpdateInfo?.updateAvailable) {
+          try {
+            const res = await api('/api/system/apply-update', { method: 'POST' });
+            toast(res.message || 'Atualizador iniciado!');
+          } catch (err) { toast(err.message); }
+          return;
+        }
+        await checkUpdates(true);
       });
 
       document.addEventListener('click', async event => {
@@ -1202,6 +1243,7 @@
       window.addEventListener('load', () => {
         setView(activeNav, '');
         syncAll().catch(() => toast('Inicie o servidor com "npm start".'));
+        checkUpdates(false);
         setInterval(pollOffice, 2500);
       });
     })();

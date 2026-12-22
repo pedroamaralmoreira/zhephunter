@@ -20,7 +20,7 @@ echo.
 if not exist "%BASE_DIR%" mkdir "%BASE_DIR%"
 
 echo [1/6] Encerrando instancia antiga do ZHEP Radar (se houver)...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*server.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Get-NetTCPConnection -LocalPort 5050 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } } catch {}; Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*server.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 echo       OK.
 echo.
 
@@ -38,7 +38,7 @@ if exist "%GIT_EXE%" (
   echo       Usando Git: %GIT_EXE%
   if exist "%TARGET_DIR%\.git" (
     "%GIT_EXE%" -C "%TARGET_DIR%" fetch origin main
-    "%GIT_EXE%" -C "%TARGET_DIR%" pull --ff-only origin main
+    "%GIT_EXE%" -C "%TARGET_DIR%" reset --hard origin/main
     if !errorlevel! equ 0 set "SYNC_OK=1"
   ) else (
     "%GIT_EXE%" clone "%REPO_URL%" "%TARGET_DIR%"
