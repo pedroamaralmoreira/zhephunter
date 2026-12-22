@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditWebsite } from './lib/site-audit.mjs';
@@ -113,9 +114,13 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
+const APP_VERSION = '0.3.0';
+
+const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
+
 function healCorruptedSeed(db) {
   let dirty = false;
-  const hasBadChar = value => typeof value === 'string' && value.includes('\uFFFD');
+  const hasBadChar = value => typeof value === 'string' && (value.includes('\uFFFD') || /[ÃÂ][\u0080-\u00BF]/.test(value));
 
   for (const camp of db.campaigns || []) {
     const clean = seed.campaigns.find(c => c.id === camp.id);
@@ -141,8 +146,15 @@ function healCorruptedSeed(db) {
 }
 async function database() {
   try {
-    const data = JSON.parse(await readFile(dbFile, 'utf8'));
-    if (healCorruptedSeed(data)) await save(data);
+    const rawBuf = await readFile(dbFile);
+    let text = rawBuf.toString('utf8');
+    let reencodedFromWin1252 = false;
+    if (text.includes('\uFFFD') && !rawBuf.includes(UTF8_REPLACEMENT_BYTES)) {
+      text = new TextDecoder('windows-1252').decode(rawBuf);
+      reencodedFromWin1252 = true;
+    }
+    const data = JSON.parse(text);
+    if (healCorruptedSeed(data) || reencodedFromWin1252) await save(data);
     return data;
   } catch {
     await mkdir(dbDir, { recursive: true });
@@ -283,11 +295,24 @@ createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return reply(res, 200, {
         ok: true,
+        version: APP_VERSION,
         service: 'zhep-radar',
         ollama: Boolean(process.env.OLLAMA_HOST),
         whatsapp: Boolean(whatsAppConfig().token),
         googlePlaces: Boolean(process.env.GOOGLE_MAPS_API_KEY)
       });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/system/connect-agents') {
+      if (process.platform === 'win32') {
+        const scriptPath = path.join(root, 'scripts', 'conectar-agentes.ps1');
+        spawn('cmd.exe', ['/c', 'start', '', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], {
+          cwd: root,
+          detached: true,
+          stdio: 'ignore'
+        }).unref();
+        return reply(res, 200, { ok: true, message: 'Assistente de login Codex + Paperclip aberto no Windows.' });
+      }
+      return reply(res, 200, { ok: true, message: 'Disponível no app local Windows.' });
     }
     if (req.method === 'GET' && url.pathname === '/api/portfolio') {
       return reply(res, 200, PORTFOLIO_CASES);
@@ -608,4 +633,15 @@ createServer(async (req, res) => {
     console.error(error);
     reply(res, 500, { error: 'Erro interno do Radar.' });
   }
-}).listen(port, () => console.log(`ZHEP Radar em http://localhost:${port} (Escritório Pixel Art em http://localhost:${port}/office)`));
+}).listen(port, () => {
+  console.log(`ZHEP Radar v${APP_VERSION} em http://localhost:${port} (Escritório Pixel Art em http://localhost:${port}/office)`);
+  if (process.platform === 'win32' && !process.env.ZHEP_DB_FILE) {
+    const shortcutScript = path.join(root, 'scripts', 'install-desktop-shortcut.ps1');
+    spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', shortcutScript], {
+      cwd: root,
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true
+    }).unref();
+  }
+});

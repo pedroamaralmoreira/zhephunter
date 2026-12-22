@@ -571,6 +571,7 @@
         <div class="conn-line"><span>Paperclip (:3100)</span><strong id="statusPaperclip">offline</strong></div>
         <div class="conn-line"><span>Cubicle (:3200)</span><strong id="statusCubicle">offline</strong></div>
         <div class="conn-line"><span>WhatsApp Cloud</span><strong id="statusWpp">pendente</strong></div>
+        <button class="btn" id="connectAgentsBtn" style="margin-top:8px;width:100%;justify-content:center;padding:7px 10px;font-size:11px;">Conectar Codex / Paperclip</button>
       </div>
     </aside>
 
@@ -1071,6 +1072,12 @@
       $('#goRadarBtn').addEventListener('click', () => setView('radar', ''));
       $('#openCubicleBtn').addEventListener('click', () => {
         if (officeData?.cubicle?.url) window.open(officeData.cubicle.url, '_blank');
+      });
+      $('#connectAgentsBtn').addEventListener('click', async () => {
+        try {
+          const res = await api('/api/system/connect-agents', { method: 'POST' });
+          toast(res.message || 'Assistente Codex + Paperclip aberto.');
+        } catch (err) { toast(err.message); }
       });
 
       document.addEventListener('click', async event => {

@@ -79,10 +79,11 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health e GET /api/portfolio retornam os 5 cases oficiais', async () => {
+test('GET /api/health e GET /api/portfolio retornam versão 0.3.0 e os 5 cases oficiais', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
+  assert.equal(health.data.version, '0.3.0');
 
   const portfolio = await api('/api/portfolio');
   assert.equal(portfolio.status, 200);
@@ -276,3 +277,41 @@ test('POST /api/agents/hunter/run e /scribe/run executam ações reais e registr
   const state = await api('/api/office/state');
   assert.ok(Array.isArray(state.data.logs) && state.data.logs.length >= 2);
 });
+
+test('Auto-cura repara caracteres corrompidos (U+FFFD e Windows-1252) preservando status e alerta_enviado_em', async () => {
+  const rawDb = JSON.parse(await readFile(dbPath, 'utf8'));
+  const diesel = rawDb.leads.find(item => item.id === 'lead-diesel-sul');
+  diesel.name = 'Mec\uFFFDnica Diesel Sul';
+  diesel.location = 'Itaja\uFFFD \uFFFD 5,8 km';
+  diesel.status = 'Aprovado';
+  diesel.alerta_enviado_em = '2026-12-01T10:00:00.000Z';
+  delete diesel.portfolioCase;
+
+  const garage = rawDb.leads.find(item => item.id === 'lead-garage-11');
+  garage.message = 'Mensagem personalizada com pergunta válida?';
+
+  await writeFile(dbPath, JSON.stringify(rawDb, null, 2), 'utf8');
+
+  const leadsRes = await api('/api/leads');
+  assert.equal(leadsRes.status, 200);
+  const healedDiesel = leadsRes.data.find(item => item.id === 'lead-diesel-sul');
+  assert.equal(healedDiesel.name, 'Mecânica Diesel Sul');
+  assert.equal(healedDiesel.location, 'Itajaí · 5,8 km');
+  assert.equal(healedDiesel.portfolioCase, 'Amaral Auto & Náutica');
+  assert.equal(healedDiesel.status, 'Aprovado');
+  assert.equal(healedDiesel.alerta_enviado_em, '2026-12-01T10:00:00.000Z');
+
+  const healedGarage = leadsRes.data.find(item => item.id === 'lead-garage-11');
+  assert.equal(healedGarage.message, 'Mensagem personalizada com pergunta válida?');
+
+  // Testa também arquivo legado salvo em bytes Windows-1252 (Latin-1)
+  const latin1Json = JSON.stringify(rawDb, null, 2).replace('Mec\uFFFDnica Diesel Sul', 'Mecânica Diesel Sul').replace('Itaja\uFFFD \uFFFD 5,8 km', 'Itajaí · 5,8 km');
+  await writeFile(dbPath, Buffer.from(latin1Json, 'latin1'));
+
+  const leadsWin1252 = await api('/api/leads');
+  assert.equal(leadsWin1252.status, 200);
+  const restored = leadsWin1252.data.find(item => item.id === 'lead-diesel-sul');
+  assert.equal(restored.name, 'Mecânica Diesel Sul');
+  assert.equal(restored.location, 'Itajaí · 5,8 km');
+});
+
