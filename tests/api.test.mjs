@@ -80,16 +80,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.5.4', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.5.5', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.5.4');
+  assert.equal(health.data.version, '0.5.5');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.5.4');
+  assert.equal(upd.data.currentVersion, '0.5.5');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
@@ -280,6 +280,12 @@ test('GET /api/office/state e GET /office entregam a camada Pixel Art desacoplad
   const html = await htmlRes.text();
   assert.match(html, /ZHEP OFFICE/);
   assert.match(html, /officeCanvas/);
+
+  const feed = await api('/api/office/cubicle-feed');
+  assert.equal(feed.status, 200);
+  assert.equal(feed.data.company, 'ZHEP DEV');
+  assert.equal(feed.data.agents.length, 5);
+  assert.equal(feed.data.agents.find(a => a.id === 'hunter').status, 'waiting');
 });
 
 test('POST /api/agents/hunter/run e /scribe/run executam ações reais e registram logs', async () => {

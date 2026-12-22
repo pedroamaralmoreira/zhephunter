@@ -345,12 +345,18 @@ if ($hasPc -and (Test-Path "$env:PAPERCLIP_HOME\instances")) {
   }
 }
 
-# Cubicle Pixel Office (:3200) conectado a Paperclip + Codex
-if (Get-Command cubicle -ErrorAction SilentlyContinue) {
+# Cubicle Pixel Office (:3200) conectado aos 5 agentes ZHEP + Paperclip + Codex
+$cubicleEntry = 'E:\dev\zhep\.tools\npm-global\node_modules\@caglarutkuguler\cubicle\bin\cubicle.js'
+if ((Test-Path $cubicleEntry) -or (Get-Command cubicle -ErrorAction SilentlyContinue)) {
   $cubicleUp = $false
   try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3200/' -TimeoutSec 1 -UseBasicParsing; if ($r.StatusCode -eq 200) { $cubicleUp = $true } } catch {}
   if (-not $cubicleUp) {
-    Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'cubicle --port 3200 --source paperclip,codex --paperclip http://127.0.0.1:3100' -WindowStyle Hidden
+    $cubArgs = @('--port', '3200', '--source', 'http://127.0.0.1:5050/api/office/cubicle-feed,paperclip,codex', '--paperclip', 'http://127.0.0.1:3100')
+    if (Test-Path $cubicleEntry) {
+      Start-Process -FilePath 'node' -ArgumentList (@("`"$cubicleEntry`"") + $cubArgs) -WindowStyle Hidden
+    } else {
+      Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', ("cubicle " + ($cubArgs -join ' ')) -WindowStyle Hidden
+    }
   }
 }
 

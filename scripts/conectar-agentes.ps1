@@ -303,12 +303,35 @@ if ($Target -eq 'all' -or $Target -eq 'paperclip') {
 
 if ($Target -eq 'all' -or $Target -eq 'cubicle') {
   if (Ensure-Cli 'cubicle' '@caglarutkuguler/cubicle' 'Cubicle') {
+    $cubicleEntry = Join-Path $NpmGlobal 'node_modules\@caglarutkuguler\cubicle\bin\cubicle.js'
+    $cubicleLog = 'E:\dev\zhep\.tools\cubicle-boot.log'
     if (-not (Test-PortOk 'http://127.0.0.1:3200/')) {
-      Write-Host '[Cubicle] Iniciando em segundo plano (:3200)...' -ForegroundColor Cyan
-      Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'cubicle --port 3200 --source paperclip,codex --paperclip http://127.0.0.1:3100' -WindowStyle Hidden
-      Start-Sleep -Seconds 2
+      Write-Host '[Cubicle] Iniciando escritorio Pixel Art em segundo plano (:3200)...' -ForegroundColor Cyan
+      $cubicleArgs = '--port 3200 --source http://127.0.0.1:5050/api/office/cubicle-feed,paperclip,codex --paperclip http://127.0.0.1:3100'
+      if (Test-Path $cubicleEntry) {
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "node `"$cubicleEntry`" $cubicleArgs > `"$cubicleLog`" 2>&1" -WindowStyle Hidden
+      } else {
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "cubicle $cubicleArgs > `"$cubicleLog`" 2>&1" -WindowStyle Hidden
+      }
+
+      $cubOnline = $false
+      for ($i = 1; $i -le 12; $i++) {
+        Start-Sleep -Seconds 1
+        if (Test-PortOk 'http://127.0.0.1:3200/') { $cubOnline = $true; break }
+      }
+
+      if ($cubOnline) {
+        Write-Host '[Cubicle] Online em http://127.0.0.1:3200/ (conectado aos 5 agentes ZHEP + Paperclip + Codex)!' -ForegroundColor Green
+      } else {
+        Write-Host '[Cubicle] Nao respondeu na porta 3200. Ultimas linhas do log:' -ForegroundColor Yellow
+        if (Test-Path $cubicleLog) {
+          Get-Content $cubicleLog -Tail 12 | ForEach-Object { Write-Host "  $_" -ForegroundColor Gray }
+        }
+        $script:Failures += 'Cubicle (nao subiu na porta 3200)'
+      }
+    } else {
+      Write-Host '[Cubicle] Ja esta online em http://127.0.0.1:3200/!' -ForegroundColor Green
     }
-    Write-Host '[Cubicle] Ativo em http://127.0.0.1:3200/' -ForegroundColor Green
   } else {
     Write-Host '[Cubicle] Nao foi possivel instalar @caglarutkuguler/cubicle.' -ForegroundColor Red
     $script:Failures += 'Cubicle (instalacao)'
@@ -316,13 +339,11 @@ if ($Target -eq 'all' -or $Target -eq 'cubicle') {
   Write-Host ''
 }
 
-if ($Target -ne 'cubicle') {
-  if ($script:Failures.Count -eq 0) {
-    Write-Host 'Concluido! Volte para a janela do ZHEP Studio - o status atualiza sozinho.' -ForegroundColor Green
-  } else {
-    Write-Host ('Atencao: nao foi possivel concluir: ' + ($script:Failures -join ', ')) -ForegroundColor Red
-    Write-Host 'Clique novamente no botao dentro do ZHEP Studio para tentar de novo.' -ForegroundColor Yellow
-  }
-  Write-Host ''
-  Read-Host 'Pressione ENTER para fechar esta janela'
+if ($script:Failures.Count -eq 0) {
+  Write-Host 'Concluido! Volte para a janela do ZHEP Studio - o status atualiza sozinho.' -ForegroundColor Green
+} else {
+  Write-Host ('Atencao: nao foi possivel concluir: ' + ($script:Failures -join ', ')) -ForegroundColor Red
+  Write-Host 'Clique novamente no botao dentro do ZHEP Studio para tentar de novo.' -ForegroundColor Yellow
 }
+Write-Host ''
+Read-Host 'Pressione ENTER para fechar esta janela'

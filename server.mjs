@@ -115,7 +115,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.5.4';
+const APP_VERSION = '0.5.5';
 
 const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
 
@@ -339,15 +339,6 @@ createServer(async (req, res) => {
       const target = ['all', 'codex', 'paperclip', 'cubicle'].includes(data.target) ? data.target : 'all';
       if (process.platform === 'win32') {
         const scriptPath = path.join(root, 'scripts', 'conectar-agentes.ps1');
-        if (target === 'cubicle') {
-          spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', scriptPath, '-Target', 'cubicle'], {
-            cwd: root,
-            detached: true,
-            stdio: 'ignore',
-            windowsHide: true
-          }).unref();
-          return reply(res, 200, { ok: true, message: 'Iniciando Cubicle em segundo plano (:3200)... aguarde alguns segundos.' });
-        }
         spawn('cmd.exe', ['/c', 'start', '', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-Target', target], {
           cwd: root,
           detached: true,
@@ -355,8 +346,9 @@ createServer(async (req, res) => {
         }).unref();
         const labels = {
           codex: 'Janela de login do Codex aberta. Conclua o login e volte para cá.',
-          paperclip: 'Assistente do Paperclip aberto. Conclua a configuração e volte para cá.',
-          all: 'Assistente de conexão Codex + Paperclip aberto. Conclua e volte para cá.'
+          paperclip: 'Assistente do Paperclip aberto. Acompanhe o progresso e volte para cá.',
+          cubicle: 'Assistente do Cubicle aberto — instalando/iniciando na porta 3200.',
+          all: 'Assistente de conexão aberto. Conclua e volte para cá.'
         };
         return reply(res, 200, { ok: true, message: labels[target] });
       }
@@ -438,6 +430,28 @@ createServer(async (req, res) => {
       const db = await database();
       const state = await buildOfficeState({ rootDir: root, db });
       return reply(res, 200, state);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/office/cubicle-feed') {
+      const db = await database();
+      const state = await buildOfficeState({ rootDir: root, db });
+      const mapStatus = s => {
+        if (s === 'working' || s === 'reviewing') return 'running';
+        if (s === 'waiting_approval') return 'waiting';
+        if (s === 'error') return 'error';
+        return 'idle';
+      };
+      return reply(res, 200, {
+        company: 'ZHEP DEV',
+        agents: (state.agents || []).map(a => ({
+          id: a.id,
+          name: a.name,
+          role: a.role,
+          department: a.id === 'hunter' ? 'Comercial' : (a.id === 'atlas' ? 'Gestão' : 'Engenharia'),
+          project: 'ZHEP Studio',
+          status: mapStatus(a.state),
+          task: a.currentTask || ''
+        }))
+      });
     }
     if (req.method === 'POST' && url.pathname === '/api/agents/atlas/dispatch') {
       const input = await body(req);
