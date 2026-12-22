@@ -13,16 +13,46 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
+# Desativa o modo "Selecionar" (QuickEdit) do console do Windows para impedir que um clique
+# na janela preta congele o download/instalacao silenciosamente.
+try {
+  if (-not ('ZhepConsoleMode' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class ZhepConsoleMode {
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern IntPtr GetStdHandle(int nStdHandle);
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+  public static void DisableQuickEdit() {
+    IntPtr handle = GetStdHandle(-10);
+    uint mode;
+    if (GetConsoleMode(handle, out mode)) {
+      mode &= ~0x0040u;
+      mode |= 0x0080u;
+      SetConsoleMode(handle, mode);
+    }
+  }
+}
+'@
+  }
+  [ZhepConsoleMode]::DisableQuickEdit()
+} catch {}
+
 $NpmGlobal           = 'E:\dev\zhep\.tools\npm-global'
 $PnpmStore           = 'E:\dev\zhep\.tools\pnpm-store'
 $PaperclipRuntimeDir = 'E:\dev\pc'
 $PaperclipEntry      = Join-Path $PaperclipRuntimeDir 'node_modules\paperclipai\dist\index.js'
 
-$env:PAPERCLIP_HOME    = 'E:\dev\zhep\.paperclip'
-$env:CODEX_HOME        = 'E:\dev\zhep\.codex'
-$env:npm_config_prefix = $NpmGlobal
-$env:npm_config_cache  = 'E:\dev\zhep\.tools\npm-cache'
-$env:Path              = "$NpmGlobal;E:\Git\cmd;$env:Path"
+$env:PAPERCLIP_HOME                 = 'E:\dev\zhep\.paperclip'
+$env:CODEX_HOME                     = 'E:\dev\zhep\.codex'
+$env:npm_config_prefix              = $NpmGlobal
+$env:npm_config_cache               = 'E:\dev\zhep\.tools\npm-cache'
+$env:COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
+$env:Path                           = "$NpmGlobal;E:\Git\cmd;$env:Path"
 [Environment]::SetEnvironmentVariable('PATH', $env:Path, 'Process')
 
 New-Item -ItemType Directory -Force $env:PAPERCLIP_HOME, $env:CODEX_HOME, $NpmGlobal, $env:npm_config_cache, $PnpmStore | Out-Null
@@ -164,16 +194,23 @@ allowBuilds:
   Write-Utf8NoBom (Join-Path $PaperclipRuntimeDir 'package.json') $pkgJson
   Write-Utf8NoBom (Join-Path $PaperclipRuntimeDir 'pnpm-workspace.yaml') $wsYaml
 
-  $pnpmCmd = (Get-Command pnpm -ErrorAction SilentlyContinue).Source
-  if (-not $pnpmCmd -and (Test-Path "$env:LOCALAPPDATA\pnpm\pnpm.exe")) {
-    $pnpmCmd = "$env:LOCALAPPDATA\pnpm\pnpm.exe"
+  $pnpmCmd = $null
+  foreach ($candidate in @(
+    (Get-Command pnpm.exe -ErrorAction SilentlyContinue).Source,
+    (Get-Command pnpm.cmd -ErrorAction SilentlyContinue).Source,
+    (Get-Command pnpm -ErrorAction SilentlyContinue).Source,
+    "$env:LOCALAPPDATA\pnpm\pnpm.exe",
+    "$env:APPDATA\npm\pnpm.cmd"
+  )) {
+    if ($candidate -and (Test-Path $candidate)) { $pnpmCmd = $candidate; break }
   }
 
   Write-Host '[Paperclip] Instalando em E:\dev\pc (caminho curto para evitar limite de 260 chars do Windows)...' -ForegroundColor Cyan
   Write-Host '[Paperclip] Pacote grande (~850 MB com PostgreSQL embutido) - acompanhe o progresso em MB abaixo:' -ForegroundColor Gray
 
   if ($pnpmCmd) {
-    & $pnpmCmd --dir $PaperclipRuntimeDir --store-dir $PnpmStore --config.node-linker=hoisted --config.strict-dep-builds=false install
+    Write-Host "[Paperclip] Gerenciador: $pnpmCmd" -ForegroundColor DarkGray
+    & $pnpmCmd --dir $PaperclipRuntimeDir --store-dir $PnpmStore --reporter=append-only install
   } else {
     Write-Host '[Paperclip] pnpm nao encontrado no PATH; usando npm no caminho curto E:\dev\pc...' -ForegroundColor Yellow
     & cmd.exe /c "npm --prefix `"$PaperclipRuntimeDir`" install --no-audit --no-fund --loglevel=http"
