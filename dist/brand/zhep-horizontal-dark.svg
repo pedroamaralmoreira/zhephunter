@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -10 408 120" role="img" aria-label="ZHEP"><path  class="piece-top-left" fill="#8B1E29" d="M 14 14 H 74 L 14 94 V 62 L 38 30 H 14 Z"/><path  class="piece-bottom-right" fill="#F5F4F0" d="M 86 86 H 26 L 86 6 V 38 L 62 70 H 86 Z"/><g id="zhep-wordmark" fill="#F5F4F0">
+    <path d="M 118 24 H 176 V 35 L 138 65 H 176 V 76 H 118 V 65 L 156 35 H 118 Z" />
+    <path d="M 190 24 H 204 V 44 H 232 V 24 H 246 V 76 H 232 V 56 H 204 V 76 H 190 Z" />
+    <path d="M 262 24 H 316 V 35 H 276 V 44.5 H 310 V 55.5 H 276 V 65 H 316 V 76 H 262 Z" />
+    <path d="M 330 24 H 370 C 382 24 390 31 390 42.5 C 390 54 382 61 370 61 H 344 V 76 H 330 Z M 344 35 V 50 H 368 C 373 50 376 47 376 42.5 C 376 38 373 35 368 35 Z" />
+  </g></svg>

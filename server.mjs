@@ -160,6 +160,8 @@ function contentType(file) {
   if (file.endsWith('.json')) return 'application/json; charset=utf-8';
   if (file.endsWith('.svg')) return 'image/svg+xml';
   if (file.endsWith('.png')) return 'image/png';
+  if (file.endsWith('.ttf')) return 'font/ttf';
+  if (file.endsWith('.woff2')) return 'font/woff2';
   return 'application/octet-stream';
 }
 function whatsAppConfig() {

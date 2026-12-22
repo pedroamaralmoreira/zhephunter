@@ -3,326 +3,781 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="ZHEP DEV - Operação unificada: Hunter Comercial + Escritório Pixel Art" />
-  <title>ZHEP DEV · Hunter &amp; Office</title>
+  <meta name="description" content="ZHEP DEV — Operação interna: ZHEP Hunter e Escritório Pixel Art" />
+  <title>ZHEP DEV — Hunter &amp; Office</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
   <style>
-    :root { --ink:#e9e7e7; --muted:#98969a; --line:#2d2a2d; --bg:#100f10; --panel:#191719; --panel-2:#211d20; --red:#e9414e; --red-2:#ff6a72; --green:#57c88e; --yellow:#e4b04c; --blue:#87a9ff; --purple:#b784ff; }
-    * { box-sizing:border-box; }
-    body { margin:0; min-width:320px; background:radial-gradient(1000px 700px at 80% -15%,#311419 0%,transparent 53%),var(--bg); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    button,input,select,textarea { font:inherit; } button { cursor:pointer; }
-    .app { min-height:100vh; display:grid; grid-template-columns:238px 1fr; }
-    aside { padding:25px 16px; border-right:1px solid var(--line); background:rgba(13,12,13,.72); display:flex; flex-direction:column; gap:22px; }
-    .brand { display:flex; align-items:center; gap:11px; padding:0 9px; letter-spacing:.08em; font-weight:800; font-size:15px; }
-    .brandmark { width:29px; height:29px; border-radius:8px; background:linear-gradient(135deg,var(--red),#922631); position:relative; box-shadow:0 0 24px rgba(233,65,78,.36); }
-    .brandmark:after { content:""; position:absolute; inset:6px; border:2px solid #fff; border-left:0; transform:skewX(-17deg); }
-    .brand small { display:block; font-size:10px; color:var(--muted); letter-spacing:.16em; margin-top:2px; }
-    nav { display:grid; gap:5px; } .nav-title { color:#747176; font-size:10px; letter-spacing:.14em; padding:0 11px 8px; }
-    .nav { width:100%; border:0; background:transparent; color:#bab6bb; border-radius:8px; padding:10px 12px; text-align:left; display:flex; gap:10px; align-items:center; font-size:13px; text-decoration:none; }
-    .nav:hover,.nav.active { background:rgba(233,65,78,.11); color:#fff; }
-    .nav.active:before { content:""; width:4px; height:17px; margin-left:-12px; border-radius:0 3px 3px 0; background:var(--red); }
-    .dot { width:7px; height:7px; border-radius:50%; background:var(--red); flex-shrink:0; }
-    .dot.green { background:var(--green); box-shadow:0 0 8px rgba(87,200,142,.6); }
-    .dot.yellow { background:var(--yellow); }
-    .dot.blue { background:var(--blue); }
-    .nav .count { margin-left:auto; font-size:11px; color:var(--muted); }
-    .sidefoot { margin-top:auto; padding:12px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.018); color:var(--muted); font-size:11px; line-height:1.5; }
-    .sidefoot strong { display:block; color:var(--ink); font-size:12px; margin-bottom:2px; }
-    main { padding:28px clamp(18px,4vw,52px); max-width:1600px; width:100%; margin:0 auto; overflow:hidden; }
-
-    /* Barra ao vivo da equipe (sempre visível no topo, conectando Hunter + Escritório no mesmo site) */
-    .live-strip {
-      display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-      padding:10px 14px; margin-bottom:20px; border-radius:11px;
-      border:1px solid var(--line); background:rgba(25,23,25,.85);
+    @font-face {
+      font-family: "Manrope";
+      src: url("/fonts/Manrope-Variable.ttf") format("truetype");
+      font-weight: 200 800;
+      font-style: normal;
+      font-display: swap;
     }
-    .strip-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-    .strip-title { font-size:11px; font-weight:750; letter-spacing:.08em; text-transform:uppercase; color:#c8c3cc; display:flex; align-items:center; gap:7px; }
-    .agent-chips { display:flex; gap:6px; flex-wrap:wrap; }
+
+    /* Tokens oficiais extraídos de pedroamaralmoreira/zhep-dev (studio.css) */
+    :root {
+      --space: #07080d;
+      --surface: #0c0c13;
+      --panel: #101116;
+      --panel-hover: #15161e;
+      --graphite: #1e2022;
+      --wine: #270d19;
+      --crimson: #8b1e29;
+      --crimson-hover: #a72b3b;
+      --crimson-border: #b14b58;
+      --red: #e63850;
+      --paper: #f5f4f0;
+      --quiet: #aaa7ad;
+      --muted: #8c8792;
+      --line: #f5f4f026;
+      --line-soft: #ffffff12;
+      --ok: #57c88e;
+      --warn: #e4b04c;
+      --info: #87a9ff;
+      --gutter: clamp(20px, 4vw, 64px);
+      --studio-ease: cubic-bezier(.16, 1, .3, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--space); color-scheme: dark; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 68% 42% at 84% 0%, #270d1995 0%, transparent 62%),
+        radial-gradient(ellipse 40% 30% at 12% 10%, #18202a55 0%, transparent 55%),
+        var(--space);
+      color: var(--paper);
+      font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::selection { color: #fff; background: var(--crimson); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; }
+    a { color: inherit; text-decoration: none; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--paper);
+      outline-offset: 4px;
+    }
+
+    /* Header arquitetural espelhando .studio-nav de zhep-dev */
+    .studio-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 78px;
+      padding: 0 var(--gutter);
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      background: #07080df0;
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--line);
+    }
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .studio-brand img {
+      display: block;
+      width: 112px;
+      height: auto;
+    }
+    .studio-brand > span {
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: #c2bdc5;
+      border-left: 1px solid #ffffff30;
+      padding-left: 14px;
+      white-space: nowrap;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(16px, 2.2vw, 34px);
+      margin-left: auto;
+      overflow-x: auto;
+    }
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 0;
+      font-size: 12px;
+      letter-spacing: .01em;
+      color: #c7c2cb;
+      white-space: nowrap;
+      transition: color .25s var(--studio-ease);
+    }
+    .nav-link > i {
+      font-style: normal;
+      font-size: 9px;
+      color: #9e6573;
+      letter-spacing: .08em;
+    }
+    .nav-link > b {
+      font-weight: 500;
+      font-size: 10px;
+      color: var(--quiet);
+      padding: 2px 5px;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+    }
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 4px;
+      width: 100%;
+      height: 1px;
+      background: var(--red);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .3s var(--studio-ease);
+    }
+    .nav-link:hover, .nav-link.active { color: var(--paper); }
+    .nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
+
+    /* Botões oficiais ZHEP */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 18px;
+      border: 1px solid var(--crimson-border);
+      border-radius: 2px;
+      background: var(--crimson);
+      color: var(--paper);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background .25s, transform .25s var(--studio-ease);
+    }
+    .btn-primary:hover { background: var(--crimson-hover); transform: translateY(-1px); }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 15px;
+      border: 1px solid #f5f4f03a;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--paper);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background .25s, border-color .25s;
+    }
+    .btn-outline:hover { background: #ffffff0c; border-color: #f5f4f070; }
+
+    /* Faixa ao vivo da equipe */
+    .telemetry-strip {
+      border-bottom: 1px solid var(--line-soft);
+      background: #0b0b11d8;
+      padding: 10px var(--gutter);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .telemetry-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: #b4acb8;
+      margin: 0;
+    }
+    .kicker > span { color: var(--red); }
+    .status-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 10px #e6385080;
+    }
+    .agent-chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .agent-chip {
-      display:inline-flex; align-items:center; gap:6px;
-      padding:4px 8px; border-radius:6px; border:1px solid #332e35; background:#141216;
-      font-size:11px; color:#ded9e2; cursor:pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 9px;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: var(--panel);
+      font-size: 11px;
+      color: var(--paper);
+      transition: border-color .2s, background .2s;
     }
-    .agent-chip:hover { border-color:var(--red); }
-    .chip-dot { width:7px; height:7px; border-radius:50%; }
-    .chip-state { font-size:10px; color:var(--muted); }
-    .strip-right { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted); }
+    .agent-chip:hover { border-color: var(--crimson-border); background: var(--panel-hover); }
+    .chip-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .chip-state { font-size: 10px; color: var(--quiet); letter-spacing: .04em; }
+    .telemetry-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--quiet);
+    }
 
-    .view { display:none; }
-    .view.active { display:block; }
+    /* Container principal */
+    main {
+      width: calc(100% - var(--gutter) * 2);
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 36px 0 64px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
 
-    .top { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap; }
-    h1 { margin:0; font-size:25px; letter-spacing:-.045em; }
-    .subtitle { margin:6px 0 0; color:var(--muted); font-size:13px; }
-    .actions { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
-    .btn { border:1px solid var(--line); padding:9px 13px; border-radius:8px; color:var(--ink); background:#252126; font-size:12px; font-weight:650; }
-    .btn:hover { border-color:#565056; }
-    .btn.primary { background:var(--red); border-color:var(--red); color:white; box-shadow:0 8px 22px rgba(233,65,78,.20); }
-    .btn.primary:hover { background:var(--red-2); }
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+    }
+    .page-head h1 {
+      font-size: clamp(30px, 3.8vw, 52px);
+      font-weight: 450;
+      letter-spacing: -.055em;
+      line-height: 1.06;
+      margin: 12px 0 0;
+    }
+    .page-head h1 em { font-style: normal; color: var(--muted); }
+    .page-head p {
+      margin: 10px 0 0;
+      color: var(--quiet);
+      font-size: 13px;
+      max-width: 560px;
+    }
+    .head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-    .campaign { margin-top:22px; border:1px solid var(--line); border-radius:13px; background:linear-gradient(100deg,rgba(255,255,255,.035),rgba(255,255,255,.012)); padding:16px 18px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-    .campaign-meta { display:flex; flex:1; min-width:230px; align-items:center; gap:12px; }
-    .pill { font-size:10px; letter-spacing:.08em; text-transform:uppercase; padding:5px 7px; border-radius:5px; color:#f7b0b5; background:rgba(233,65,78,.13); border:1px solid rgba(233,65,78,.22); }
-    .campaign-name { font-weight:750; font-size:14px; }
-    .campaign-detail { color:var(--muted); font-size:12px; margin-top:3px; }
-    .field { display:grid; gap:5px; }
-    label { font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:#89858b; }
-    select,input,textarea { color:var(--ink); background:#141214; border:1px solid #373237; outline:0; border-radius:7px; padding:9px 10px; font-size:12px; width:100%; }
-    select:focus,input:focus,textarea:focus { border-color:var(--red); }
-    textarea { resize:vertical; min-height:84px; line-height:1.5; }
+    /* Barra de campanha e filtros de portfólio */
+    .filter-bar {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: linear-gradient(125deg, #13131b, #0c0d13);
+    }
+    .campaign-info { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .live-pill {
+      font-size: 9px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #e49aa6;
+      background: #8b1e2928;
+      border: 1px solid #8b1e2966;
+      padding: 5px 8px;
+      border-radius: 2px;
+    }
+    .campaign-title { font-size: 14px; font-weight: 600; }
+    .campaign-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+    .case-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .case-pill {
+      padding: 6px 10px;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      font-size: 11px;
+      color: #c2bdc5;
+      background: transparent;
+      transition: border-color .2s, background .2s, color .2s;
+    }
+    .case-pill:hover { border-color: #f5f4f055; color: var(--paper); }
+    .case-pill.active { background: var(--crimson); border-color: var(--crimson-border); color: var(--paper); }
 
-    .metrics { margin-top:18px; display:grid; grid-template-columns:repeat(4,minmax(130px,1fr)); gap:12px; }
-    .metric { border:1px solid var(--line); padding:15px; border-radius:11px; background:rgba(25,23,25,.75); }
-    .metric-label { color:var(--muted); font-size:11px; }
-    .metric-value { margin-top:8px; font-size:24px; letter-spacing:-.05em; font-weight:750; }
-    .metric-delta { margin-top:6px; color:var(--green); font-size:11px; }
-    .metric-delta.neutral { color:var(--muted); }
+    /* Métricas editoriais */
+    .metrics {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: var(--surface);
+    }
+    .metric {
+      padding: 20px 22px;
+      border-right: 1px solid var(--line-soft);
+    }
+    .metric:last-child { border-right: 0; }
+    .metric-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--quiet); }
+    .metric-value { margin-top: 10px; font-size: 32px; font-weight: 450; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .metric-note { margin-top: 6px; font-size: 11px; color: var(--muted); }
+    .metric-note.accent { color: #d87b8a; }
 
-    .workspace { margin-top:18px; display:grid; grid-template-columns:minmax(480px,1.5fr) minmax(280px,.9fr); gap:14px; }
-    .panel { border:1px solid var(--line); border-radius:12px; background:rgba(25,23,25,.82); overflow:hidden; }
-    .panel-head { padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid var(--line); }
-    .panel-title { font-size:13px; font-weight:750; }
-    .panel-subtitle { color:var(--muted); font-size:11px; margin-top:3px; }
-    .filter { color:var(--muted); font-size:11px; border:0; background:transparent; }
+    /* Workspace: Fila + Dossiê */
+    .workspace {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: minmax(420px, 1.35fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .box {
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+    .box-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .box-title { font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+    .box-sub { font-size: 11px; color: var(--quiet); margin-top: 2px; }
 
-    .lead-list { display:grid; }
-    .lead { position:relative; padding:14px 18px; display:grid; grid-template-columns:minmax(145px,1.3fr) minmax(105px,.85fr) minmax(140px,1fr) 72px; gap:12px; align-items:center; border-bottom:1px solid rgba(55,50,55,.76); cursor:pointer; }
-    .lead:last-child { border-bottom:0; }
-    .lead:hover,.lead.selected { background:rgba(233,65,78,.055); }
-    .lead.selected:before { content:""; position:absolute; left:0; height:34px; width:3px; background:var(--red); border-radius:0 2px 2px 0; }
-    .company { font-size:13px; font-weight:700; }
-    .loc { color:var(--muted); font-size:11px; margin-top:4px; }
-    .tag { display:inline-flex; color:#d8d4d8; background:#29252a; padding:4px 6px; border-radius:5px; font-size:10px; }
-    .reason { color:#beb9be; font-size:11px; line-height:1.4; }
-    .score { text-align:right; font-size:20px; font-weight:750; letter-spacing:-.05em; }
-    .score small { display:block; font-size:9px; color:var(--muted); letter-spacing:.07em; text-transform:uppercase; margin-top:2px; }
+    .lead-list { display: grid; }
+    .lead-row {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: minmax(150px, 1.3fr) minmax(110px, .85fr) minmax(120px, 1fr) 64px;
+      gap: 14px;
+      align-items: center;
+      border-bottom: 1px solid var(--line-soft);
+      transition: background .2s;
+    }
+    .lead-row:last-child { border-bottom: 0; }
+    .lead-row:hover, .lead-row.selected { background: var(--panel-hover); }
+    .lead-row.selected::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--red);
+    }
+    .lead-name { font-size: 13px; font-weight: 600; color: var(--paper); }
+    .lead-loc { font-size: 11px; color: var(--quiet); margin-top: 3px; }
+    .lead-tag {
+      display: inline-flex;
+      padding: 4px 7px;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: #171821;
+      font-size: 10px;
+      color: #d6d1d9;
+      letter-spacing: .02em;
+    }
+    .lead-reason { font-size: 11px; color: #bdb8c2; line-height: 1.45; }
+    .lead-score { text-align: right; font-size: 22px; font-weight: 500; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .lead-score small { display: block; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--quiet); }
 
-    .details { padding:18px; }
-    .detail-company { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
-    .detail-name { font-size:17px; font-weight:750; letter-spacing:-.035em; }
-    .status { font-size:10px; padding:5px 6px; color:#e7d8a7; background:rgba(228,176,76,.12); border-radius:5px; white-space:nowrap; }
-    .status.approved { color:#7ce4ae; background:rgba(87,200,142,.15); }
-    .detail-location { color:var(--muted); font-size:12px; margin-top:4px; }
-    .meta-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-    .meta-badge { font-size:10px; padding:4px 7px; border-radius:5px; background:#242026; border:1px solid #352f37; color:#d3cdd6; }
-    .meta-badge.case { color:#9cc0ff; border-color:rgba(135,169,255,.32); background:rgba(135,169,255,.08); }
-    .scoregrid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:15px 0 13px; }
-    .scorecard { padding:11px; background:#211e21; border-radius:8px; }
-    .scorecard small { display:block; color:var(--muted); font-size:10px; }
-    .scorecard strong { font-size:22px; letter-spacing:-.05em; margin-top:3px; display:block; }
-    .meter { margin-top:7px; height:4px; border-radius:3px; background:#393339; overflow:hidden; }
-    .meter i { display:block; height:100%; background:var(--red); }
-    .meter.system i { background:var(--blue); }
-    .section-label { margin:14px 0 7px; color:#89858b; font-size:10px; text-transform:uppercase; letter-spacing:.1em; }
-    .evidence { display:grid; gap:7px; }
-    .evidence div { font-size:11px; color:#d4d0d3; line-height:1.4; padding-left:13px; position:relative; }
-    .evidence div:before { content:""; width:5px; height:5px; position:absolute; top:5px; left:0; border-radius:50%; background:var(--red); }
-    .message { background:#171517; border:1px solid #302b30; border-radius:8px; padding:11px; color:#c4bec5; font-size:11px; line-height:1.55; white-space:pre-wrap; }
-    .detail-actions { display:flex; gap:8px; margin-top:14px; }
-    .detail-actions .btn { padding:9px 10px; flex:1; }
+    /* Dossiê */
+    .dossier { padding: 20px; display: grid; gap: 16px; }
+    .dossier-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .dossier-name { font-size: 20px; font-weight: 500; letter-spacing: -.04em; line-height: 1.15; }
+    .dossier-loc { font-size: 12px; color: var(--quiet); margin-top: 4px; }
+    .status-badge {
+      padding: 5px 8px;
+      border-radius: 2px;
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      border: 1px solid #e4b04c55;
+      background: #e4b04c18;
+      color: #efd28e;
+      white-space: nowrap;
+    }
+    .status-badge.approved {
+      border-color: #57c88e55;
+      background: #57c88e18;
+      color: #8de6b7;
+    }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .meta-chip {
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--line-soft);
+      background: #15161f;
+      color: #d3ced7;
+    }
+    .meta-chip.case { border-color: #8b1e2988; background: #8b1e2924; color: #f2ccd1; }
+    .score-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .score-box {
+      padding: 12px 14px;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: var(--surface);
+    }
+    .score-box small { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
+    .score-box strong { display: block; font-size: 24px; font-weight: 500; letter-spacing: -.05em; margin-top: 4px; }
+    .bar-track { margin-top: 8px; height: 2px; background: #ffffff18; }
+    .bar-track i { display: block; height: 100%; background: var(--red); }
+    .bar-track.sys i { background: var(--paper); }
+    .sublabel { font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: #9c94a1; margin-bottom: 8px; }
+    .evidence-list { list-style: none; margin: 0; padding: 0; display: grid; }
+    .evidence-list li {
+      padding: 9px 0;
+      border-top: 1px solid var(--line-soft);
+      font-size: 12px;
+      color: #d5d0d9;
+      line-height: 1.5;
+    }
+    .evidence-list li::before { content: "↗"; color: var(--red); margin-right: 10px; }
+    .message-box {
+      padding: 14px;
+      border: 1px solid var(--line-soft);
+      border-left: 2px solid var(--crimson);
+      background: #0b0b11;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #ded9e1;
+      white-space: pre-wrap;
+    }
+    .dossier-actions { display: flex; gap: 10px; }
+    .dossier-actions > button { flex: 1; justify-content: center; }
 
-    /* Escritório Pixel Art integrado no mesmo site */
-    .office-grid { margin-top:18px; display:grid; grid-template-columns:minmax(320px,1.55fr) minmax(280px,.85fr); gap:14px; }
-    .stage-wrap { padding:14px; background:#110f14; display:grid; gap:12px; }
+    /* Escritório Pixel Art no tema oficial ZHEP DEV */
+    .office-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.55fr) minmax(290px, .85fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .canvas-shell { padding: 16px; background: #090a0f; display: grid; gap: 14px; }
     canvas#officeCanvas {
-      width:100%; height:auto; display:block; border-radius:8px;
-      border:2px solid #2b2631; background:#17141c; image-rendering:pixelated; cursor:pointer;
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: #07080d;
+      image-rendering: pixelated;
+      cursor: pointer;
     }
-    .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:11px; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-    .legend span { display:inline-flex; align-items:center; gap:6px; }
-    .sw { width:9px; height:9px; border-radius:2px; display:inline-block; }
-    .agent-list { display:grid; }
-    .agent-row { padding:12px 15px; border-bottom:1px solid rgba(55,50,55,.72); display:grid; gap:5px; cursor:pointer; }
-    .agent-row:last-child { border-bottom:0; }
-    .agent-row:hover,.agent-row.selected { background:rgba(233,65,78,.08); }
-    .agent-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .agent-id { display:flex; align-items:center; gap:8px; font-weight:700; font-size:13px; }
-    .avatar-dot { width:10px; height:10px; border-radius:2px; }
-    .state-tag { font-size:10px; text-transform:uppercase; letter-spacing:.06em; padding:3px 7px; border-radius:4px; font-weight:700; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-    .state-idle { background:rgba(152,146,161,.16); color:#c7c2cf; }
-    .state-working { background:rgba(56,201,128,.16); color:#6be5a4; }
-    .state-reviewing { background:rgba(106,162,255,.18); color:#9cc0ff; }
-    .state-waiting_approval { background:rgba(242,183,73,.18); color:#ffd073; }
-    .state-error { background:rgba(233,65,78,.22); color:#ff8089; }
-    .agent-meta { font-size:11px; color:var(--muted); }
-    .agent-task { font-size:11px; color:#dbd6e3; line-height:1.4; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--quiet);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .sw { width: 8px; height: 8px; display: inline-block; }
 
-    .insights { margin-top:14px; display:grid; grid-template-columns:1.55fr .85fr; gap:14px; }
-    .funnel { padding:14px 18px; display:grid; gap:12px; }
-    .funnelrow { display:grid; grid-template-columns:82px 1fr 24px; align-items:center; gap:8px; font-size:11px; }
-    .funnelrow label { color:#bab5bb; font-size:11px; text-transform:none; letter-spacing:0; }
-    .track { height:7px; background:#353035; border-radius:4px; overflow:hidden; }
-    .track i { height:100%; display:block; background:var(--red); border-radius:4px; }
-    .funnelrow b { text-align:right; font-size:11px; }
-    .task-list { padding:12px 16px; display:grid; gap:8px; }
-    .task-item { padding:10px 12px; border-radius:8px; background:#141216; border:1px solid #2f2a32; font-size:11px; display:grid; gap:4px; }
+    .agent-list { display: grid; }
+    .agent-row {
+      width: 100%;
+      text-align: left;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line-soft);
+      display: grid;
+      gap: 5px;
+      transition: background .2s;
+    }
+    .agent-row:last-child { border-bottom: 0; }
+    .agent-row:hover, .agent-row.selected { background: var(--panel-hover); }
+    .agent-row.selected { border-left: 2px solid var(--red); }
+    .agent-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .agent-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .state-pill {
+      font-size: 9px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 3px 6px;
+      border-radius: 2px;
+      border: 1px solid var(--line-soft);
+    }
+    .st-working { border-color: #57c88e66; color: #84e4b2; background: #57c88e16; }
+    .st-reviewing { border-color: #87a9ff66; color: #a8c1ff; background: #87a9ff16; }
+    .st-waiting_approval { border-color: #e4b04c66; color: #f2cf83; background: #e4b04c18; }
+    .st-error { border-color: #e6385088; color: #ff8495; background: #e6385020; }
+    .st-idle { color: var(--quiet); background: #ffffff08; }
+    .agent-meta { font-size: 11px; color: var(--quiet); }
+    .agent-task { font-size: 12px; color: #ded9e1; }
 
-    .modal { position:fixed; inset:0; background:rgba(5,4,5,.73); display:none; align-items:center; justify-content:center; padding:18px; z-index:5; }
-    .modal.open { display:flex; }
-    .modal-card { width:min(560px,100%); max-height:92vh; overflow:auto; background:#1a171a; border:1px solid #4a4149; border-radius:14px; padding:22px; box-shadow:0 22px 80px rgba(0,0,0,.55); }
-    .modal-card h2 { margin:0; font-size:19px; letter-spacing:-.035em; }
-    .modal-card p { color:var(--muted); font-size:12px; margin:7px 0 18px; }
-    .formgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-    .formgrid .wide { grid-column:1/-1; }
-    .modal-actions { margin-top:19px; display:flex; justify-content:flex-end; gap:9px; }
-    .toast { position:fixed; right:22px; bottom:22px; background:#252126; color:#ece8ec; border:1px solid #4a4149; border-radius:8px; padding:12px 14px; font-size:12px; transform:translateY(90px); opacity:0; transition:.25s; z-index:7; max-width:380px; }
-    .toast.show { transform:translateY(0); opacity:1; }
+    /* Modal estilo editorial ZHEP */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: #040508cc;
+      backdrop-filter: blur(8px);
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: 92vh;
+      overflow: auto;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel);
+      box-shadow: 0 30px 90px #00000090;
+    }
+    .modal-card h2 { margin: 8px 0 0; font-size: 22px; font-weight: 450; letter-spacing: -.04em; }
+    .modal-card p { margin: 8px 0 20px; font-size: 12px; color: var(--quiet); line-height: 1.6; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-grid .wide { grid-column: 1 / -1; }
+    .field label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #bdb6c2;
+      margin-bottom: 6px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: #0a0b10;
+      border: 1px solid #ffffff24;
+      border-radius: 2px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--paper);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--crimson-border); outline: 0; }
+    .field textarea { resize: vertical; min-height: 88px; line-height: 1.6; }
+    .modal-actions { margin-top: 22px; display: flex; justify-content: flex-end; gap: 10px; }
 
-    @media(max-width:1080px){.workspace,.insights,.office-grid{grid-template-columns:1fr}}
-    @media(max-width:760px){.app{grid-template-columns:1fr} aside{display:none}main{padding:20px 14px}.metrics{grid-template-columns:1fr 1fr}.lead{grid-template-columns:1fr 72px}.lead .tag,.lead .reason{display:none}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}}
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 70;
+      padding: 12px 16px;
+      border: 1px solid var(--crimson-border);
+      border-radius: 2px;
+      background: #121018;
+      color: var(--paper);
+      font-size: 12px;
+      transform: translateY(90px);
+      opacity: 0;
+      transition: .25s var(--studio-ease);
+      max-width: 380px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    @media (max-width: 1080px) {
+      .workspace, .office-grid { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(1), .metric:nth-child(2) { border-bottom: 1px solid var(--line-soft); }
+    }
+    @media (max-width: 760px) {
+      .studio-nav { height: auto; padding-block: 12px; flex-wrap: wrap; gap: 12px; }
+      .studio-brand > span { display: none; }
+      .nav-links { width: 100%; margin-left: 0; }
+      .lead-row { grid-template-columns: 1fr 60px; }
+      .lead-row .lead-tag, .lead-row .lead-reason { display: none; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .wide { grid-column: auto; }
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside>
-      <div class="brand"><span class="brandmark"></span><span>ZHEP DEV<small>HUNTER · OFFICE</small></span></div>
-      <nav>
-        <div class="nav-title">PAINEL UNIFICADO</div>
-        <button class="nav active" data-nav="radar"><span class="dot"></span>Radar Comercial <span class="count" id="navTotalCount">0</span></button>
-        <button class="nav" data-nav="office"><span class="dot green"></span>Escritório Pixel Art <span class="count">5</span></button>
-        <button class="nav" data-nav="approved"><span class="dot yellow"></span>Aprovados <span class="count" id="navApprovedCount">0</span></button>
-        <button class="nav" data-nav="freelance"><span class="dot blue"></span>Workana / Upwork <span class="count" id="navFreelanceCount">0</span></button>
-      </nav>
-      <nav>
-        <div class="nav-title">FILTRAR POR PORTFÓLIO</div>
-        <button class="nav" data-case="Amaral Auto & Náutica">Amaral Auto &amp; Náutica</button>
-        <button class="nav" data-case="BIOVIA">BIOVIA</button>
-        <button class="nav" data-case="Tamarrado Shop">Tamarrado Shop</button>
-        <button class="nav" data-case="PIBIC Check">PIBIC Check</button>
-        <button class="nav" data-case="CEAG">CEAG</button>
-      </nav>
-      <div class="sidefoot"><strong>Plataforma única ZHEP</strong>Comercial e Escritório Pixel Art no mesmo site. A camada visual apenas lê o estado dos agentes, sem interferir na operação.</div>
-    </aside>
+  <header class="studio-nav">
+    <a class="studio-brand" href="#radar" id="brandHome">
+      <img src="/brand/zhep-horizontal-dark.svg" alt="ZHEP DEV" />
+      <span>HUNTER · OPERAÇÃO INTERNA</span>
+    </a>
+    <nav class="nav-links" aria-label="Navegação principal">
+      <button class="nav-link active" data-nav="radar"><i>01</i> Radar <b id="navTotalCount">0</b></button>
+      <button class="nav-link" data-nav="office"><i>02</i> Escritório Pixel Art <b>5</b></button>
+      <button class="nav-link" data-nav="approved"><i>03</i> Aprovados <b id="navApprovedCount">0</b></button>
+      <button class="nav-link" data-nav="freelance"><i>04</i> Workana / Upwork <b id="navFreelanceCount">0</b></button>
+    </nav>
+    <button class="btn-primary" id="newLeadBtn">Novo lead / Workana <span>↗</span></button>
+  </header>
 
-    <main>
-      <!-- Barra ao vivo dos 5 agentes (visível em todo o site) -->
-      <div class="live-strip">
-        <div class="strip-left">
-          <span class="strip-title"><span class="dot green"></span>Equipe ZHEP ao vivo</span>
-          <div class="agent-chips" id="liveAgentChips"></div>
+  <div class="telemetry-strip">
+    <div class="telemetry-left">
+      <p class="kicker"><span class="status-dot"></span> EQUIPE VIRTUAL ZHEP</p>
+      <div class="agent-chips" id="liveAgentChips"></div>
+    </div>
+    <div class="telemetry-right">
+      <span id="stripPaperclip">PAPERCLIP: VERIFICANDO</span>
+      <button class="btn-outline" id="toggleOfficeBtn" style="padding:5px 10px;font-size:11px;">Abrir Escritório Pixel Art</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- 01 · RADAR COMERCIAL -->
+    <section class="view active" id="viewRadar">
+      <div class="page-head">
+        <div>
+          <p class="kicker"><span>01</span> ZHEP HUNTER · PROSPECÇÃO PRIVADA</p>
+          <h1>Encontre. Qualifique. <em>Feche.</em></h1>
+          <p>Extensão operacional interna da ZHEP DEV: filtro técnico determinístico pré-IA, portfólio automático e aprovação humana com trava anti-duplicidade.</p>
         </div>
-        <div class="strip-right">
-          <span id="stripPaperclip">Paperclip: verificando...</span>
-          <button class="btn" id="toggleOfficeBtn" style="padding:6px 10px;">Ver Escritório Pixel Art</button>
+        <div class="head-actions">
+          <button class="btn-outline" id="testWhatsApp">Testar alerta WPP</button>
+          <button class="btn-outline" id="analyzeBtn">Recalcular análise</button>
+          <button class="btn-outline" id="newCampaign">+ Nova campanha</button>
         </div>
       </div>
 
-      <!-- VISÃO 1: RADAR COMERCIAL -->
-      <section class="view active" id="viewRadar">
-        <div class="top">
+      <section class="filter-bar">
+        <div class="campaign-info">
+          <span class="live-pill">Ativa</span>
           <div>
-            <h1 id="radarHeading">Encontre. Qualifique. Venda.</h1>
-            <p class="subtitle" id="radarSubtitle">Operação comercial unificada com filtro técnico pré-IA, portfólio ZHEP e aprovação humana do Pedro.</p>
-          </div>
-          <div class="actions">
-            <button class="btn" id="testWhatsApp">Testar alerta WPP</button>
-            <button class="btn" id="analyzeBtn">Atualizar análise</button>
-            <button class="btn" id="newLeadBtn">+ Novo lead / Workana</button>
-            <button class="btn primary" id="newCampaign">+ Nova campanha</button>
+            <div class="campaign-title" id="campaignName">Oficinas e auto centers - Itajaí</div>
+            <div class="campaign-sub" id="campaignDetail">Itajaí · 20 km · Oferta: Site comercial com captação</div>
           </div>
         </div>
+        <div class="case-pills" id="caseFilterBar">
+          <button class="case-pill active" data-case="">Todos os cases</button>
+          <button class="case-pill" data-case="Amaral Auto & Náutica">Amaral</button>
+          <button class="case-pill" data-case="BIOVIA">BIOVIA</button>
+          <button class="case-pill" data-case="Tamarrado Shop">Tamarrado</button>
+          <button class="case-pill" data-case="PIBIC Check">PIBIC Check</button>
+          <button class="case-pill" data-case="CEAG">CEAG</button>
+        </div>
+      </section>
 
-        <section class="campaign">
-          <div class="campaign-meta">
-            <span class="pill">Em execução</span>
+      <section class="metrics">
+        <div class="metric">
+          <div class="metric-label">Leads no Radar</div>
+          <div class="metric-value" id="totalMetric">0</div>
+          <div class="metric-note">Base local persistida</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Alta prioridade</div>
+          <div class="metric-value" id="priorityMetric">0</div>
+          <div class="metric-note">Potencial ≥ 75</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Aprovados</div>
+          <div class="metric-value" id="approvedMetric">0</div>
+          <div class="metric-note">Alerta único garantido</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Aguardando Pedro</div>
+          <div class="metric-value" id="pendingMetric">0</div>
+          <div class="metric-note accent">Aprovação humana obrigatória</div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="box">
+          <div class="box-head">
             <div>
-              <div class="campaign-name" id="campaignName">Oficinas e auto centers - Itajaí</div>
-              <div class="campaign-detail" id="campaignDetail">Itajaí · 20 km · Oferta: Site comercial com captação</div>
+              <div class="box-title" id="queueTitle">Fila de recomendação</div>
+              <div class="box-sub">Filtro técnico determinístico + associação automática aos cases da ZHEP DEV.</div>
+            </div>
+            <button class="btn-outline" id="sortBtn" style="padding:6px 10px;font-size:11px;">Prioridade ↓</button>
+          </div>
+          <div class="lead-list" id="leadList"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <div>
+              <div class="box-title">Dossiê do lead</div>
+              <div class="box-sub">Evidências objetivas, case do portfólio e rascunho de abordagem.</div>
             </div>
           </div>
-          <div class="field"><label for="segment">Nicho</label><select id="segment"><option>Oficinas e auto centers</option><option>Engenharia e indústria</option><option>Comércio e lojas</option><option>Eventos e instituições</option><option>Atendimento automatizado</option></select></div>
-          <div class="field"><label for="city">Cidade</label><select id="city"><option>Itajaí</option><option>Feira de Santana</option><option>Salvador</option><option>Lauro de Freitas</option></select></div>
-          <div class="field"><label for="daily">Limite diário</label><select id="daily"><option>10 leads</option><option selected>15 leads</option><option>20 leads</option></select></div>
-        </section>
-
-        <section class="metrics">
-          <div class="metric"><div class="metric-label">Leads no Radar</div><div class="metric-value" id="totalMetric">0</div><div class="metric-delta">Persistência local ativa</div></div>
-          <div class="metric"><div class="metric-label">Alta prioridade</div><div class="metric-value" id="priorityMetric">0</div><div class="metric-delta">≥ 75 de potencial</div></div>
-          <div class="metric"><div class="metric-label">Abordagens aprovadas</div><div class="metric-value" id="approvedMetric">0</div><div class="metric-delta neutral">Com trava anti-duplicidade</div></div>
-          <div class="metric"><div class="metric-label">Aguardando Pedro</div><div class="metric-value" id="pendingMetric">0</div><div class="metric-delta">Revisão humana obrigatória</div></div>
-        </section>
-
-        <section class="workspace">
-          <div class="panel">
-            <div class="panel-head">
-              <div><div class="panel-title" id="queueTitle">Fila de recomendação</div><div class="panel-subtitle">Filtro técnico determinístico + associação automática ao portfólio ZHEP.</div></div>
-              <button class="filter" id="sortBtn">Prioridade ↓</button>
-            </div>
-            <div class="lead-list" id="leadList"></div>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><div><div class="panel-title">Dossiê do lead</div><div class="panel-subtitle">Decida com base na evidência, não em suposição.</div></div></div>
-            <div class="details" id="details"></div>
-          </div>
-        </section>
-
-        <section class="insights">
-          <div class="panel">
-            <div class="panel-head"><div><div class="panel-title">Funil da campanha</div><div class="panel-subtitle">Atualizado em tempo real</div></div><span class="tag" id="periodTag">0 no Radar</span></div>
-            <div class="funnel" id="funnelBody"></div>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><div><div class="panel-title">Fila híbrida (Paperclip / Antigravity)</div><div class="panel-subtitle">Arquivos em tasks/*.json</div></div></div>
-            <div class="task-list" id="taskListRadar"></div>
-          </div>
-        </section>
+          <div class="dossier" id="details"></div>
+        </div>
       </section>
+    </section>
 
-      <!-- VISÃO 2: ESCRITÓRIO PIXEL ART (DENTRO DO MESMO SITE) -->
-      <section class="view" id="viewOffice">
-        <div class="top">
-          <div>
-            <h1>ZHEP Office · Escritório ao Vivo</h1>
-            <p class="subtitle">Camada visual em Pixel Art integrada ao site, lendo apenas os estados dos agentes (idle, working, reviewing, waiting_approval, error).</p>
+    <!-- 02 · ZHEP OFFICE PIXEL ART -->
+    <section class="view" id="viewOffice">
+      <div class="page-head">
+        <div>
+          <p class="kicker"><span>02</span> ZHEP OFFICE · MONITOR VISUAL DESACOPLADO</p>
+          <h1>Mini agentes <em>em operação.</em></h1>
+          <p>Camada somente leitura em Pixel Art na identidade da ZHEP DEV, lendo estados em tempo real do Paperclip, fila híbrida tasks/ e aprovações pendentes do Pedro.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn-outline" id="backToRadarBtn">← Voltar ao Radar</button>
+        </div>
+      </div>
+
+      <section class="office-grid">
+        <div class="box">
+          <div class="box-head">
+            <div>
+              <div class="box-title">Estúdio ZHEP DEV — Câmera ao Vivo</div>
+              <div class="box-sub">Clique em qualquer personagem para ver o status e a tarefa atual.</div>
+            </div>
+            <span class="live-pill" id="officeLastUpdate">Sincronizando</span>
           </div>
-          <div class="actions">
-            <button class="btn primary" id="backToRadarBtn">Voltar ao Radar Comercial</button>
+          <div class="canvas-shell">
+            <canvas id="officeCanvas" width="480" height="288"></canvas>
+            <div class="legend">
+              <span><i class="sw" style="background:#57c88e"></i> working</span>
+              <span><i class="sw" style="background:#87a9ff"></i> reviewing</span>
+              <span><i class="sw" style="background:#e4b04c"></i> waiting_approval</span>
+              <span><i class="sw" style="background:#8c8792"></i> idle</span>
+              <span><i class="sw" style="background:#e63850"></i> error</span>
+            </div>
           </div>
         </div>
 
-        <section class="office-grid">
-          <div class="panel">
-            <div class="panel-head">
-              <div><div class="panel-title">Estúdio ZHEP DEV — Câmera ao Vivo</div><div class="panel-subtitle">Clique em qualquer agente para inspecionar a tarefa atual</div></div>
-              <span class="tag" id="officeLastUpdate">Sincronizando...</span>
+        <div class="box">
+          <div class="box-head">
+            <div>
+              <div class="box-title">Equipe Virtual (5 agentes)</div>
+              <div class="box-sub">Aprovação final: Pedro</div>
             </div>
-            <div class="stage-wrap">
-              <canvas id="officeCanvas" width="480" height="288"></canvas>
-              <div class="legend">
-                <span><i class="sw" style="background:#38c980"></i> working (mesa)</span>
-                <span><i class="sw" style="background:#6aa2ff"></i> reviewing (sala QA)</span>
-                <span><i class="sw" style="background:#f2b749"></i> waiting_approval (mesa Pedro)</span>
-                <span><i class="sw" style="background:#9892a1"></i> idle (lounge)</span>
-                <span><i class="sw" style="background:#e9414e"></i> error (alerta)</span>
-              </div>
-            </div>
+            <span class="meta-chip" id="officePaperclipBadge">Local</span>
           </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <div><div class="panel-title">Equipe Virtual (5 agentes)</div><div class="panel-subtitle">Aprovador humano: Pedro</div></div>
-              <span class="tag" id="officePaperclipBadge">Local</span>
-            </div>
-            <div class="agent-list" id="officeAgentList"></div>
-          </div>
-        </section>
+          <div class="agent-list" id="officeAgentList"></div>
+        </div>
       </section>
-    </main>
-  </div>
+    </section>
+  </main>
 
   <!-- Modal Nova Campanha -->
   <div class="modal" id="modal">
     <div class="modal-card">
-      <h2>Criar campanha</h2>
-      <p>Defina o recorte. O Radar usará os critérios para montar a fila de oportunidades.</p>
+      <p class="kicker"><span>01</span> NOVA CAMPANHA</p>
+      <h2>Configurar recorte comercial</h2>
+      <p>Defina nicho, cidade e oferta prioritária para organizar a fila do ZHEP Hunter.</p>
       <form id="campaignForm">
-        <div class="formgrid">
-          <div class="wide field"><label for="campaignInput">Nome da campanha</label><input id="campaignInput" required placeholder="Ex.: Clínicas em Feira de Santana" /></div>
+        <div class="form-grid">
+          <div class="wide field"><label for="campaignInput">Nome da campanha</label><input id="campaignInput" required placeholder="Ex.: Oficinas em Itajaí" /></div>
           <div class="field"><label for="nicheInput">Nicho</label><input id="nicheInput" required placeholder="Ex.: Oficinas mecânicas" /></div>
           <div class="field"><label for="locationInput">Cidade e raio</label><input id="locationInput" required placeholder="Ex.: Itajaí · 20 km" /></div>
           <div class="wide field"><label for="offerInput">Oferta prioritária</label><select id="offerInput"><option>Site comercial com captação</option><option>Site com agendamento</option><option>Catálogo e pedidos por WhatsApp</option><option>Sistema de gestão personalizado</option></select></div>
         </div>
-        <div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancelar</button><button class="btn primary" type="submit">Criar campanha</button></div>
+        <div class="modal-actions"><button type="button" class="btn-outline" id="cancelModal">Cancelar</button><button class="btn-primary" type="submit">Criar campanha <span>↗</span></button></div>
       </form>
     </div>
   </div>
@@ -330,19 +785,20 @@
   <!-- Modal Novo Lead / Workana / Upwork -->
   <div class="modal" id="leadModal">
     <div class="modal-card">
-      <h2>Cadastrar lead ou vaga (Workana / Upwork)</h2>
-      <p>Para empresas locais, o sistema executa auditoria técnica (HTTP/HTTPS, latência, mobile) antes de qualquer IA. Para Workana/Upwork, opera em modo human-in-the-loop.</p>
+      <p class="kicker"><span>02</span> INTAKE INTELIGENTE</p>
+      <h2>Novo lead ou vaga Workana / Upwork</h2>
+      <p>Empresas locais passam pelo filtro técnico determinístico (HTTP/HTTPS, latência, mobile) antes de acionar IA. Workana/Upwork roda em modo human-in-the-loop.</p>
       <form id="leadForm">
-        <div class="formgrid">
-          <div class="field"><label for="leadSource">Origem</label><select id="leadSource"><option value="manual">Empresa local (com auditoria técnica)</option><option value="workana">Workana (human-in-the-loop)</option><option value="upwork">Upwork (human-in-the-loop)</option></select></div>
-          <div class="field"><label for="leadNiche">Segmento / Nicho</label><input id="leadNiche" placeholder="Ex.: Oficina, Engenharia, Loja, Evento, Clínica" /></div>
-          <div class="wide field"><label for="leadName">Nome da empresa ou título da vaga</label><input id="leadName" required placeholder="Ex.: Auto Center Costa Verde / Landing page para oficina" /></div>
-          <div class="field"><label for="leadLocation">Cidade / Localidade</label><input id="leadLocation" placeholder="Ex.: Itajaí · 4 km (ou Remoto)" /></div>
+        <div class="form-grid">
+          <div class="field"><label for="leadSource">Origem</label><select id="leadSource"><option value="manual">Empresa local (auditoria pré-IA)</option><option value="workana">Workana (human-in-the-loop)</option><option value="upwork">Upwork (human-in-the-loop)</option></select></div>
+          <div class="field"><label for="leadNiche">Segmento / Nicho</label><input id="leadNiche" placeholder="Oficina, Engenharia, Loja, Evento, Clínica" /></div>
+          <div class="wide field"><label for="leadName">Nome da empresa ou título da vaga</label><input id="leadName" required placeholder="Ex.: Auto Center Costa Verde / Landing page institucional" /></div>
+          <div class="field"><label for="leadLocation">Cidade / Localidade</label><input id="leadLocation" placeholder="Ex.: Itajaí · 4 km ou Remoto" /></div>
           <div class="field"><label for="leadWebsite">Site da empresa ou link da vaga</label><input id="leadWebsite" placeholder="https://..." /></div>
-          <div class="wide field"><label for="leadBudget">Orçamento estimado (opcional, Workana/Upwork)</label><input id="leadBudget" placeholder="Ex.: R$ 2.500 - R$ 4.000" /></div>
-          <div class="wide field"><label for="leadDescription">Contexto / texto da vaga ou observação</label><textarea id="leadDescription" placeholder="Cole o resumo da vaga ou notas sobre a empresa..."></textarea></div>
+          <div class="wide field"><label for="leadBudget">Orçamento estimado (opcional)</label><input id="leadBudget" placeholder="Ex.: R$ 2.500 - R$ 4.000" /></div>
+          <div class="wide field"><label for="leadDescription">Contexto / texto da vaga</label><textarea id="leadDescription" placeholder="Cole o escopo da vaga ou observações..."></textarea></div>
         </div>
-        <div class="modal-actions"><button type="button" class="btn" id="cancelLeadModal">Cancelar</button><button class="btn primary" type="submit">Qualificar e adicionar</button></div>
+        <div class="modal-actions"><button type="button" class="btn-outline" id="cancelLeadModal">Cancelar</button><button class="btn-primary" type="submit">Qualificar e salvar <span>↗</span></button></div>
       </form>
     </div>
   </div>
@@ -353,7 +809,7 @@
     (() => {
       let allLeads = [];
       let activeNav = window.location.hash === '#office' ? 'office' : 'radar';
-      let activeCaseFilter = null;
+      let activeCaseFilter = '';
       let selectedLeadId = null;
       let editingMessage = false;
 
@@ -371,8 +827,8 @@
         const t = $('#toast');
         t.textContent = message;
         t.classList.add('show');
-        clearTimeout(window.t);
-        window.t = setTimeout(() => t.classList.remove('show'), 3600);
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
       }
 
       function visibleLeads() {
@@ -383,33 +839,25 @@
         return list;
       }
 
-      function setView(navName, caseFilter = null) {
+      function setView(navName, caseFilter = activeCaseFilter) {
         activeNav = navName;
-        activeCaseFilter = caseFilter;
+        activeCaseFilter = caseFilter ?? '';
         editingMessage = false;
 
-        document.querySelectorAll('aside .nav').forEach(btn => {
-          const isMatch = caseFilter
-            ? btn.dataset.case === caseFilter
-            : btn.dataset.nav === navName;
-          btn.classList.toggle('active', isMatch);
-        });
+        document.querySelectorAll('.nav-link').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === navName));
+        document.querySelectorAll('.case-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.case === activeCaseFilter));
 
         const isOffice = navName === 'office';
         $('#viewRadar').classList.toggle('active', !isOffice);
         $('#viewOffice').classList.toggle('active', isOffice);
-        $('#toggleOfficeBtn').textContent = isOffice ? 'Ir para Radar Comercial' : 'Ver Escritório Pixel Art';
+        $('#toggleOfficeBtn').textContent = isOffice ? 'Voltar ao Radar' : 'Abrir Escritório Pixel Art';
 
         if (!isOffice) {
-          if (caseFilter) {
-            $('#queueTitle').textContent = `Fila filtrada · Case ${caseFilter}`;
-          } else if (navName === 'approved') {
-            $('#queueTitle').textContent = 'Leads aprovados (prontos para envio)';
-          } else if (navName === 'freelance') {
-            $('#queueTitle').textContent = 'Vagas Workana / Upwork (human-in-the-loop)';
-          } else {
-            $('#queueTitle').textContent = 'Fila de recomendação';
-          }
+          $('#queueTitle').textContent = activeCaseFilter
+            ? `Fila filtrada · Case ${activeCaseFilter}`
+            : navName === 'approved' ? 'Abordagens aprovadas'
+            : navName === 'freelance' ? 'Vagas Workana / Upwork (human-in-the-loop)'
+            : 'Fila de recomendação';
           renderLeads();
           renderDetails();
         }
@@ -429,86 +877,72 @@
         $('#navTotalCount').textContent = total;
         $('#navApprovedCount').textContent = approved;
         $('#navFreelanceCount').textContent = freelance;
-        $('#periodTag').textContent = `${total} no Radar`;
-
-        const pct = n => total ? Math.round((n / total) * 100) : 0;
-        $('#funnelBody').innerHTML = `
-          <div class="funnelrow"><label>Encontrados</label><div class="track"><i style="width:100%"></i></div><b>${total}</b></div>
-          <div class="funnelrow"><label>Alta prio.</label><div class="track"><i style="width:${pct(priority)}%"></i></div><b>${priority}</b></div>
-          <div class="funnelrow"><label>Aprovados</label><div class="track"><i style="width:${pct(approved)}%"></i></div><b>${approved}</b></div>
-          <div class="funnelrow"><label>Pendentes</label><div class="track"><i style="width:${pct(pending)}%"></i></div><b>${pending}</b></div>
-        `;
       }
 
       function renderLeads() {
         const list = visibleLeads();
         if (!list.length) {
-          $('#leadList').innerHTML = '<div style="padding:20px;color:#98969a;font-size:12px;">Nenhum lead neste filtro. Clique em "+ Novo lead / Workana" para cadastrar.</div>';
+          $('#leadList').innerHTML = '<div style="padding:24px;color:#aaa7ad;font-size:12px;">Nenhum lead encontrado neste recorte.</div>';
           selectedLeadId = null;
           return;
         }
-        if (!selectedLeadId || !list.some(l => l.id === selectedLeadId)) {
-          selectedLeadId = list[0].id;
-        }
+        if (!selectedLeadId || !list.some(l => l.id === selectedLeadId)) selectedLeadId = list[0].id;
+
         $('#leadList').innerHTML = list.map(lead => `
-          <div class="lead ${lead.id === selectedLeadId ? 'selected' : ''}" data-id="${escapeHTML(lead.id)}">
-            <div><div class="company">${escapeHTML(lead.name)}</div><div class="loc">${escapeHTML(lead.location)}</div></div>
-            <div><span class="tag">${escapeHTML(lead.tag)}</span></div>
-            <div class="reason">${escapeHTML(lead.reason)}</div>
-            <div class="score">${escapeHTML(lead.score)}<small>potencial</small></div>
-          </div>
+          <button class="lead-row ${lead.id === selectedLeadId ? 'selected' : ''}" data-lead="${escapeHTML(lead.id)}">
+            <div><div class="lead-name">${escapeHTML(lead.name)}</div><div class="lead-loc">${escapeHTML(lead.location)}</div></div>
+            <div><span class="lead-tag">${escapeHTML(lead.portfolioCase || lead.tag)}</span></div>
+            <div class="lead-reason">${escapeHTML(lead.reason)}</div>
+            <div class="lead-score">${escapeHTML(lead.score)}<small>score</small></div>
+          </button>
         `).join('');
-        document.querySelectorAll('.lead').forEach(el => {
-          el.addEventListener('click', () => {
-            selectedLeadId = el.dataset.id;
-            editingMessage = false;
-            renderLeads();
-            renderDetails();
-          });
-        });
       }
 
       function renderDetails() {
         const l = visibleLeads().find(item => item.id === selectedLeadId);
         if (!l) {
-          $('#details').innerHTML = '<div style="color:#98969a;font-size:12px;">Selecione um lead para abrir o dossiê.</div>';
+          $('#details').innerHTML = '<div style="color:#aaa7ad;font-size:12px;">Selecione um lead para abrir o dossiê.</div>';
           return;
         }
 
-        const badges = [];
-        if (l.portfolioCase) badges.push(`<span class="meta-badge case">Case: ${escapeHTML(l.portfolioCase)}</span>`);
-        if (l.source) badges.push(`<span class="meta-badge">Origem: ${escapeHTML(l.source)}</span>`);
+        const chips = [];
+        if (l.portfolioCase) chips.push(`<span class="meta-chip case">Case ZHEP: ${escapeHTML(l.portfolioCase)}</span>`);
+        if (l.source) chips.push(`<span class="meta-chip">Origem: ${escapeHTML(l.source)}</span>`);
         if (l.audit && l.audit.hasWebsite) {
-          badges.push(`<span class="meta-badge">${l.audit.https ? 'HTTPS OK' : 'Sem HTTPS'} · ${l.audit.responseTimeMs ?? '-'}ms · ${l.audit.mobileFriendly ? 'Mobile OK' : 'Sem mobile'}</span>`);
+          chips.push(`<span class="meta-chip">${l.audit.https ? 'HTTPS OK' : 'Sem HTTPS'} · ${l.audit.responseTimeMs ?? '-'}ms · ${l.audit.mobileFriendly ? 'Mobile OK' : 'Sem mobile'}</span>`);
         }
-        if (l.alerta_enviado_em) badges.push('<span class="meta-badge">Alerta único enviado</span>');
+        if (l.alerta_enviado_em) chips.push('<span class="meta-chip">Alerta único enviado</span>');
 
-        const messageBlock = editingMessage
-          ? `<textarea id="editMessageBox">${escapeHTML(l.message || '')}</textarea>
-             <div class="detail-actions">
-               <button class="btn" id="cancelEditBtn">Cancelar</button>
-               <button class="btn primary" id="saveMessageBtn">Salvar mensagem</button>
+        const messageArea = editingMessage
+          ? `<div class="field"><textarea id="editMessageBox">${escapeHTML(l.message || '')}</textarea></div>
+             <div class="dossier-actions">
+               <button class="btn-outline" id="cancelEditBtn">Cancelar</button>
+               <button class="btn-primary" id="saveMessageBtn">Salvar mensagem</button>
              </div>`
-          : `<div class="message">${escapeHTML(l.message || 'Nenhuma abordagem definida.')}</div>
-             <div class="detail-actions">
-               <button class="btn" id="editBtn">Editar mensagem</button>
-               <button class="btn primary" id="approveBtn">${l.status === 'Aprovado' ? 'Aprovado ✓' : 'Aprovar abordagem'}</button>
+          : `<div class="message-box">${escapeHTML(l.message || 'Nenhuma abordagem definida.')}</div>
+             <div class="dossier-actions">
+               <button class="btn-outline" id="editBtn">Editar mensagem</button>
+               <button class="btn-primary" id="approveBtn">${l.status === 'Aprovado' ? 'Aprovado ✓' : 'Aprovar abordagem ↗'}</button>
              </div>`;
 
         $('#details').innerHTML = `
-          <div class="detail-company">
-            <div><div class="detail-name">${escapeHTML(l.name)}</div><div class="detail-location">${escapeHTML(l.location)}</div></div>
-            <span class="status ${l.status === 'Aprovado' ? 'approved' : ''}">${escapeHTML(l.status)}</span>
+          <div class="dossier-top">
+            <div><div class="dossier-name">${escapeHTML(l.name)}</div><div class="dossier-loc">${escapeHTML(l.location)}</div></div>
+            <span class="status-badge ${l.status === 'Aprovado' ? 'approved' : ''}">${escapeHTML(l.status)}</span>
           </div>
-          ${badges.length ? `<div class="meta-badges">${badges.join('')}</div>` : ''}
-          <div class="scoregrid">
-            <div class="scorecard"><small>Potencial para site</small><strong>${escapeHTML(l.site)}</strong><div class="meter"><i style="width:${Number(l.site) || 0}%"></i></div></div>
-            <div class="scorecard"><small>Potencial para sistema</small><strong>${escapeHTML(l.system)}</strong><div class="meter system"><i style="width:${Number(l.system) || 0}%"></i></div></div>
+          ${chips.length ? `<div class="meta-row">${chips.join('')}</div>` : ''}
+          <div class="score-pair">
+            <div class="score-box"><small>Potencial site</small><strong>${escapeHTML(l.site)}</strong><div class="bar-track"><i style="width:${Number(l.site) || 0}%"></i></div></div>
+            <div class="score-box"><small>Potencial sistema</small><strong>${escapeHTML(l.system)}</strong><div class="bar-track sys"><i style="width:${Number(l.system) || 0}%"></i></div></div>
           </div>
-          <div class="section-label">Evidências encontradas</div>
-          <div class="evidence">${(l.evidence || []).map(x => `<div>${escapeHTML(x)}</div>`).join('')}</div>
-          <div class="section-label">Abordagem / proposta sugerida</div>
-          ${messageBlock}
+          <div>
+            <div class="sublabel">Evidências objetivas</div>
+            <ul class="evidence-list">${(l.evidence || []).map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul>
+          </div>
+          <div>
+            <div class="sublabel">Abordagem / proposta sugerida</div>
+            ${messageArea}
+          </div>
         `;
       }
 
@@ -526,25 +960,13 @@
         pollOfficeState();
       }
 
-      // ===== CAMADA PIXEL ART DESACOPLADA (SOMENTE LEITURA DE /api/office/state) =====
+      // ===== ESCRITÓRIO PIXEL ART NO TEMA ZHEP DEV (OBSÍDIA + CRIMSON + PAPER) =====
       const canvas = document.getElementById('officeCanvas');
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
 
-      const STATE_COLORS = {
-        idle: '#9892a1',
-        working: '#38c980',
-        reviewing: '#6aa2ff',
-        waiting_approval: '#f2b749',
-        error: '#e9414e'
-      };
-      const DESKS = {
-        atlas: { x: 64, y: 78 },
-        hunter: { x: 152, y: 78 },
-        dev: { x: 240, y: 78 },
-        sentinel: { x: 108, y: 154 },
-        scribe: { x: 196, y: 154 }
-      };
+      const STATE_COLORS = { idle: '#8c8792', working: '#57c88e', reviewing: '#87a9ff', waiting_approval: '#e4b04c', error: '#e63850' };
+      const DESKS = { atlas: { x: 64, y: 78 }, hunter: { x: 152, y: 78 }, dev: { x: 240, y: 78 }, sentinel: { x: 108, y: 154 }, scribe: { x: 196, y: 154 } };
       const REVIEW_SLOTS = [{ x: 344, y: 80 }, { x: 392, y: 80 }, { x: 430, y: 112 }, { x: 358, y: 112 }, { x: 404, y: 112 }];
       const APPROVAL_SLOTS = [{ x: 356, y: 198 }, { x: 394, y: 198 }, { x: 432, y: 198 }, { x: 374, y: 230 }, { x: 416, y: 230 }];
       const LOUNGE_SLOTS = [{ x: 66, y: 234 }, { x: 112, y: 242 }, { x: 158, y: 234 }, { x: 204, y: 242 }, { x: 248, y: 234 }];
@@ -554,126 +976,119 @@
       const actors = new Map();
       let tick = 0;
 
-      function targetFor(agent, index) {
-        if (agent.state === 'working' || agent.state === 'error') return DESKS[agent.id] || { x: 80 + index * 52, y: 90 };
-        if (agent.state === 'reviewing') return REVIEW_SLOTS[index % REVIEW_SLOTS.length];
-        if (agent.state === 'waiting_approval') return APPROVAL_SLOTS[index % APPROVAL_SLOTS.length];
-        return LOUNGE_SLOTS[index % LOUNGE_SLOTS.length];
+      function targetFor(agent, i) {
+        if (agent.state === 'working' || agent.state === 'error') return DESKS[agent.id] || { x: 80 + i * 52, y: 90 };
+        if (agent.state === 'reviewing') return REVIEW_SLOTS[i % REVIEW_SLOTS.length];
+        if (agent.state === 'waiting_approval') return APPROVAL_SLOTS[i % APPROVAL_SLOTS.length];
+        return LOUNGE_SLOTS[i % LOUNGE_SLOTS.length];
       }
 
       function syncActors(agents) {
-        agents.forEach((agent, index) => {
-          const target = targetFor(agent, index);
-          const existing = actors.get(agent.id);
-          if (!existing) actors.set(agent.id, { ...agent, x: target.x, y: target.y, tx: target.x, ty: target.y });
-          else Object.assign(existing, agent, { tx: target.x, ty: target.y });
+        agents.forEach((a, i) => {
+          const t = targetFor(a, i);
+          const ex = actors.get(a.id);
+          if (!ex) actors.set(a.id, { ...a, x: t.x, y: t.y, tx: t.x, ty: t.y });
+          else Object.assign(ex, a, { tx: t.x, ty: t.y });
         });
       }
 
-      function drawRect(x, y, w, h, color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-      }
+      function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
 
-      function drawOfficeScene() {
+      function drawStudio() {
         for (let y = 0; y < 288; y += 16) {
           for (let x = 0; x < 480; x += 16) {
-            drawRect(x, y, 16, 16, ((x / 16) + (y / 16)) % 2 === 0 ? '#18151e' : '#1b1822');
+            px(x, y, 16, 16, ((x / 16) + (y / 16)) % 2 === 0 ? '#0b0c12' : '#0e1017');
           }
         }
-        drawRect(0, 0, 480, 18, '#282230');
-        drawRect(0, 18, 480, 3, '#3b3347');
-        drawRect(300, 18, 4, 270, '#322b3d');
-        drawRect(300, 146, 180, 4, '#322b3d');
-        drawRect(0, 198, 300, 4, '#2a2433');
+        // Paredes e divisórias editoriais ZHEP
+        px(0, 0, 480, 18, '#15161f');
+        px(0, 18, 480, 2, '#8b1e29');
+        px(300, 18, 3, 270, '#262834');
+        px(300, 146, 180, 3, '#262834');
+        px(0, 198, 300, 3, '#1e202b');
 
-        drawRect(14, 208, 272, 66, '#1f1b28');
-        drawRect(314, 30, 152, 108, '#171c28');
-        drawRect(314, 160, 152, 114, '#241d17');
+        // Tapetes das salas na paleta ZHEP
+        px(12, 208, 276, 68, '#13141c');        // Lounge
+        px(312, 28, 156, 110, '#101522');       // QA / Revisão
+        px(312, 158, 156, 118, '#220e17');      // Sala de Aprovação (ZHEP Wine)
 
         ctx.font = 'bold 9px monospace';
-        ctx.fillStyle = '#a29aad'; ctx.fillText('OPERACAO · ESTACOES', 14, 12);
-        ctx.fillStyle = '#89b4ff'; ctx.fillText('SALA QA / REVISAO', 316, 12);
-        ctx.fillStyle = '#9e97ab'; ctx.fillText('LOUNGE · IDLE', 22, 220);
-        ctx.fillStyle = '#f2b749'; ctx.fillText('APROVACAO · PEDRO', 322, 174);
+        ctx.fillStyle = '#aaa7ad'; ctx.fillText('01 · ESTACOES ZHEP', 14, 12);
+        ctx.fillStyle = '#87a9ff'; ctx.fillText('02 · QA / REVISAO', 316, 12);
+        ctx.fillStyle = '#8c8792'; ctx.fillText('LOUNGE · IDLE', 20, 220);
+        ctx.fillStyle = '#e63850'; ctx.fillText('PEDRO · APROVACAO', 320, 172);
 
+        // Estações de trabalho
         Object.entries(DESKS).forEach(([id, pos]) => {
           const actor = actors.get(id);
-          const isWorking = actor && actor.state === 'working';
-          const isError = actor && actor.state === 'error';
-          drawRect(pos.x - 22, pos.y - 24, 44, 18, '#3b2e2a');
-          drawRect(pos.x - 20, pos.y - 22, 40, 14, '#4e3c36');
-          drawRect(pos.x - 10, pos.y - 22, 20, 10, '#141418');
-          drawRect(pos.x - 8, pos.y - 20, 16, 6, isError ? (tick % 20 < 10 ? '#e9414e' : '#5e1a20') : isWorking ? (tick % 30 < 15 ? '#38c980' : '#2ea86b') : '#29303d');
-          drawRect(pos.x - 7, pos.y - 2, 14, 8, '#2b2734');
+          const working = actor && actor.state === 'working';
+          const err = actor && actor.state === 'error';
+          px(pos.x - 22, pos.y - 24, 44, 18, '#1e2029');
+          px(pos.x - 20, pos.y - 22, 40, 14, '#292b36');
+          px(pos.x - 10, pos.y - 22, 20, 10, '#07080d');
+          px(pos.x - 8, pos.y - 20, 16, 6, err ? (tick % 20 < 10 ? '#e63850' : '#4a121a') : working ? (tick % 30 < 15 ? '#57c88e' : '#3ea06e') : '#1c202c');
         });
 
-        drawRect(344, 52, 92, 16, '#26344a');
-        drawRect(352, 55, 76, 8, '#324869');
-        drawRect(344, 180, 96, 14, '#5a3d24');
-        drawRect(352, 182, 80, 8, '#775130');
-        drawRect(386, 164, 12, 12, '#f1c29b');
-        drawRect(386, 161, 12, 4, '#241b17');
-        drawRect(384, 176, 16, 6, '#e9414e');
-        drawRect(24, 248, 56, 16, '#392e46');
-        drawRect(256, 210, 20, 14, '#2e2a36');
-        drawRect(260, 213, 12, 6, '#875738');
+        // Mesa QA e Mesa do Pedro
+        px(344, 52, 92, 16, '#1e283b');
+        px(344, 180, 96, 14, '#8b1e29');
+        px(352, 182, 80, 8, '#a72b3b');
+        px(386, 164, 12, 12, '#f0c4a0');
+        px(386, 161, 12, 4, '#1b161c');
+        px(384, 176, 16, 6, '#f5f4f0');
+
+        // Sofá lounge
+        px(24, 248, 56, 16, '#232431');
       }
 
-      function drawAgent(actor) {
-        const x = Math.round(actor.x), y = Math.round(actor.y);
-        const moving = Math.hypot(actor.tx - actor.x, actor.ty - actor.y) > 1.5;
-        const bob = moving ? (Math.floor(tick / 6) % 2 === 0 ? -1 : 1) : (actor.state === 'working' && tick % 24 < 12 ? -1 : 0);
+      function drawAgent(a) {
+        const x = Math.round(a.x), y = Math.round(a.y);
+        const moving = Math.hypot(a.tx - a.x, a.ty - a.y) > 1.5;
+        const bob = moving ? (Math.floor(tick / 6) % 2 === 0 ? -1 : 1) : (a.state === 'working' && tick % 24 < 12 ? -1 : 0);
 
-        drawRect(x - 7, y + 7, 14, 4, 'rgba(0,0,0,0.45)');
-        if (selectedAgentId === actor.id) {
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.strokeRect(x - 11, y - 16, 22, 27);
-        }
+        px(x - 7, y + 7, 14, 4, 'rgba(0,0,0,0.5)');
+        if (selectedAgentId === a.id) { ctx.strokeStyle = '#f5f4f0'; ctx.lineWidth = 1; ctx.strokeRect(x - 11, y - 16, 22, 27); }
+
         const leg = moving ? (Math.floor(tick / 6) % 2 === 0 ? 1 : -1) : 0;
-        drawRect(x - 5, y + 3 + leg, 4, 5, '#1f2330');
-        drawRect(x + 1, y + 3 - leg, 4, 5, '#1f2330');
-        drawRect(x - 6, y - 5 + bob, 12, 9, actor.color || '#e9414e');
-        drawRect(x - 4, y - 3 + bob, 8, 5, 'rgba(255,255,255,0.14)');
-        drawRect(x - 5, y - 13 + bob, 10, 8, '#f0c4a0');
-        drawRect(x - 5, y - 15 + bob, 10, 3, '#221c24');
-        drawRect(x - 3, y - 10 + bob, 2, 2, '#141218');
-        drawRect(x + 1, y - 10 + bob, 2, 2, '#141218');
+        px(x - 5, y + 3 + leg, 4, 5, '#191b24');
+        px(x + 1, y + 3 - leg, 4, 5, '#191b24');
+        px(x - 6, y - 5 + bob, 12, 9, a.color || '#8b1e29');
+        px(x - 5, y - 13 + bob, 10, 8, '#f0c4a0');
+        px(x - 5, y - 15 + bob, 10, 3, '#1b161c');
+        px(x - 3, y - 10 + bob, 2, 2, '#07080d');
+        px(x + 1, y - 10 + bob, 2, 2, '#07080d');
 
-        const statusColor = STATE_COLORS[actor.state] || STATE_COLORS.idle;
-        if (actor.state === 'waiting_approval' || actor.state === 'error') {
+        const sc = STATE_COLORS[a.state] || STATE_COLORS.idle;
+        if (a.state === 'waiting_approval' || a.state === 'error') {
           const pulse = tick % 30 < 15 ? -2 : 0;
-          drawRect(x - 6, y - 27 + pulse, 12, 10, statusColor);
-          ctx.fillStyle = '#120f14'; ctx.font = 'bold 9px monospace';
-          ctx.fillText(actor.state === 'error' ? 'X' : '!', x - 2, y - 19 + pulse);
+          px(x - 6, y - 27 + pulse, 12, 10, sc);
+          ctx.fillStyle = '#07080d'; ctx.font = 'bold 9px monospace';
+          ctx.fillText(a.state === 'error' ? 'X' : '!', x - 2, y - 19 + pulse);
         } else {
-          drawRect(x - 3, y - 21 + bob, 6, 4, statusColor);
+          px(x - 3, y - 21 + bob, 6, 4, sc);
         }
 
-        ctx.font = 'bold 8px monospace'; ctx.fillStyle = '#ece9f0';
-        const label = actor.name.toUpperCase();
+        ctx.font = 'bold 8px monospace'; ctx.fillStyle = '#f5f4f0';
+        const label = a.name.toUpperCase();
         ctx.fillText(label, x - Math.round(label.length * 2.4), y + 18);
       }
 
       function animateOffice() {
         tick++;
-        for (const actor of actors.values()) {
-          const dx = actor.tx - actor.x, dy = actor.ty - actor.y, dist = Math.hypot(dx, dy);
-          if (dist > 1) {
-            const step = Math.min(dist, 1.35);
-            actor.x += (dx / dist) * step;
-            actor.y += (dy / dist) * step;
-          }
+        for (const a of actors.values()) {
+          const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
+          if (d > 1) { const s = Math.min(d, 1.4); a.x += (dx / d) * s; a.y += (dy / d) * s; }
         }
-        drawOfficeScene();
+        drawStudio();
         [...actors.values()].sort((a, b) => a.y - b.y).forEach(drawAgent);
         requestAnimationFrame(animateOffice);
       }
 
       function renderOfficeUI(data) {
         const connected = Boolean(data.paperclip?.connected);
-        $('#stripPaperclip').textContent = connected ? 'Paperclip: conectado' : 'Paperclip: offline (híbrido local)';
-        $('#officePaperclipBadge').textContent = connected ? 'Paperclip ON' : 'Híbrido Local';
-        $('#officeLastUpdate').textContent = `Atualizado ${new Date(data.updatedAt).toLocaleTimeString('pt-BR')}`;
+        $('#stripPaperclip').textContent = connected ? 'PAPERCLIP: CONECTADO' : 'PAPERCLIP: HÍBRIDO LOCAL';
+        $('#officePaperclipBadge').textContent = connected ? 'Paperclip ON' : 'Modo Local';
+        $('#officeLastUpdate').textContent = new Date(data.updatedAt).toLocaleTimeString('pt-BR');
 
         $('#liveAgentChips').innerHTML = (data.agents || []).map(a => `
           <button class="agent-chip" data-open-agent="${escapeHTML(a.id)}" title="${escapeHTML(a.currentTask)}">
@@ -684,27 +1099,15 @@
         `).join('');
 
         $('#officeAgentList').innerHTML = (data.agents || []).map(agent => `
-          <div class="agent-row ${selectedAgentId === agent.id ? 'selected' : ''}" data-agent-id="${escapeHTML(agent.id)}">
+          <button class="agent-row ${selectedAgentId === agent.id ? 'selected' : ''}" data-agent-id="${escapeHTML(agent.id)}">
             <div class="agent-top">
-              <div class="agent-id"><span class="avatar-dot" style="background:${escapeHTML(agent.color)}"></span>${escapeHTML(agent.name)}</div>
-              <span class="state-tag state-${escapeHTML(agent.state)}">${escapeHTML(agent.state)}</span>
+              <div class="agent-title"><span class="sw" style="background:${escapeHTML(agent.color)}"></span>${escapeHTML(agent.name)}</div>
+              <span class="state-pill st-${escapeHTML(agent.state)}">${escapeHTML(agent.state)}</span>
             </div>
-            <div class="agent-meta">${escapeHTML(agent.role)} · motor: ${escapeHTML(agent.engine)} · fonte: ${escapeHTML(agent.source)}</div>
+            <div class="agent-meta">${escapeHTML(agent.role)} · ${escapeHTML(agent.engine)}</div>
             <div class="agent-task">${escapeHTML(agent.currentTask)}</div>
-          </div>
+          </button>
         `).join('');
-
-        $('#taskListRadar').innerHTML = (data.tasks || []).length
-          ? data.tasks.map(t => `
-              <div class="task-item">
-                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
-                  <strong>${escapeHTML(t.id)} · ${escapeHTML(t.title)}</strong>
-                  <span class="state-tag state-${escapeHTML(t.status)}">${escapeHTML(t.status)}</span>
-                </div>
-                <div style="color:#98969a;">Dono: ${escapeHTML(t.owner)} · Motor: ${escapeHTML(t.engine)}</div>
-              </div>
-            `).join('')
-          : '<div style="color:#98969a;font-size:11px;">Nenhuma task aberta em tasks/*.json.</div>';
       }
 
       async function pollOfficeState() {
@@ -721,46 +1124,31 @@
         const rect = canvas.getBoundingClientRect();
         const cx = ((event.clientX - rect.left) / rect.width) * canvas.width;
         const cy = ((event.clientY - rect.top) / rect.height) * canvas.height;
-        for (const actor of actors.values()) {
-          if (Math.hypot(actor.x - cx, actor.y - cy) < 18) {
-            selectedAgentId = actor.id;
-            if (officeData) renderOfficeUI(officeData);
-            break;
-          }
+        for (const a of actors.values()) {
+          if (Math.hypot(a.x - cx, a.y - cy) < 18) { selectedAgentId = a.id; if (officeData) renderOfficeUI(officeData); break; }
         }
       });
 
-      // Eventos globais da interface unificada
       document.addEventListener('click', async event => {
-        const navBtn = event.target.closest('aside .nav[data-nav]');
-        if (navBtn) { setView(navBtn.dataset.nav, null); return; }
+        const nav = event.target.closest('.nav-link[data-nav]');
+        if (nav) { setView(nav.dataset.nav, nav.dataset.nav === 'radar' ? activeCaseFilter : ''); return; }
 
-        const caseBtn = event.target.closest('aside .nav[data-case]');
-        if (caseBtn) { setView('radar', caseBtn.dataset.case); return; }
+        const casePill = event.target.closest('.case-pill');
+        if (casePill) { setView('radar', casePill.dataset.case); return; }
 
-        const chipBtn = event.target.closest('[data-open-agent]');
-        if (chipBtn) {
-          selectedAgentId = chipBtn.dataset.openAgent;
-          setView('office');
-          if (officeData) renderOfficeUI(officeData);
-          return;
-        }
+        const leadRow = event.target.closest('.lead-row');
+        if (leadRow) { selectedLeadId = leadRow.dataset.lead; editingMessage = false; renderLeads(); renderDetails(); return; }
+
+        const openAgent = event.target.closest('[data-open-agent]');
+        if (openAgent) { selectedAgentId = openAgent.dataset.openAgent; setView('office', ''); if (officeData) renderOfficeUI(officeData); return; }
 
         const agentRow = event.target.closest('[data-agent-id]');
-        if (agentRow) {
-          selectedAgentId = agentRow.dataset.agentId;
-          if (officeData) renderOfficeUI(officeData);
-          return;
-        }
+        if (agentRow) { selectedAgentId = agentRow.dataset.agentId; if (officeData) renderOfficeUI(officeData); return; }
 
-        if (event.target.closest('#toggleOfficeBtn')) {
-          setView(activeNav === 'office' ? 'radar' : 'office');
-          return;
-        }
-        if (event.target.closest('#backToRadarBtn')) {
-          setView('radar');
-          return;
-        }
+        if (event.target.closest('#brandHome')) { event.preventDefault(); setView('radar', ''); return; }
+        if (event.target.closest('#toggleOfficeBtn')) { setView(activeNav === 'office' ? 'radar' : 'office', ''); return; }
+        if (event.target.closest('#backToRadarBtn')) { setView('radar', ''); return; }
+
         if (event.target.closest('#testWhatsApp')) {
           try {
             const result = await api('/api/notifications/test', { method: 'POST' });
@@ -772,7 +1160,7 @@
           try {
             await Promise.all(allLeads.map(lead => api(`/api/leads/${lead.id}/analyze`, { method: 'POST' })));
             await syncLeads();
-            toast('Pontuações e cases recalculados com base nas evidências.');
+            toast('Pontuações e cases recalculados.');
           } catch (error) { toast(error.message); }
           return;
         }
@@ -782,7 +1170,7 @@
           try {
             const updated = await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'Aprovado' }) });
             await syncLeads();
-            toast(updated.alerta_enviado_em ? 'Lead aprovado (alerta idempotente garantido).' : 'Lead aprovado.');
+            toast(updated.alerta_enviado_em ? 'Lead aprovado com trava anti-duplicidade.' : 'Lead aprovado.');
           } catch (error) { toast(error.message); }
           return;
         }
@@ -790,12 +1178,11 @@
         if (event.target.closest('#cancelEditBtn')) { editingMessage = false; renderDetails(); return; }
         if (event.target.closest('#saveMessageBtn')) {
           const lead = allLeads.find(item => item.id === selectedLeadId);
-          const text = $('#editMessageBox')?.value ?? '';
           try {
-            await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ message: text }) });
+            await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ message: $('#editMessageBox')?.value ?? '' }) });
             editingMessage = false;
             await syncLeads();
-            toast('Mensagem salva sem reenviar alertas.');
+            toast('Mensagem atualizada sem reenviar alertas.');
           } catch (error) { toast(error.message); }
           return;
         }
@@ -830,7 +1217,7 @@
           $('#campaignDetail').textContent = `${campaign.location} · Oferta: ${campaign.offer}`;
           $('#modal').classList.remove('open');
           e.target.reset();
-          toast(`Campanha "${campaign.name}" salva no Radar.`);
+          toast(`Campanha "${campaign.name}" salva.`);
         } catch (error) { toast(error.message); }
       });
 
@@ -856,15 +1243,15 @@
           $('#leadModal').classList.remove('open');
           e.target.reset();
           selectedLeadId = created.id;
-          setView(isFreelance ? 'freelance' : 'radar', null);
+          setView(isFreelance ? 'freelance' : 'radar', '');
           await syncLeads();
           toast(`Lead "${created.name}" qualificado com case ${created.portfolioCase}.`);
         } catch (error) { toast(error.message); }
       });
 
       window.addEventListener('load', () => {
-        setView(activeNav, null);
-        syncLeads().catch(() => toast('Inicie o painel com "npm start" para carregar os dados.'));
+        setView(activeNav, '');
+        syncLeads().catch(() => toast('Inicie o servidor com "npm start" para carregar os dados.'));
         setInterval(pollOfficeState, 3000);
         requestAnimationFrame(animateOffice);
       });
