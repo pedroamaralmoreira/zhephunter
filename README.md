@@ -38,7 +38,9 @@ npm start
 | `GET` | `/api/portfolio` | Lista os 5 cases oficiais da ZHEP DEV |
 | `GET` | `/api/office/state` | Estado consolidado dos 5 agentes (Paperclip + `tasks/` + ZHEP Hunter) |
 
-## Automação no Windows (sem gastar disco `C:`)
+## Uso como App Desktop no Windows (1 clique, sem gastar disco `C:`)
 
-- `scripts/setup-zhep-windows.ps1`: configura `PAPERCLIP_HOME`, `CODEX_HOME`, `npm`/`pnpm` em `E:\dev\zhep\.tools` e instala `@openai/codex` e `paperclipai`.
-- `scripts/start-zhep.ps1`: cria `.env` se ausente e inicia o `zhephunter` (e Paperclip, se instalado).
+- **`Abrir ZHEP Studio.vbs`**: dê duplo clique na raiz do projeto para iniciar tudo em segundo plano e abrir a janela do aplicativo (sem terminal visível).
+- **`scripts/setup-zhep-windows.ps1`**: na primeira vez, configura `PAPERCLIP_HOME`, `CODEX_HOME`, `npm`/`pnpm` em `E:\dev\zhep\.tools`, instala `@openai/codex`, `paperclipai` e `@caglarutkuguler/cubicle` e cria automaticamente os atalhos na Área de Trabalho com o ícone oficial da ZHEP.
+- **`scripts/install-desktop-shortcut.ps1`**: cria os atalhos **ZHEP Studio** e **ZHEP Office (Pixel Art)** na Área de Trabalho com `dist/brand/zhep.ico`.
+- **`scripts/open-zhep-app.ps1`**: inicia Paperclip (`:3100`), Cubicle (`:3200`) e ZHEP Hunter (`:5050`) e abre em modo janela dedicada (`-OfficeOnly` abre direto no Escritório Pixel Art; `-CubicleOnly` abre direto o Cubicle).

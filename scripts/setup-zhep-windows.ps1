@@ -52,5 +52,10 @@ if (-not (Test-Path "$repoDir\.env") -and (Test-Path "$repoDir\.env.example")) {
   Write-Host '==> Arquivo .env criado a partir de .env.example.' -ForegroundColor Green
 }
 
+$shortcutScript = Join-Path $PSScriptRoot 'install-desktop-shortcut.ps1'
+if (Test-Path $shortcutScript) {
+  & $shortcutScript
+}
+
 Write-Host ''
-Write-Host 'Setup concluído! Use scripts\open-zhep-app.ps1 para abrir tudo em modo aplicativo.' -ForegroundColor Green
+Write-Host 'Setup concluído! Basta clicar no atalho "ZHEP Studio" na Área de Trabalho.' -ForegroundColor Green
