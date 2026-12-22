@@ -330,12 +330,18 @@ if ($hunterUp -and ($updated -or ($pkgVersion -and $runningVersion -ne $pkgVersi
   $hunterUp = $false
 }
 
-# Paperclip (:3100) se instalado e ja inicializado
-if ((Get-Command paperclipai -ErrorAction SilentlyContinue) -and (Test-Path "$env:PAPERCLIP_HOME\instances")) {
+# Paperclip (:3100) se instalado (em E:\dev\pc ou no PATH) e ja inicializado
+$pcEntry = 'E:\dev\pc\node_modules\paperclipai\dist\index.js'
+$hasPc = (Test-Path $pcEntry) -or [bool](Get-Command paperclipai -ErrorAction SilentlyContinue)
+if ($hasPc -and (Test-Path "$env:PAPERCLIP_HOME\instances")) {
   $paperclipUp = $false
   try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3100/api/health' -TimeoutSec 1 -UseBasicParsing; if ($r.StatusCode -eq 200) { $paperclipUp = $true } } catch {}
   if (-not $paperclipUp) {
-    Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'paperclipai run' -WindowStyle Hidden
+    if (Test-Path $pcEntry) {
+      Start-Process -FilePath 'node' -ArgumentList "`"$pcEntry`"", 'run' -WindowStyle Hidden
+    } else {
+      Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'paperclipai run' -WindowStyle Hidden
+    }
   }
 }
 

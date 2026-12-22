@@ -1,8 +1,10 @@
 ﻿#Requires -Version 5.1
 <#
   Assistente focado para ativar Codex CLI, Paperclip e Cubicle no disco E:.
-  - Detecta instalacoes corrompidas (ex.: "Cannot find module ...codex.js") e reinstala sozinho
-  - NAO reabre o ZHEP Studio (evita abrir janelas duplicadas)
+  - Paperclip e instalado via pnpm em E:\dev\pc (caminho curto <= 222 chars, evitando o limite
+    MAX_PATH de 260 chars do Windows e o travamento do npm na extracao de ~45.000 arquivos).
+  - Detecta instalacoes corrompidas e repara automaticamente.
+  - NAO reabre o ZHEP Studio (evita abrir janelas duplicadas).
 #>
 param(
   [ValidateSet('all', 'codex', 'paperclip', 'cubicle')]
@@ -11,16 +13,40 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
-$NpmGlobal = 'E:\dev\zhep\.tools\npm-global'
+$NpmGlobal           = 'E:\dev\zhep\.tools\npm-global'
+$PnpmStore           = 'E:\dev\zhep\.tools\pnpm-store'
+$PaperclipRuntimeDir = 'E:\dev\pc'
+$PaperclipEntry      = Join-Path $PaperclipRuntimeDir 'node_modules\paperclipai\dist\index.js'
+
 $env:PAPERCLIP_HOME    = 'E:\dev\zhep\.paperclip'
 $env:CODEX_HOME        = 'E:\dev\zhep\.codex'
 $env:npm_config_prefix = $NpmGlobal
 $env:npm_config_cache  = 'E:\dev\zhep\.tools\npm-cache'
 $env:Path              = "$NpmGlobal;E:\Git\cmd;$env:Path"
+[Environment]::SetEnvironmentVariable('PATH', $env:Path, 'Process')
 
-New-Item -ItemType Directory -Force $env:PAPERCLIP_HOME, $env:CODEX_HOME, $NpmGlobal, $env:npm_config_cache | Out-Null
+New-Item -ItemType Directory -Force $env:PAPERCLIP_HOME, $env:CODEX_HOME, $NpmGlobal, $env:npm_config_cache, $PnpmStore | Out-Null
 
 $script:Failures = @()
+
+function Write-Utf8NoBom([string]$Path, [string]$Content) {
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
+}
+
+function Remove-TreeSafe([string]$DirPath) {
+  if (-not (Test-Path $DirPath)) { return }
+  try {
+    Remove-Item $DirPath -Recurse -Force -ErrorAction Stop
+  } catch {
+    # Fallback seguro para caminhos > 260 caracteres no Windows
+    $emptyDir = Join-Path $env:TEMP ('zhep-empty-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force $emptyDir | Out-Null
+    & robocopy $emptyDir $DirPath /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS 2>$null | Out-Null
+    Remove-Item $emptyDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $DirPath -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
 
 function Test-PortOk([string]$Url) {
   try {
@@ -29,7 +55,7 @@ function Test-PortOk([string]$Url) {
   } catch { return $false }
 }
 
-# Verifica se o pacote global esta INTEIRO (pasta, package.json e arquivos de bin existem)
+# Verifica se um pacote global npm esta INTEIRO (pasta, package.json e arquivos de bin existem)
 function Test-PackageHealthy([string]$PkgName) {
   $pkgDir = Join-Path $NpmGlobal ("node_modules\" + ($PkgName -replace '/', '\'))
   $pkgJson = Join-Path $pkgDir 'package.json'
@@ -53,7 +79,7 @@ function Test-PackageHealthy([string]$PkgName) {
 
 function Remove-BrokenPackage([string]$CmdName, [string]$PkgName) {
   $pkgDir = Join-Path $NpmGlobal ("node_modules\" + ($PkgName -replace '/', '\'))
-  if (Test-Path $pkgDir) { Remove-Item $pkgDir -Recurse -Force -ErrorAction SilentlyContinue }
+  Remove-TreeSafe $pkgDir
   foreach ($ext in @('', '.cmd', '.ps1')) {
     $shim = Join-Path $NpmGlobal ($CmdName + $ext)
     if (Test-Path $shim) { Remove-Item $shim -Force -ErrorAction SilentlyContinue }
@@ -85,6 +111,82 @@ function Ensure-Cli([string]$CmdName, [string]$PkgName, [string]$Label) {
     Write-Host "[$Label] Instalado e verificado com sucesso!" -ForegroundColor Green
   }
   return $ok
+}
+
+function Write-PaperclipShims {
+  $cmdShim = "@echo off`r`nnode `"$PaperclipEntry`" %*`r`n"
+  $ps1Shim = "& node `"$PaperclipEntry`" @args`r`nexit `$LASTEXITCODE`r`n"
+  Write-Utf8NoBom (Join-Path $NpmGlobal 'paperclipai.cmd') $cmdShim
+  Write-Utf8NoBom (Join-Path $NpmGlobal 'paperclipai.ps1') $ps1Shim
+}
+
+function Test-PaperclipHealthy {
+  if (-not (Test-Path $PaperclipEntry)) { return $false }
+  if (-not (Test-Path (Join-Path $PaperclipRuntimeDir 'node_modules\@paperclipai\server\package.json'))) { return $false }
+  if (-not (Test-Path (Join-Path $PaperclipRuntimeDir 'node_modules\@embedded-postgres\windows-x64\package.json'))) { return $false }
+  if (-not (Test-Path (Join-Path $NpmGlobal 'paperclipai.cmd'))) { Write-PaperclipShims }
+  return $true
+}
+
+function Ensure-Paperclip {
+  if (Test-PaperclipHealthy) { return $true }
+
+  # Remove eventual instalacao antiga quebrada no npm-global (que estourava 260 chars no Windows)
+  $oldNpmPaperclip = Join-Path $NpmGlobal 'node_modules\paperclipai'
+  if (Test-Path $oldNpmPaperclip) {
+    Write-Host '[Paperclip] Removendo instalacao antiga quebrada do npm-global...' -ForegroundColor Yellow
+    Remove-BrokenPackage 'paperclipai' 'paperclipai'
+  }
+
+  New-Item -ItemType Directory -Force $PaperclipRuntimeDir | Out-Null
+
+  $pkgJson = @'
+{
+  "name": "zhep-paperclip-runtime",
+  "private": true,
+  "dependencies": {
+    "paperclipai": "latest"
+  }
+}
+'@
+  $wsYaml = @'
+nodeLinker: hoisted
+strictDepBuilds: false
+allowBuilds:
+  "@paperclipai/server": true
+  "@embedded-postgres/windows-x64": true
+  "@embedded-postgres/linux-x64": true
+  "cpu-features": false
+  "opencode-ai": false
+  "protobufjs": false
+  "ssh2": false
+'@
+  Write-Utf8NoBom (Join-Path $PaperclipRuntimeDir 'package.json') $pkgJson
+  Write-Utf8NoBom (Join-Path $PaperclipRuntimeDir 'pnpm-workspace.yaml') $wsYaml
+
+  $pnpmCmd = (Get-Command pnpm -ErrorAction SilentlyContinue).Source
+  if (-not $pnpmCmd -and (Test-Path "$env:LOCALAPPDATA\pnpm\pnpm.exe")) {
+    $pnpmCmd = "$env:LOCALAPPDATA\pnpm\pnpm.exe"
+  }
+
+  Write-Host '[Paperclip] Instalando em E:\dev\pc (caminho curto para evitar limite de 260 chars do Windows)...' -ForegroundColor Cyan
+  Write-Host '[Paperclip] Pacote grande (~850 MB com PostgreSQL embutido) - acompanhe o progresso em MB abaixo:' -ForegroundColor Gray
+
+  if ($pnpmCmd) {
+    & $pnpmCmd --dir $PaperclipRuntimeDir --store-dir $PnpmStore --config.node-linker=hoisted --config.strict-dep-builds=false install
+  } else {
+    Write-Host '[Paperclip] pnpm nao encontrado no PATH; usando npm no caminho curto E:\dev\pc...' -ForegroundColor Yellow
+    & cmd.exe /c "npm --prefix `"$PaperclipRuntimeDir`" install --no-audit --no-fund --loglevel=http"
+  }
+
+  if (Test-PaperclipHealthy) {
+    Write-PaperclipShims
+    $ver = (& node $PaperclipEntry --version 2>$null | Select-Object -Last 1)
+    Write-Host "[Paperclip] Instalado e verificado em E:\dev\pc ($ver)!" -ForegroundColor Green
+    return $true
+  }
+
+  return $false
 }
 
 Write-Host ''
@@ -122,17 +224,17 @@ if ($Target -eq 'all' -or $Target -eq 'paperclip') {
       ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   }
 
-  if (Ensure-Cli 'paperclipai' 'paperclipai' 'Paperclip') {
+  if (Ensure-Paperclip) {
     if (Test-PortOk 'http://127.0.0.1:3100/api/health') {
       Write-Host '[Paperclip] Ja esta online na porta 3100!' -ForegroundColor Green
     } else {
       $logFile = Join-Path $env:PAPERCLIP_HOME 'paperclip-boot.log'
       if (-not (Test-Path "$env:PAPERCLIP_HOME\instances")) {
         Write-Host '[Paperclip] Inicializando banco local e servidor no disco E: (ate 90s na 1a vez)...' -ForegroundColor Cyan
-        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "paperclipai onboard --yes > `"$logFile`" 2>&1" -WindowStyle Hidden
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "node `"$PaperclipEntry`" onboard --yes > `"$logFile`" 2>&1" -WindowStyle Hidden
       } else {
         Write-Host '[Paperclip] Iniciando servico em segundo plano (:3100)...' -ForegroundColor Cyan
-        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "paperclipai run > `"$logFile`" 2>&1" -WindowStyle Hidden
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "node `"$PaperclipEntry`" run > `"$logFile`" 2>&1" -WindowStyle Hidden
       }
 
       $online = $false
@@ -150,13 +252,13 @@ if ($Target -eq 'all' -or $Target -eq 'paperclip') {
       } else {
         Write-Host '[Paperclip] Demorou para responder na porta 3100. Ultimas linhas do log:' -ForegroundColor Yellow
         if (Test-Path $logFile) {
-          Get-Content $logFile -Tail 12 | ForEach-Object { Write-Host "  $_" -ForegroundColor Gray }
+          Get-Content $logFile -Tail 15 | ForEach-Object { Write-Host "  $_" -ForegroundColor Gray }
         }
         $script:Failures += 'Paperclip (timeout ao iniciar :3100)'
       }
     }
   } else {
-    Write-Host '[Paperclip] Nao foi possivel instalar paperclipai.' -ForegroundColor Red
+    Write-Host '[Paperclip] Nao foi possivel instalar paperclipai em E:\dev\pc.' -ForegroundColor Red
     $script:Failures += 'Paperclip (instalacao)'
   }
   Write-Host ''

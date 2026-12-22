@@ -53,15 +53,14 @@ if (Get-Command pnpm -ErrorAction SilentlyContinue) {
 }
 
 $missing = @()
-if (-not (Get-Command codex -ErrorAction SilentlyContinue))       { $missing += '@openai/codex' }
-if (-not (Get-Command paperclipai -ErrorAction SilentlyContinue)) { $missing += 'paperclipai' }
-if (-not (Get-Command cubicle -ErrorAction SilentlyContinue))     { $missing += '@caglarutkuguler/cubicle' }
+if (-not (Get-Command codex -ErrorAction SilentlyContinue))   { $missing += '@openai/codex' }
+if (-not (Get-Command cubicle -ErrorAction SilentlyContinue)) { $missing += '@caglarutkuguler/cubicle' }
 
 if ($missing.Count -eq 0) {
-  Write-Host '==> Codex, Paperclip e Cubicle já estão instalados no disco E:!' -ForegroundColor Green
+  Write-Host '==> Codex e Cubicle já estão instalados no disco E:!' -ForegroundColor Green
 } elseif (Get-Command npm -ErrorAction SilentlyContinue) {
   $pkgList = $missing -join ' '
-  Write-Host "==> Instalando $pkgList em E:\dev\zhep\.tools\npm-global (1ª vez leva 2-4 min)..." -ForegroundColor Cyan
+  Write-Host "==> Instalando $pkgList em E:\dev\zhep\.tools\npm-global..." -ForegroundColor Cyan
   & cmd.exe /c "npm install -g --no-audit --no-fund $pkgList"
   if ($LASTEXITCODE -eq 0) {
     Write-Host '==> CLIs instaladas com sucesso no disco E:!' -ForegroundColor Green
@@ -71,3 +70,5 @@ if ($missing.Count -eq 0) {
 } else {
   Write-Host '==> Aviso: npm não encontrado no PATH.' -ForegroundColor Yellow
 }
+Write-Host '==> Dica: o Paperclip é instalado em E:\dev\pc via pnpm pelo botão "Conexões & Chaves" no ZHEP Studio.' -ForegroundColor Gray
+
