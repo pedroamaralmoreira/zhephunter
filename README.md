@@ -1,30 +1,44 @@
-# ZHEP Radar
+# ZHEP Hunter (`zhep-radar`) + ZHEP Office
 
-MVP do painel de prospec��o da ZHEP. Esta primeira vers�o possui campanhas e leads persistidos localmente, com an�lise explic�vel e sem coleta ou envio real.
+Departamento comercial da agência **ZHEP DEV** (Node.js puro ESM, zero dependências externas), preparado para operar com **Paperclip**, **Codex CLI**, fluxo híbrido **Antigravity (`tasks/`)** e visualização desacoplada em **Pixel Art (`/office`)**.
 
-## Pr�ximas integra��es
+## O que já está funcionando
 
-1. Google Places API para descoberta de empresas por campanha.
-2. Banco PostgreSQL e autentica��o.
-3. Worker para an�lise de sites e pontua��o baseada em evid�ncias.
-4. IA para resumo e rascunho de abordagem.
-5. WhatsApp Cloud API apenas para conversas permitidas e respostas recebidas.
+- **Painel comercial (`/`):** campanhas, fila de leads, dossiê com evidências, associação automática de cases do portfólio, edição segura de mensagem e aprovação humana pelo Pedro.
+- **Trava de idempotência de alertas:** alertas de WhatsApp disparam **apenas** na transição de status para `Aprovado` quando `alerta_enviado_em` ainda está vazio, com fila de escrita contra concorrência.
+- **Filtro técnico determinístico pré-IA (`lib/site-audit.mjs`):** verifica HTTP/HTTPS, tempo de resposta, adaptação mobile (`viewport`/CSS) e CTA de WhatsApp/formulário antes de gastar tokens de IA.
+- **Cases do portfólio ZHEP (`lib/portfolio.mjs`):** associação automática de `Amaral Auto & Náutica`, `BIOVIA`, `Tamarrado Shop`, `PIBIC Check` e `CEAG`.
+- **Fluxo Workana / Upwork (human-in-the-loop):** recebe título, texto e link da vaga, qualifica aderência, associa case e gera rascunho de proposta para revisão/envio manual (sem scraping nem envio automático).
+- **Captação autorizada (`lib/capture.mjs`):** integração com Google Places API oficial (`GOOGLE_MAPS_API_KEY`) com auditoria técnica automática e deduplicação.
+- **ZHEP Office Pixel Art (`/office`):** interface visual desacoplada e somente leitura consumindo `GET /api/office/state` (`idle`, `working`, `reviewing`, `waiting_approval`, `error`) dos 5 agentes (`Atlas`, `Hunter`, `Dev`, `Sentinel`, `Scribe`).
 
-## Execu��o local
+## Execução
 
-```powershell
-npm run dev
+```bash
+npm start
 ```
 
-Abra `http://localhost:5050`. Na primeira execu��o, os dados de demonstra��o s�o criados em `data/zhep-radar.json`.
+- Painel comercial: `http://localhost:5050`
+- Escritório Pixel Art (somente leitura): `http://localhost:5050/office`
+- Testes automatizados: `npm test`
 
-## Integra��es futuras
+## Principais rotas da API
 
-- `GOOGLE_MAPS_API_KEY`: descoberta de empresas por segmento e localidade.
-- `OLLAMA_HOST`: an�lise e abordagem local com Ollama.
-- WhatsApp Cloud API: respostas e automa��es permitidas.
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/health` | Status do serviço e integrações ativas |
+| `GET` | `/api/campaigns` / `POST /api/campaigns` | Lista e cria campanhas |
+| `GET` | `/api/leads` / `GET /api/leads/:id` | Lista leads ou obtém um lead |
+| `POST` | `/api/leads` | Cria novo lead com pontuação e case automáticos |
+| `POST` | `/api/leads/intake` | Entrada inteligente: empresa local (com auditoria técnica) ou vaga Workana/Upwork (human-in-the-loop) |
+| `PATCH` | `/api/leads/:id` | Atualiza lead com trava de idempotência `alerta_enviado_em` |
+| `POST` | `/api/leads/:id/analyze` | Recalcula auditoria técnica, case e pontuação |
+| `POST` | `/api/audit` | Executa auditoria técnica determinística em uma URL |
+| `POST` | `/api/capture/google-places` | Capta empresas via Google Places API oficial |
+| `GET` | `/api/portfolio` | Lista os 5 cases oficiais da ZHEP DEV |
+| `GET` | `/api/office/state` | Estado consolidado dos 5 agentes (Paperclip + `tasks/` + ZHEP Hunter) |
 
-## Alertas no seu WhatsApp
+## Automação no Windows (sem gastar disco `C:`)
 
-O painel j� possui o gatilho de alerta para voc� receber uma mensagem quando aprovar um lead. Para ativ�-lo, crie um arquivo `.env` com base em `.env.example`, conecte uma conta oficial WhatsApp Cloud API e crie o template `zhep_alerta` com uma vari�vel no corpo. Enquanto isso n�o estiver configurado, o bot�o de teste registra a tentativa no sistema, sem enviar nada.
-
+- `scripts/setup-zhep-windows.ps1`: configura `PAPERCLIP_HOME`, `CODEX_HOME`, `npm`/`pnpm` em `E:\dev\zhep\.tools` e instala `@openai/codex` e `paperclipai`.
+- `scripts/start-zhep.ps1`: cria `.env` se ausente e inicia o `zhephunter` (e Paperclip, se instalado).

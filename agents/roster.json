@@ -1,0 +1,59 @@
+{
+  "company": "ZHEP DEV",
+  "humanApprover": {
+    "name": "Pedro",
+    "approves": ["contracts", "pricing", "outreach_sending", "agent_budgets"]
+  },
+  "agents": [
+    {
+      "id": "atlas",
+      "name": "Atlas",
+      "role": "Gerente de Operações",
+      "department": "Orquestração",
+      "engine": "hybrid",
+      "color": "#e9414e",
+      "desk": { "x": 1, "y": 1 },
+      "defaultTask": "Coordenando backlog e prioridades da ZHEP DEV"
+    },
+    {
+      "id": "hunter",
+      "name": "Hunter",
+      "role": "Comercial & Prospecção",
+      "department": "ZHEP Hunter",
+      "engine": "codex",
+      "color": "#f59e0b",
+      "desk": { "x": 2, "y": 1 },
+      "defaultTask": "Monitorando leads, auditorias técnicas e propostas"
+    },
+    {
+      "id": "dev",
+      "name": "Dev",
+      "role": "Engenharia de Código",
+      "department": "Produto",
+      "engine": "hybrid",
+      "color": "#3b82f6",
+      "desk": { "x": 3, "y": 1 },
+      "defaultTask": "Implementando módulos do ZHEP Hunter"
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel",
+      "role": "QA, Testes & Revisão",
+      "department": "Qualidade",
+      "engine": "codex",
+      "color": "#10b981",
+      "desk": { "x": 1, "y": 2 },
+      "defaultTask": "Validando testes automatizados e segurança"
+    },
+    {
+      "id": "scribe",
+      "name": "Scribe",
+      "role": "Documentação & Processos",
+      "department": "Conhecimento",
+      "engine": "antigravity",
+      "color": "#a855f7",
+      "desk": { "x": 2, "y": 2 },
+      "defaultTask": "Mantendo docs, handoffs e playbooks da agência"
+    }
+  ]
+}

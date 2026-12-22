@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZHEP Office — Pixel Art Live</title>
+  <style>
+    :root {
+      --bg: #0e0d10;
+      --panel: #18161b;
+      --line: #2d2932;
+      --ink: #ece9f0;
+      --muted: #9892a1;
+      --red: #e9414e;
+      --green: #38c980;
+      --yellow: #f2b749;
+      --blue: #6aa2ff;
+      --purple: #b784ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(900px 600px at 80% -10%, #2a1319 0%, transparent 55%), var(--bg);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(16, 15, 19, 0.88);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge-logo {
+      width: 30px; height: 30px; border-radius: 6px;
+      background: linear-gradient(135deg, var(--red), #8d222c);
+      display: grid; place-items: center; font-weight: 900; color: #fff; font-size: 14px;
+      box-shadow: 0 0 18px rgba(233, 65, 78, 0.35);
+    }
+    .brand h1 { margin: 0; font-size: 15px; letter-spacing: 0.08em; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line);
+      background: #1d1a21; font-size: 11px; color: var(--ink);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+    .link-btn {
+      text-decoration: none; color: #fff; background: var(--red);
+      padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    }
+    .link-btn:hover { filter: brightness(1.1); }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.6fr) minmax(290px, 0.85fr);
+      gap: 16px;
+      padding: 18px 22px;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--line);
+      font-size: 12px; font-weight: 700;
+    }
+    .card-head span { color: var(--muted); font-weight: 400; font-size: 11px; }
+    .stage-wrap {
+      padding: 14px;
+      background: #110f14;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      border: 2px solid #2b2631;
+      background: #17141c;
+      image-rendering: pixelated;
+      cursor: pointer;
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+    .side { display: grid; gap: 14px; align-content: start; }
+    .agent-list { display: grid; }
+    .agent-row {
+      padding: 12px 15px;
+      border-bottom: 1px solid rgba(45, 41, 50, 0.7);
+      display: grid;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .agent-row:last-child { border-bottom: 0; }
+    .agent-row:hover, .agent-row.selected { background: rgba(233, 65, 78, 0.08); }
+    .agent-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .agent-id { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+    .avatar-dot { width: 10px; height: 10px; border-radius: 2px; }
+    .state-tag {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 3px 7px; border-radius: 4px; font-weight: 700;
+    }
+    .state-idle { background: rgba(152, 146, 161, 0.16); color: #c7c2cf; }
+    .state-working { background: rgba(56, 201, 128, 0.16); color: #6be5a4; }
+    .state-reviewing { background: rgba(106, 162, 255, 0.18); color: #9cc0ff; }
+    .state-waiting_approval { background: rgba(242, 183, 73, 0.18); color: #ffd073; }
+    .state-error { background: rgba(233, 65, 78, 0.22); color: #ff8089; }
+    .agent-meta { font-size: 11px; color: var(--muted); }
+    .agent-task { font-size: 11px; color: #dbd6e3; line-height: 1.4; }
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px;
+    }
+    .mini {
+      background: #131117; border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+    }
+    .mini small { display: block; color: var(--muted); font-size: 10px; }
+    .mini strong { display: block; font-size: 19px; margin-top: 4px; }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="badge-logo">Z</div>
+      <div>
+        <h1>ZHEP OFFICE · PIXEL ART</h1>
+        <small>Camada visual desacoplada (somente leitura de estado dos agentes)</small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill" id="paperclipPill"><i class="dot"></i> Paperclip: verificando...</span>
+      <span class="pill" id="syncPill"><i class="dot ok"></i> Sync 3s</span>
+      <a class="link-btn" href="/">Abrir ZHEP Hunter</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="card-head">
+        <div>Estúdio ZHEP DEV — Câmera ao Vivo</div>
+        <span id="lastUpdate">Aguardando leitura...</span>
+      </div>
+      <div class="stage-wrap">
+        <canvas id="officeCanvas" width="480" height="288"></canvas>
+        <div class="legend">
+          <span><i class="sw" style="background:#38c980"></i> working (mesa)</span>
+          <span><i class="sw" style="background:#6aa2ff"></i> reviewing (sala QA)</span>
+          <span><i class="sw" style="background:#f2b749"></i> waiting_approval (mesa Pedro)</span>
+          <span><i class="sw" style="background:#9892a1"></i> idle (lounge)</span>
+          <span><i class="sw" style="background:#e9414e"></i> error (alerta)</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <div class="card-head">
+          <div>Resumo da Operação</div>
+          <span>Aprovador: Pedro</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="mini"><small>Leads totais</small><strong id="mTotalLeads">0</strong></div>
+          <div class="mini"><small>Aguardando Pedro</small><strong id="mPendingLeads" style="color:#ffd073">0</strong></div>
+          <div class="mini"><small>Leads aprovados</small><strong id="mApprovedLeads" style="color:#6be5a4">0</strong></div>
+          <div class="mini"><small>Tasks abertas</small><strong id="mOpenTasks">0</strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>Equipe Virtual (5 agentes)</div>
+          <span>Somente leitura</span>
+        </div>
+        <div class="agent-list" id="agentList"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const stateEndpoint = params.get('api') || '/api/office/state';
+
+      const canvas = document.getElementById('officeCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      const STATE_COLORS = {
+        idle: '#9892a1',
+        working: '#38c980',
+        reviewing: '#6aa2ff',
+        waiting_approval: '#f2b749',
+        error: '#e9414e'
+      };
+
+      const STATE_LABELS = {
+        idle: 'idle',
+        working: 'working',
+        reviewing: 'reviewing',
+        waiting_approval: 'waiting_approval',
+        error: 'error'
+      };
+
+      // Posições alvo por zona (grade virtual 480x288)
+      const DESKS = {
+        atlas:    { x: 64,  y: 78 },
+        hunter:   { x: 152, y: 78 },
+        dev:      { x: 240, y: 78 },
+        sentinel: { x: 108, y: 154 },
+        scribe:   { x: 196, y: 154 }
+      };
+      const REVIEW_SLOTS = [
+        { x: 344, y: 80 }, { x: 392, y: 80 }, { x: 430, y: 112 }, { x: 358, y: 112 }, { x: 404, y: 112 }
+      ];
+      const APPROVAL_SLOTS = [
+        { x: 356, y: 198 }, { x: 394, y: 198 }, { x: 432, y: 198 }, { x: 374, y: 230 }, { x: 416, y: 230 }
+      ];
+      const LOUNGE_SLOTS = [
+        { x: 66, y: 234 }, { x: 112, y: 242 }, { x: 158, y: 234 }, { x: 204, y: 242 }, { x: 248, y: 234 }
+      ];
+
+      let officeData = null;
+      let selectedAgentId = null;
+      const actors = new Map();
+      let tick = 0;
+
+      function targetFor(agent, index) {
+        if (agent.state === 'working' || agent.state === 'error') {
+          return DESKS[agent.id] || { x: 80 + index * 52, y: 90 };
+        }
+        if (agent.state === 'reviewing') return REVIEW_SLOTS[index % REVIEW_SLOTS.length];
+        if (agent.state === 'waiting_approval') return APPROVAL_SLOTS[index % APPROVAL_SLOTS.length];
+        return LOUNGE_SLOTS[index % LOUNGE_SLOTS.length];
+      }
+
+      function syncActors(agents) {
+        agents.forEach((agent, index) => {
+          const target = targetFor(agent, index);
+          const existing = actors.get(agent.id);
+          if (!existing) {
+            actors.set(agent.id, {
+              ...agent,
+              x: target.x,
+              y: target.y,
+              tx: target.x,
+              ty: target.y
+            });
+          } else {
+            Object.assign(existing, agent, { tx: target.x, ty: target.y });
+          }
+        });
+      }
+
+      function drawRect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function drawRoomBackground() {
+        // Piso xadrez escuro 16px
+        for (let y = 0; y < 288; y += 16) {
+          for (let x = 0; x < 480; x += 16) {
+            const alt = ((x / 16) + (y / 16)) % 2 === 0;
+            drawRect(x, y, 16, 16, alt ? '#18151e' : '#1b1822');
+          }
+        }
+
+        // Paredes externas e divisórias
+        drawRect(0, 0, 480, 18, '#282230');
+        drawRect(0, 18, 480, 3, '#3b3347');
+        drawRect(300, 18, 4, 270, '#322b3d');
+        drawRect(300, 146, 180, 4, '#322b3d');
+        drawRect(0, 198, 300, 4, '#2a2433');
+
+        // Tapetes de zona
+        drawRect(14, 208, 272, 66, '#1f1b28'); // Lounge
+        drawRect(314, 30, 152, 108, '#171c28'); // Sala Revisão
+        drawRect(314, 160, 152, 114, '#241d17'); // Mesa do Pedro
+
+        // Títulos de sala
+        ctx.font = 'bold 9px monospace';
+        ctx.fillStyle = '#a29aad';
+        ctx.fillText('OPERACAO · ESTACOES', 14, 12);
+        ctx.fillStyle = '#89b4ff';
+        ctx.fillText('SALA QA / REVISAO', 316, 12);
+        ctx.fillStyle = '#9e97ab';
+        ctx.fillText('LOUNGE · IDLE', 22, 220);
+        ctx.fillStyle = '#f2b749';
+        ctx.fillText('APROVACAO · PEDRO', 322, 174);
+
+        // Mesas dos 5 agentes
+        Object.entries(DESKS).forEach(([id, pos]) => {
+          const actor = actors.get(id);
+          const isWorking = actor && actor.state === 'working';
+          const isError = actor && actor.state === 'error';
+          // Tampo da mesa
+          drawRect(pos.x - 22, pos.y - 24, 44, 18, '#3b2e2a');
+          drawRect(pos.x - 20, pos.y - 22, 40, 14, '#4e3c36');
+          // Monitor
+          drawRect(pos.x - 10, pos.y - 22, 20, 10, '#141418');
+          drawRect(
+            pos.x - 8,
+            pos.y - 20,
+            16,
+            6,
+            isError ? (tick % 20 < 10 ? '#e9414e' : '#5e1a20') : isWorking ? (tick % 30 < 15 ? '#38c980' : '#2ea86b') : '#29303d'
+          );
+          // Cadeira
+          drawRect(pos.x - 7, pos.y - 2, 14, 8, '#2b2734');
+        });
+
+        // Mesa de QA na sala de revisão
+        drawRect(344, 52, 92, 16, '#26344a');
+        drawRect(352, 55, 76, 8, '#324869');
+
+        // Mesa do Pedro (Aprovação humana)
+        drawRect(344, 180, 96, 14, '#5a3d24');
+        drawRect(352, 182, 80, 8, '#775130');
+        // Avatar fixo do Pedro atrás da mesa
+        drawRect(386, 164, 12, 12, '#f1c29b');
+        drawRect(386, 161, 12, 4, '#241b17');
+        drawRect(384, 176, 16, 6, '#e9414e');
+
+        // Sofá e cafeteira no lounge
+        drawRect(24, 248, 56, 16, '#392e46');
+        drawRect(256, 210, 20, 14, '#2e2a36');
+        drawRect(260, 213, 12, 6, '#875738');
+      }
+
+      function drawAgentSprite(actor) {
+        const x = Math.round(actor.x);
+        const y = Math.round(actor.y);
+        const moving = Math.hypot(actor.tx - actor.x, actor.ty - actor.y) > 1.5;
+        const bob = moving ? (Math.floor(tick / 6) % 2 === 0 ? -1 : 1) : (actor.state === 'working' && tick % 24 < 12 ? -1 : 0);
+
+        // Sombra
+        drawRect(x - 7, y + 7, 14, 4, 'rgba(0,0,0,0.45)');
+
+        // Seleção
+        if (selectedAgentId === actor.id) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - 11, y - 16, 22, 27);
+        }
+
+        // Pernas
+        const legOffset = moving ? (Math.floor(tick / 6) % 2 === 0 ? 1 : -1) : 0;
+        drawRect(x - 5, y + 3 + legOffset, 4, 5, '#1f2330');
+        drawRect(x + 1, y + 3 - legOffset, 4, 5, '#1f2330');
+
+        // Corpo (cor do agente)
+        drawRect(x - 6, y - 5 + bob, 12, 9, actor.color || '#e9414e');
+        drawRect(x - 4, y - 3 + bob, 8, 5, 'rgba(255,255,255,0.14)');
+
+        // Cabeça pixel
+        drawRect(x - 5, y - 13 + bob, 10, 8, '#f0c4a0');
+        drawRect(x - 5, y - 15 + bob, 10, 3, '#221c24'); // cabelo
+        drawRect(x - 3, y - 10 + bob, 2, 2, '#141218'); // olho E
+        drawRect(x + 1, y - 10 + bob, 2, 2, '#141218'); // olho D
+
+        // Balão de status sobre a cabeça
+        const statusColor = STATE_COLORS[actor.state] || STATE_COLORS.idle;
+        if (actor.state === 'waiting_approval' || actor.state === 'error') {
+          const pulse = tick % 30 < 15 ? -2 : 0;
+          drawRect(x - 6, y - 27 + pulse, 12, 10, statusColor);
+          ctx.fillStyle = '#120f14';
+          ctx.font = 'bold 9px monospace';
+          ctx.fillText(actor.state === 'error' ? 'X' : '!', x - 2, y - 19 + pulse);
+        } else {
+          drawRect(x - 3, y - 21 + bob, 6, 4, statusColor);
+        }
+
+        // Nome abaixo
+        ctx.font = 'bold 8px monospace';
+        ctx.fillStyle = '#ece9f0';
+        const label = actor.name.toUpperCase();
+        ctx.fillText(label, x - Math.round(label.length * 2.4), y + 18);
+      }
+
+      function animate() {
+        tick++;
+        for (const actor of actors.values()) {
+          const dx = actor.tx - actor.x;
+          const dy = actor.ty - actor.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1) {
+            const step = Math.min(dist, 1.35);
+            actor.x += (dx / dist) * step;
+            actor.y += (dy / dist) * step;
+          }
+        }
+        drawRoomBackground();
+        const sorted = [...actors.values()].sort((a, b) => a.y - b.y);
+        sorted.forEach(drawAgentSprite);
+        requestAnimationFrame(animate);
+      }
+
+      function renderSidebar(data) {
+        document.getElementById('mTotalLeads').textContent = data.metrics?.totalLeads ?? 0;
+        document.getElementById('mPendingLeads').textContent = data.metrics?.pendingApprovalLeads ?? 0;
+        document.getElementById('mApprovedLeads').textContent = data.metrics?.approvedLeads ?? 0;
+        document.getElementById('mOpenTasks').textContent = data.metrics?.openTasks ?? 0;
+
+        const paperclipPill = document.getElementById('paperclipPill');
+        const connected = Boolean(data.paperclip?.connected);
+        paperclipPill.innerHTML = `<i class="dot ${connected ? 'ok' : 'warn'}"></i> Paperclip: ${connected ? 'conectado' : 'offline (modo híbrido local)'}`;
+        document.getElementById('lastUpdate').textContent = `Atualizado ${new Date(data.updatedAt).toLocaleTimeString('pt-BR')}`;
+
+        const list = document.getElementById('agentList');
+        list.innerHTML = (data.agents || []).map(agent => `
+          <div class="agent-row ${selectedAgentId === agent.id ? 'selected' : ''}" data-id="${agent.id}">
+            <div class="agent-top">
+              <div class="agent-id">
+                <span class="avatar-dot" style="background:${agent.color}"></span>
+                ${agent.name}
+              </div>
+              <span class="state-tag state-${agent.state}">${STATE_LABELS[agent.state] || agent.state}</span>
+            </div>
+            <div class="agent-meta">${agent.role} · motor: ${agent.engine} · fonte: ${agent.source}</div>
+            <div class="agent-task">${agent.currentTask}</div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.agent-row').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedAgentId = el.dataset.id;
+            renderSidebar(officeData);
+          });
+        });
+      }
+
+      canvas.addEventListener('click', event => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((event.clientX - rect.left) / rect.width) * canvas.width;
+        const cy = ((event.clientY - rect.top) / rect.height) * canvas.height;
+        for (const actor of actors.values()) {
+          if (Math.hypot(actor.x - cx, actor.y - cy) < 18) {
+            selectedAgentId = actor.id;
+            if (officeData) renderSidebar(officeData);
+            break;
+          }
+        }
+      });
+
+      async function pollState() {
+        try {
+          const response = await fetch(stateEndpoint, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          officeData = await response.json();
+          syncActors(officeData.agents || []);
+          renderSidebar(officeData);
+        } catch (err) {
+          document.getElementById('lastUpdate').textContent = `Sem conexão com ${stateEndpoint}`;
+        }
+      }
+
+      pollState();
+      setInterval(pollState, 3000);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

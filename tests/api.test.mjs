@@ -1,0 +1,263 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { matchPortfolioCase } from '../lib/portfolio.mjs';
+
+let tmpDir;
+let dbPath;
+let serverProcess;
+let fixtureServer;
+let baseUrl;
+let fixtureBaseUrl;
+
+async function api(urlPath, options = {}) {
+  const response = await fetch(`${baseUrl}${urlPath}`, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { data = text; }
+  return { status: response.status, data };
+}
+
+test.before(async () => {
+  tmpDir = await mkdtemp(path.join(os.tmpdir(), 'zhep-suite-'));
+  dbPath = path.join(tmpDir, 'zhep-test.json');
+  const port = 5123;
+  baseUrl = `http://localhost:${port}`;
+
+  // Servidor HTTP local de teste para validar auditoria técnica sem depender da internet
+  fixtureServer = createServer((req, res) => {
+    if (req.url === '/bad-site') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<html><head><title>Oficina Antiga</title></head><body><h1>Bem-vindo</h1></body></html>');
+      return;
+    }
+    if (req.url === '/good-site') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site Moderno</title></head><body><a href="https://wa.me/5547999999999">WhatsApp</a></body></html>');
+      return;
+    }
+    res.writeHead(500);
+    res.end('Error');
+  });
+  await new Promise(resolve => fixtureServer.listen(0, '127.0.0.1', resolve));
+  const fixtureAddr = fixtureServer.address();
+  fixtureBaseUrl = `http://127.0.0.1:${fixtureAddr.port}`;
+
+  serverProcess = spawn('node', ['--env-file-if-exists=.env', 'server.mjs'], {
+    env: {
+      ...process.env,
+      PORT: String(port),
+      ZHEP_DB_FILE: dbPath,
+      GOOGLE_MAPS_API_KEY: '',
+      PAPERCLIP_URL: 'http://127.0.0.1:1'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timeout ao iniciar server.mjs')), 5000);
+    serverProcess.stdout.on('data', chunk => {
+      if (chunk.toString().includes(String(port))) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    serverProcess.on('exit', code => reject(new Error(`server.mjs encerrou cedo com código ${code}`)));
+  });
+});
+
+test.after(async () => {
+  if (serverProcess) serverProcess.kill();
+  if (fixtureServer) await new Promise(resolve => fixtureServer.close(resolve));
+  if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
+});
+
+test('GET /api/health e GET /api/portfolio retornam os 5 cases oficiais', async () => {
+  const health = await api('/api/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.data.ok, true);
+
+  const portfolio = await api('/api/portfolio');
+  assert.equal(portfolio.status, 200);
+  assert.equal(portfolio.data.length, 5);
+  assert.deepEqual(
+    portfolio.data.map(c => c.name),
+    ['Amaral Auto & Náutica', 'BIOVIA', 'Tamarrado Shop', 'PIBIC Check', 'CEAG']
+  );
+});
+
+test('matchPortfolioCase associa corretamente todos os 5 segmentos', () => {
+  assert.equal(matchPortfolioCase({ niche: 'Oficina mecânica diesel' }).caseName, 'Amaral Auto & Náutica');
+  assert.equal(matchPortfolioCase({ niche: 'Engenharia industrial e obras' }).caseName, 'BIOVIA');
+  assert.equal(matchPortfolioCase({ niche: 'Loja de roupas e comércio local' }).caseName, 'Tamarrado Shop');
+  assert.equal(matchPortfolioCase({ niche: 'Evento acadêmico com check-in e credenciamento' }).caseName, 'PIBIC Check');
+  assert.equal(matchPortfolioCase({ niche: 'Clínica com atendimento automatizado no WhatsApp' }).caseName, 'CEAG');
+});
+
+test('POST /api/leads valida entrada e cria lead com pontuação e case automáticos', async () => {
+  const invalid = await api('/api/leads', { method: 'POST', body: JSON.stringify({ location: 'Itajaí' }) });
+  assert.equal(invalid.status, 422);
+
+  const badJson = await fetch(`${baseUrl}/api/leads`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{quebrado'
+  });
+  assert.equal(badJson.status, 400);
+
+  const created = await api('/api/leads', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Construtora Atlântico Engenharia',
+      location: 'Itajaí · 6 km',
+      reason: 'Sem site próprio e sem funil de orçamento.',
+      evidence: ['Não foi identificado um domínio próprio.']
+    })
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.status, 'Novo');
+  assert.equal(created.data.alerta_enviado_em, null);
+  assert.equal(created.data.portfolioCase, 'BIOVIA');
+
+  const fetched = await api(`/api/leads/${created.data.id}`);
+  assert.equal(fetched.status, 200);
+  assert.equal(fetched.data.name, 'Construtora Atlântico Engenharia');
+});
+
+test('Trava de idempotência impede alertas duplicados ao editar ou reaprovar leads', async () => {
+  const { data: lead } = await api('/api/leads', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Oficina Idempotência Teste', location: 'Itajaí' })
+  });
+
+  const beforeCount = (await api('/api/notifications')).data.length;
+
+  // 1ª aprovação -> deve gerar exatamente 1 alerta e preencher alerta_enviado_em
+  const approved = await api(`/api/leads/${lead.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'Aprovado' })
+  });
+  assert.equal(approved.status, 200);
+  assert.ok(approved.data.alerta_enviado_em);
+  const firstStamp = approved.data.alerta_enviado_em;
+  assert.equal((await api('/api/notifications')).data.length, beforeCount + 1);
+
+  // Editar lead já aprovado -> 0 novos alertas
+  const edited = await api(`/api/leads/${lead.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ message: 'Mensagem ajustada pelo Pedro.' })
+  });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.data.alerta_enviado_em, firstStamp);
+  assert.equal((await api('/api/notifications')).data.length, beforeCount + 1);
+
+  // Voltar para Novo e aprovar de novo -> ainda 0 novos alertas
+  await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'Novo' }) });
+  await api(`/api/leads/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'Aprovado' }) });
+  assert.equal((await api('/api/notifications')).data.length, beforeCount + 1);
+
+  // Aprovações concorrentes em um lead Novo -> exatamente 1 alerta
+  const [r1, r2] = await Promise.all([
+    api('/api/leads/lead-auto-prime', { method: 'PATCH', body: JSON.stringify({ status: 'Aprovado' }) }),
+    api('/api/leads/lead-auto-prime', { method: 'PATCH', body: JSON.stringify({ status: 'Aprovado' }) })
+  ]);
+  assert.equal(r1.status, 200);
+  assert.equal(r2.status, 200);
+  assert.equal((await api('/api/notifications')).data.length, beforeCount + 2);
+
+  // Lead legado já aprovado sem alerta_enviado_em -> editar não dispara alerta
+  const rawDb = JSON.parse(await readFile(dbPath, 'utf8'));
+  const legacy = rawDb.leads.find(item => item.id === 'lead-garage-11');
+  delete legacy.alerta_enviado_em;
+  await writeFile(dbPath, JSON.stringify(rawDb, null, 2), 'utf8');
+
+  await api('/api/leads/lead-garage-11', { method: 'PATCH', body: JSON.stringify({ message: 'Edição legada.' }) });
+  assert.equal((await api('/api/notifications')).data.length, beforeCount + 2);
+});
+
+test('POST /api/audit executa filtro técnico determinístico (HTTP/HTTPS, mobile, CTA)', async () => {
+  const noSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: '' }) });
+  assert.equal(noSite.status, 200);
+  assert.equal(noSite.data.hasWebsite, false);
+  assert.equal(noSite.data.opportunityLevel, 'alta');
+
+  const badSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: `${fixtureBaseUrl}/bad-site` }) });
+  assert.equal(badSite.status, 200);
+  assert.equal(badSite.data.https, false);
+  assert.equal(badSite.data.mobileFriendly, false);
+  assert.equal(badSite.data.hasWhatsAppCta, false);
+  assert.equal(badSite.data.needsAiQualification, true);
+
+  const goodSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: `${fixtureBaseUrl}/good-site` }) });
+  assert.equal(goodSite.status, 200);
+  assert.equal(goodSite.data.mobileFriendly, true);
+  assert.equal(goodSite.data.hasWhatsAppCta, true);
+});
+
+test('POST /api/leads/intake qualifica empresa local com auditoria e vaga Workana em human-in-the-loop', async () => {
+  const local = await api('/api/leads/intake', {
+    method: 'POST',
+    body: JSON.stringify({
+      source: 'manual',
+      name: 'Loja Centro Modas',
+      niche: 'Comércio e loja',
+      location: 'Itajaí · 1,5 km',
+      website: `${fixtureBaseUrl}/bad-site`
+    })
+  });
+  assert.equal(local.status, 201);
+  assert.equal(local.data.portfolioCase, 'Tamarrado Shop');
+  assert.equal(local.data.audit.mobileFriendly, false);
+  assert.equal(local.data.status, 'Novo');
+  assert.ok(local.data.message.includes('Tamarrado Shop'));
+
+  const workana = await api('/api/leads/intake', {
+    method: 'POST',
+    body: JSON.stringify({
+      source: 'workana',
+      title: 'Sistema de credenciamento e check-in para congresso universitário',
+      url: 'https://www.workana.com/job/exemplo-123',
+      budget: 'R$ 3.500',
+      description: 'Precisamos de inscrição online, QR Code para check-in e emissão de certificados.'
+    })
+  });
+  assert.equal(workana.status, 201);
+  assert.equal(workana.data.source, 'workana');
+  assert.equal(workana.data.portfolioCase, 'PIBIC Check');
+  assert.equal(workana.data.status, 'Novo');
+  assert.ok(workana.data.message.includes('PIBIC Check'));
+});
+
+test('POST /api/capture/google-places exige GOOGLE_MAPS_API_KEY (sem scraping)', async () => {
+  const res = await api('/api/capture/google-places', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'oficina mecanica', location: 'Itajaí' })
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.data.error, /GOOGLE_MAPS_API_KEY/);
+});
+
+test('GET /api/office/state e GET /office entregam a camada Pixel Art desacoplada', async () => {
+  const state = await api('/api/office/state');
+  assert.equal(state.status, 200);
+  assert.equal(state.data.agents.length, 5);
+  assert.deepEqual(
+    state.data.agents.map(a => a.name),
+    ['Atlas', 'Hunter', 'Dev', 'Sentinel', 'Scribe']
+  );
+  const hunter = state.data.agents.find(a => a.id === 'hunter');
+  assert.equal(hunter.state, 'waiting_approval');
+
+  const htmlRes = await fetch(`${baseUrl}/office`);
+  assert.equal(htmlRes.status, 200);
+  const html = await htmlRes.text();
+  assert.match(html, /ZHEP OFFICE/);
+  assert.match(html, /officeCanvas/);
+});

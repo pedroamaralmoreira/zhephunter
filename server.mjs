@@ -2,39 +2,166 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { auditWebsite } from './lib/site-audit.mjs';
+import { PORTFOLIO_CASES, matchPortfolioCase, buildDraftMessage, scoreLeadWithSignals } from './lib/portfolio.mjs';
+import { captureFromGooglePlaces } from './lib/capture.mjs';
+import { buildOfficeState } from './lib/office-state.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'dist');
-const dbDir = path.join(root, 'data');
-const dbFile = path.join(dbDir, 'zhep-radar.json');
+const officeDir = path.join(root, 'office');
+const dbFile = process.env.ZHEP_DB_FILE ? path.resolve(process.env.ZHEP_DB_FILE) : path.join(root, 'data', 'zhep-radar.json');
+const dbDir = path.dirname(dbFile);
 const port = Number(process.env.PORT || 5050);
 
 const seed = {
-  campaigns: [{ id: 'camp-auto-itajai', name: 'Oficinas e auto centers - Itaja�', niche: 'Oficinas e auto centers', location: 'Itaja� � 20 km', offer: 'Site comercial com capta��o', active: true, createdAt: '2026-11-05T00:00:00.000Z' }],
+  campaigns: [
+    {
+      id: 'camp-auto-itajai',
+      name: 'Oficinas e auto centers - Itajaí',
+      niche: 'Oficinas e auto centers',
+      location: 'Itajaí · 20 km',
+      offer: 'Site comercial com captação',
+      active: true,
+      createdAt: '2026-11-05T00:00:00.000Z'
+    }
+  ],
   leads: [
-    { id: 'lead-auto-prime', campaignId: 'camp-auto-itajai', name: 'Auto Prime Centro Automotivo', location: 'Itaja� � 2,4 km', tag: 'Site recomendado', site: 91, system: 46, score: 91, reason: 'Boa avalia��o local, mas sem site pr�prio.', status: 'Novo', evidence: ['Perfil do Google com 128 avalia��es e nota 4,8.', 'N�o foi identificado um dom�nio pr�prio no perfil.', 'Link principal direciona somente para rede social.'], message: 'Ol�, pessoal da Auto Prime! Vi que voc�s t�m uma reputa��o muito forte no Google, com excelentes avalia��es. Percebi que ainda n�o existe uma p�gina pr�pria para transformar essa busca em pedidos de or�amento no WhatsApp. Pensei numa estrutura bem espec�fica para oficinas. Posso mostrar uma ideia r�pida?', updatedAt: '2026-11-05T00:00:00.000Z' },
-    { id: 'lead-diesel-sul', campaignId: 'camp-auto-itajai', name: 'Mec�nica Diesel Sul', location: 'Itaja� � 5,8 km', tag: 'Sistema avaliado', site: 72, system: 78, score: 78, reason: 'M�ltiplos servi�os e fluxo de or�amentos.', status: 'Novo', evidence: ['Site apresenta servi�os para frotas, diesel leve e manuten��o preventiva.', 'H� formul�rio gen�rico, sem rastreio do status de or�amento.', 'Servi�os e p�blico indicam opera��o com demanda recorrente.'], message: 'Ol�, pessoal da Mec�nica Diesel Sul! Analisei os servi�os de voc�s e vi uma opera��o com v�rios tipos de or�amento e manuten��o recorrente. Existe uma oportunidade de organizar as solicita��es e acompanhamentos em um fluxo simples, al�m de melhorar a capta��o do site. Posso compartilhar uma ideia aplicada a esse cen�rio?', updatedAt: '2026-11-05T00:00:00.000Z' },
-    { id: 'lead-garage-11', campaignId: 'camp-auto-itajai', name: 'Garage 11 Est�tica Automotiva', location: 'Itaja� � 7,1 km', tag: 'Site recomendado', site: 84, system: 34, score: 84, reason: 'Instagram ativo sem funil de or�amento.', status: 'Aprovado', evidence: ['Instagram atualizado com servi�os e ve�culos finalizados.', 'Nenhuma p�gina de or�amento foi identificada no link da bio.', 'Atendimento depende de direct e WhatsApp sem triagem.'], message: 'Ol�, pessoal da Garage 11! O trabalho de voc�s no Instagram est� muito bem apresentado. Vi uma oportunidade de levar esse padr�o para uma p�gina r�pida de or�amento, separando polimento, vitrifica��o e detalhamento antes do contato no WhatsApp. Posso enviar uma refer�ncia curta?', updatedAt: '2026-11-05T00:00:00.000Z' }
+    {
+      id: 'lead-auto-prime',
+      campaignId: 'camp-auto-itajai',
+      name: 'Auto Prime Centro Automotivo',
+      location: 'Itajaí · 2,4 km',
+      source: 'google_places',
+      portfolioCase: 'Amaral Auto & Náutica',
+      tag: 'Site recomendado',
+      site: 91,
+      system: 46,
+      score: 91,
+      reason: 'Boa avaliação local, mas sem site próprio.',
+      status: 'Novo',
+      evidence: [
+        'Perfil do Google com 128 avaliações e nota 4,8.',
+        'Não foi identificado um domínio próprio no perfil.',
+        'Link principal direciona somente para rede social.'
+      ],
+      message: 'Olá, pessoal da Auto Prime! Vi que vocês têm uma reputação muito forte no Google, com excelentes avaliações. Percebi que ainda não existe uma página própria para transformar essa busca em pedidos de orçamento no WhatsApp. Pensei numa estrutura bem específica para oficinas (como o case Amaral Auto & Náutica). Posso mostrar uma ideia rápida?',
+      alerta_enviado_em: null,
+      createdAt: '2026-11-05T00:00:00.000Z',
+      updatedAt: '2026-11-05T00:00:00.000Z'
+    },
+    {
+      id: 'lead-diesel-sul',
+      campaignId: 'camp-auto-itajai',
+      name: 'Mecânica Diesel Sul',
+      location: 'Itajaí · 5,8 km',
+      source: 'google_places',
+      portfolioCase: 'Amaral Auto & Náutica',
+      tag: 'Sistema avaliado',
+      site: 72,
+      system: 78,
+      score: 78,
+      reason: 'Múltiplos serviços e fluxo de orçamentos.',
+      status: 'Novo',
+      evidence: [
+        'Site apresenta serviços para frotas, diesel leve e manutenção preventiva.',
+        'Há formulário genérico, sem rastreio do status de orçamento.',
+        'Serviços e público indicam operação com demanda recorrente.'
+      ],
+      message: 'Olá, pessoal da Mecânica Diesel Sul! Analisei os serviços de vocês e vi uma operação com vários tipos de orçamento e manutenção recorrente. Existe uma oportunidade de organizar as solicitações e acompanhamentos em um fluxo simples, além de melhorar a captação do site (como no case Amaral Auto & Náutica). Posso compartilhar uma ideia aplicada a esse cenário?',
+      alerta_enviado_em: null,
+      createdAt: '2026-11-05T00:00:00.000Z',
+      updatedAt: '2026-11-05T00:00:00.000Z'
+    },
+    {
+      id: 'lead-garage-11',
+      campaignId: 'camp-auto-itajai',
+      name: 'Garage 11 Estética Automotiva',
+      location: 'Itajaí · 7,1 km',
+      source: 'manual',
+      portfolioCase: 'Amaral Auto & Náutica',
+      tag: 'Site recomendado',
+      site: 84,
+      system: 34,
+      score: 84,
+      reason: 'Instagram ativo sem funil de orçamento.',
+      status: 'Aprovado',
+      evidence: [
+        'Instagram atualizado com serviços e veículos finalizados.',
+        'Nenhuma página de orçamento foi identificada no link da bio.',
+        'Atendimento depende de direct e WhatsApp sem triagem.'
+      ],
+      message: 'Olá, pessoal da Garage 11! O trabalho de vocês no Instagram está muito bem apresentado. Vi uma oportunidade de levar esse padrão para uma página rápida de orçamento, separando polimento, vitrificação e detalhamento antes do contato no WhatsApp. Posso enviar uma referência curta?',
+      alerta_enviado_em: '2026-11-05T00:00:00.000Z',
+      createdAt: '2026-11-05T00:00:00.000Z',
+      updatedAt: '2026-11-05T00:00:00.000Z'
+    }
   ],
   notifications: []
 };
 
+let dbQueue = Promise.resolve();
+function withDbLock(task) {
+  const run = dbQueue.then(task, task);
+  dbQueue = run.then(() => {}, () => {});
+  return run;
+}
+
+function httpError(statusCode, message) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
 async function database() {
   try { return JSON.parse(await readFile(dbFile, 'utf8')); }
   catch { await mkdir(dbDir, { recursive: true }); await writeFile(dbFile, JSON.stringify(seed, null, 2), 'utf8'); return structuredClone(seed); }
 }
 async function save(data) { await mkdir(dbDir, { recursive: true }); await writeFile(dbFile, JSON.stringify(data, null, 2), 'utf8'); }
-async function body(req) { let raw = ''; for await (const chunk of req) raw += chunk; return raw ? JSON.parse(raw) : {}; }
-function reply(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); }
-function scoreLead(lead) {
-  const text = [lead.reason, ...(lead.evidence || [])].join(' ').toLowerCase();
-  const siteSignals = ['sem site', 'n�o foi identificado um dom�nio', 'sem funil', 'sem p�gina', 'formul�rio'];
-  const systemSignals = ['frotas', 'recorrente', 'or�amentos', 'v�rios tipos', 'rastreio'];
-  const site = Math.min(98, 52 + siteSignals.filter(s => text.includes(s)).length * 13);
-  const system = Math.min(92, 34 + systemSignals.filter(s => text.includes(s)).length * 11);
-  return { site, system, score: Math.max(site, system), tag: system > site ? 'Sistema avaliado' : 'Site recomendado' };
+async function body(req) {
+  let raw = '';
+  for await (const chunk of req) raw += chunk;
+  if (!raw.trim()) return {};
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch { throw httpError(400, 'JSON inválido no corpo da requisição.'); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw httpError(400, 'O corpo da requisição deve ser um objeto JSON.');
+  }
+  return parsed;
 }
-function contentType(file) { return file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/octet-stream'; }
+function reply(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); }
+function clampScore(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+function parseEvidence(value) {
+  if (value === undefined || value === null) return [];
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  if (!Array.isArray(value)) throw httpError(422, 'O campo evidence deve ser uma lista de textos.');
+  return value.map(item => String(item ?? '').trim()).filter(Boolean);
+}
+function scoreLead(lead) {
+  return scoreLeadWithSignals({
+    reason: lead.reason,
+    evidence: lead.evidence,
+    audit: lead.audit || null,
+    source: lead.source || 'manual',
+    description: lead.description || ''
+  });
+}
+function contentType(file) {
+  if (file.endsWith('.html')) return 'text/html; charset=utf-8';
+  if (file.endsWith('.js') || file.endsWith('.mjs')) return 'text/javascript; charset=utf-8';
+  if (file.endsWith('.css')) return 'text/css; charset=utf-8';
+  if (file.endsWith('.json')) return 'application/json; charset=utf-8';
+  if (file.endsWith('.svg')) return 'image/svg+xml';
+  if (file.endsWith('.png')) return 'image/png';
+  return 'application/octet-stream';
+}
 function whatsAppConfig() {
   return {
     token: process.env.WHATSAPP_ACCESS_TOKEN,
@@ -48,7 +175,7 @@ function whatsAppConfig() {
 async function sendWhatsAppAlert(message) {
   const config = whatsAppConfig();
   if (!config.token || !config.phoneNumberId || !config.recipient || !config.template) {
-    return { sent: false, reason: 'Configura��o do WhatsApp pendente.' };
+    return { sent: false, reason: 'Configuração do WhatsApp pendente.' };
   }
   const response = await fetch(`https://graph.facebook.com/${config.version}/${config.phoneNumberId}/messages`, {
     method: 'POST',
@@ -68,45 +195,348 @@ async function sendWhatsAppAlert(message) {
   if (!response.ok) throw new Error(payload?.error?.message || 'A Meta recusou o alerta.');
   return { sent: true, payload };
 }
-async function registerNotification(db, type, message) {
+async function registerNotification(db, type, message, meta = {}) {
   const delivery = await sendWhatsAppAlert(message);
+  const notification = { id: crypto.randomUUID(), type, ...meta, message, delivery, createdAt: new Date().toISOString() };
   db.notifications ??= [];
-  db.notifications.unshift({ id: crypto.randomUUID(), type, message, delivery, createdAt: new Date().toISOString() });
+  db.notifications.unshift(notification);
   await save(db);
-  return delivery;
+  return notification;
+}
+async function notifyLeadApprovalIfNeeded(db, lead, previousStatus) {
+  const transitionedToApproved = previousStatus !== 'Aprovado' && lead.status === 'Aprovado';
+  if (!transitionedToApproved || lead.alerta_enviado_em) {
+    return false;
+  }
+
+  const message = `Lead aprovado: ${lead.name}. Potencial ${lead.score}/100 para ${(lead.tag || 'oferta').toLowerCase()}.`;
+  const notification = await registerNotification(db, 'lead_approved', message, { leadId: lead.id });
+  lead.alerta_enviado_em = notification.createdAt;
+  await save(db);
+  return true;
+}
+
+async function serveStaticFrom(baseDir, relPath, res) {
+  const requested = !relPath || relPath === '/' ? 'index.html' : path.normalize(relPath).replace(/^([.][.][\\/])+/, '').replace(/^[/\\]+/, '');
+  const file = path.join(baseDir, requested);
+  if (!file.startsWith(baseDir)) return reply(res, 404, { error: 'Página não encontrada.' });
+  try {
+    const info = await stat(file);
+    if (!info.isFile()) return reply(res, 404, { error: 'Página não encontrada.' });
+    res.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-cache' });
+    res.end(await readFile(file));
+  } catch {
+    reply(res, 404, { error: 'Página não encontrada.' });
+  }
+}
+
+function resolveCampaignId(db, rawCampaignId) {
+  const campaignId = typeof rawCampaignId === 'string' ? rawCampaignId.trim() : '';
+  if (campaignId) {
+    if (!db.campaigns.some(c => c.id === campaignId)) {
+      throw httpError(422, 'Campanha informada não encontrada.');
+    }
+    return campaignId;
+  }
+  return db.campaigns.find(c => c.active)?.id || db.campaigns[0]?.id || null;
 }
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
-    if (req.method === 'GET' && url.pathname === '/api/health') return reply(res, 200, { ok: true, service: 'zhep-radar', ollama: Boolean(process.env.OLLAMA_HOST), whatsapp: Boolean(whatsAppConfig().token) });
+    if (req.method === 'GET' && url.pathname === '/api/health') {
+      return reply(res, 200, {
+        ok: true,
+        service: 'zhep-radar',
+        ollama: Boolean(process.env.OLLAMA_HOST),
+        whatsapp: Boolean(whatsAppConfig().token),
+        googlePlaces: Boolean(process.env.GOOGLE_MAPS_API_KEY)
+      });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/portfolio') {
+      return reply(res, 200, PORTFOLIO_CASES);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/office/state') {
+      const db = await database();
+      const state = await buildOfficeState({ rootDir: root, db });
+      return reply(res, 200, state);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/audit') {
+      const input = await body(req);
+      const audit = await auditWebsite(input.website ?? input.url ?? null, { timeoutMs: input.timeoutMs });
+      return reply(res, 200, audit);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/capture/google-places') {
+      const input = await body(req);
+      const result = await withDbLock(async () => {
+        const db = await database();
+        const campaignId = resolveCampaignId(db, input.campaignId);
+        const campaign = db.campaigns.find(c => c.id === campaignId);
+        const report = await captureFromGooglePlaces({
+          query: input.query || campaign?.niche || '',
+          location: input.location || campaign?.location || '',
+          niche: input.niche || campaign?.niche || '',
+          limit: input.limit || 10,
+          campaignId,
+          existingLeads: db.leads
+        });
+        if (report.created.length > 0) {
+          db.leads.unshift(...report.created);
+          await save(db);
+        }
+        return report;
+      });
+      return reply(res, 201, result);
+    }
     if (req.method === 'GET' && url.pathname === '/api/notifications') { const db = await database(); return reply(res, 200, db.notifications || []); }
     if (req.method === 'POST' && url.pathname === '/api/notifications/test') {
-      const db = await database(); const delivery = await registerNotification(db, 'test', 'Teste do ZHEP Hunter: seus alertas comerciais est�o ativos.');
+      const delivery = await withDbLock(async () => {
+        const db = await database();
+        const notification = await registerNotification(db, 'test', 'Teste do ZHEP Hunter: seus alertas comerciais estão ativos.');
+        return notification.delivery;
+      });
       return reply(res, delivery.sent ? 200 : 202, delivery);
     }
     if (req.method === 'GET' && url.pathname === '/api/campaigns') { const db = await database(); return reply(res, 200, db.campaigns); }
     if (req.method === 'GET' && url.pathname === '/api/leads') { const db = await database(); const campaignId = url.searchParams.get('campaignId'); return reply(res, 200, campaignId ? db.leads.filter(l => l.campaignId === campaignId) : db.leads); }
+
+    // Entrada inteligente: empresas locais (com filtro técnico pré-IA) ou vagas Workana/Upwork (human-in-the-loop).
+    if (req.method === 'POST' && url.pathname === '/api/leads/intake') {
+      const input = await body(req);
+      const source = typeof input.source === 'string' && input.source.trim() ? input.source.trim().toLowerCase() : 'manual';
+      const isFreelance = source === 'workana' || source === 'upwork';
+
+      const name = typeof input.name === 'string' && input.name.trim()
+        ? input.name.trim()
+        : (typeof input.title === 'string' && input.title.trim() ? input.title.trim() : '');
+      if (!name) return reply(res, 422, { error: isFreelance ? 'Informe o título da vaga.' : 'Informe o nome da empresa/lead.' });
+
+      const description = typeof input.description === 'string' ? input.description.trim() : '';
+      const website = typeof input.website === 'string' ? input.website.trim() : '';
+      const jobUrl = typeof input.url === 'string' ? input.url.trim() : '';
+      const budget = typeof input.budget === 'string' ? input.budget.trim() : '';
+      const niche = typeof input.niche === 'string' ? input.niche.trim() : '';
+
+      let audit = null;
+      if (!isFreelance && input.runAudit !== false) {
+        audit = await auditWebsite(website || null, { timeoutMs: input.timeoutMs });
+      }
+
+      const customEvidence = parseEvidence(input.evidence);
+      const evidence = [...customEvidence];
+      if (audit) {
+        for (const item of audit.evidence) {
+          if (!evidence.includes(item)) evidence.push(item);
+        }
+      }
+      if (isFreelance) {
+        evidence.unshift(`Vaga ${source === 'workana' ? 'Workana' : 'Upwork'} recebida em modo human-in-the-loop (envio manual após aprovação).`);
+        if (budget) evidence.push(`Orçamento informado: ${budget}.`);
+        if (jobUrl) evidence.push(`Link original: ${jobUrl}`);
+      }
+
+      const reason = typeof input.reason === 'string' && input.reason.trim()
+        ? input.reason.trim()
+        : isFreelance
+          ? (description ? description.slice(0, 140) : `Oportunidade ${source} aguardando revisão de proposta.`)
+          : (!audit || !audit.hasWebsite
+            ? 'Empresa sem site próprio identificado.'
+            : audit.opportunityLevel === 'alta'
+              ? 'Site atual com gargalos técnicos/mobile.'
+              : 'Site avaliado com espaço para melhoria de conversão.');
+
+      const portfolioMatch = matchPortfolioCase({ name, niche, reason, description, evidence });
+      const scored = scoreLeadWithSignals({ reason, evidence, audit, source, description });
+      const message = typeof input.message === 'string' && input.message.trim()
+        ? input.message.trim()
+        : buildDraftMessage({
+            name,
+            source,
+            reason,
+            evidence,
+            portfolioMatch,
+            budget,
+            jobTitle: typeof input.title === 'string' ? input.title.trim() : name
+          });
+
+      const lead = await withDbLock(async () => {
+        const db = await database();
+        const campaignId = resolveCampaignId(db, input.campaignId);
+        const now = new Date().toISOString();
+        const created = {
+          id: crypto.randomUUID(),
+          campaignId,
+          name,
+          location: typeof input.location === 'string' && input.location.trim()
+            ? input.location.trim()
+            : (isFreelance ? `Remoto · ${source === 'workana' ? 'Workana' : 'Upwork'}` : 'Não informada'),
+          source,
+          portfolioCase: typeof input.portfolioCase === 'string' && input.portfolioCase.trim()
+            ? input.portfolioCase.trim()
+            : portfolioMatch.caseName,
+          portfolioMatch,
+          tag: typeof input.tag === 'string' && input.tag.trim() ? input.tag.trim() : scored.tag,
+          site: scored.site,
+          system: scored.system,
+          score: scored.score,
+          reason,
+          status: 'Novo',
+          evidence,
+          message,
+          alerta_enviado_em: null,
+          createdAt: now,
+          updatedAt: now
+        };
+        if (website) created.website = website;
+        if (jobUrl) created.url = jobUrl;
+        if (budget) created.budget = budget;
+        if (description) created.description = description;
+        if (audit) created.audit = audit;
+        for (const field of ['phone', 'email']) {
+          if (typeof input[field] === 'string' && input[field].trim()) created[field] = input[field].trim();
+        }
+
+        db.leads.unshift(created);
+        await save(db);
+        return created;
+      });
+      return reply(res, 201, lead);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/leads') {
+      const input = await body(req);
+      const name = typeof input.name === 'string' ? input.name.trim() : '';
+      if (!name) return reply(res, 422, { error: 'Informe o nome do lead.' });
+
+      const lead = await withDbLock(async () => {
+        const db = await database();
+        const campaignId = resolveCampaignId(db, input.campaignId);
+        const location = typeof input.location === 'string' && input.location.trim() ? input.location.trim() : 'Não informada';
+        const reason = typeof input.reason === 'string' && input.reason.trim() ? input.reason.trim() : 'Oportunidade cadastrada via API.';
+        const evidence = parseEvidence(input.evidence);
+        const status = typeof input.status === 'string' && input.status.trim() ? input.status.trim() : 'Novo';
+        const source = typeof input.source === 'string' && input.source.trim() ? input.source.trim() : 'manual';
+        const portfolioMatch = matchPortfolioCase({ name, reason, evidence, niche: input.niche || '' });
+        const portfolioCase = typeof input.portfolioCase === 'string' && input.portfolioCase.trim()
+          ? input.portfolioCase.trim()
+          : portfolioMatch.caseName;
+        const message = typeof input.message === 'string' ? input.message.trim() : '';
+        const computed = scoreLead({ reason, evidence, source });
+        const site = input.site !== undefined ? (clampScore(input.site) ?? computed.site) : computed.site;
+        const system = input.system !== undefined ? (clampScore(input.system) ?? computed.system) : computed.system;
+        const score = input.score !== undefined ? (clampScore(input.score) ?? Math.max(site, system)) : Math.max(site, system);
+        const tag = typeof input.tag === 'string' && input.tag.trim() ? input.tag.trim() : computed.tag;
+        const now = new Date().toISOString();
+
+        const created = {
+          id: crypto.randomUUID(),
+          campaignId,
+          name,
+          location,
+          source,
+          portfolioCase,
+          tag,
+          site,
+          system,
+          score,
+          reason,
+          status,
+          evidence,
+          message,
+          alerta_enviado_em: null,
+          createdAt: now,
+          updatedAt: now
+        };
+        for (const field of ['website', 'url', 'phone', 'email', 'budget', 'description']) {
+          if (typeof input[field] === 'string' && input[field].trim()) created[field] = input[field].trim();
+        }
+
+        db.leads.unshift(created);
+        const notified = await notifyLeadApprovalIfNeeded(db, created, null);
+        if (!notified) await save(db);
+        return created;
+      });
+      return reply(res, 201, lead);
+    }
     if (req.method === 'POST' && url.pathname === '/api/campaigns') {
-      const input = await body(req); if (!input.name || !input.niche || !input.location || !input.offer) return reply(res, 422, { error: 'Preencha nome, nicho, localidade e oferta.' });
-      const db = await database(); const campaign = { id: crypto.randomUUID(), name: input.name.trim(), niche: input.niche.trim(), location: input.location.trim(), offer: input.offer, active: true, createdAt: new Date().toISOString() }; db.campaigns.unshift(campaign); await save(db); return reply(res, 201, campaign);
+      const input = await body(req);
+      if (!input.name || !input.niche || !input.location || !input.offer) return reply(res, 422, { error: 'Preencha nome, nicho, localidade e oferta.' });
+      const campaign = await withDbLock(async () => {
+        const db = await database();
+        const created = { id: crypto.randomUUID(), name: input.name.trim(), niche: input.niche.trim(), location: input.location.trim(), offer: input.offer, active: true, createdAt: new Date().toISOString() };
+        db.campaigns.unshift(created);
+        await save(db);
+        return created;
+      });
+      return reply(res, 201, campaign);
     }
     const leadMatch = url.pathname.match(/^\/api\/leads\/([^/]+)(?:\/(analyze))?$/);
     if (leadMatch) {
-      const db = await database(); const lead = db.leads.find(item => item.id === leadMatch[1]); if (!lead) return reply(res, 404, { error: 'Lead n�o encontrado.' });
-      if (req.method === 'PATCH') {
-        const input = await body(req); if (input.status) lead.status = input.status; if (input.message) lead.message = input.message; lead.updatedAt = new Date().toISOString(); await save(db);
-        if (lead.status === 'Aprovado') await registerNotification(db, 'lead_approved', `Lead aprovado: ${lead.name}. Potencial ${lead.score}/100 para ${lead.tag.toLowerCase()}.`);
+      if (req.method === 'GET' && !leadMatch[2]) {
+        const db = await database();
+        const lead = db.leads.find(item => item.id === leadMatch[1]);
+        if (!lead) return reply(res, 404, { error: 'Lead não encontrado.' });
         return reply(res, 200, lead);
       }
-      if (req.method === 'POST' && leadMatch[2] === 'analyze') { Object.assign(lead, scoreLead(lead), { updatedAt: new Date().toISOString() }); await save(db); return reply(res, 200, lead); }
+      if (req.method === 'PATCH' && !leadMatch[2]) {
+        const input = await body(req);
+        const updated = await withDbLock(async () => {
+          const db = await database();
+          const lead = db.leads.find(item => item.id === leadMatch[1]);
+          if (!lead) throw httpError(404, 'Lead não encontrado.');
+
+          const previousStatus = lead.status;
+          if (typeof input.status === 'string' && input.status.trim()) lead.status = input.status.trim();
+          if (typeof input.message === 'string') lead.message = input.message;
+          if (typeof input.name === 'string' && input.name.trim()) lead.name = input.name.trim();
+          if (typeof input.location === 'string' && input.location.trim()) lead.location = input.location.trim();
+          if (typeof input.reason === 'string') lead.reason = input.reason.trim();
+          if (typeof input.tag === 'string' && input.tag.trim()) lead.tag = input.tag.trim();
+          if (input.evidence !== undefined) lead.evidence = parseEvidence(input.evidence);
+          for (const field of ['source', 'website', 'url', 'phone', 'email', 'portfolioCase', 'budget', 'description']) {
+            if (typeof input[field] === 'string') lead[field] = input[field].trim();
+          }
+          lead.updatedAt = new Date().toISOString();
+
+          const notified = await notifyLeadApprovalIfNeeded(db, lead, previousStatus);
+          if (!notified) await save(db);
+          return lead;
+        });
+        return reply(res, 200, updated);
+      }
+      if (req.method === 'POST' && leadMatch[2] === 'analyze') {
+        const analyzed = await withDbLock(async () => {
+          const db = await database();
+          const lead = db.leads.find(item => item.id === leadMatch[1]);
+          if (!lead) throw httpError(404, 'Lead não encontrado.');
+          if (lead.website && lead.source !== 'workana' && lead.source !== 'upwork') {
+            lead.audit = await auditWebsite(lead.website);
+          }
+          const portfolioMatch = matchPortfolioCase({
+            name: lead.name,
+            reason: lead.reason,
+            description: lead.description || '',
+            evidence: lead.evidence || []
+          });
+          if (!lead.portfolioCase) lead.portfolioCase = portfolioMatch.caseName;
+          Object.assign(lead, scoreLead(lead), { updatedAt: new Date().toISOString() });
+          await save(db);
+          return lead;
+        });
+        return reply(res, 200, analyzed);
+      }
+    }
+    if (req.method === 'GET' && (url.pathname === '/office' || url.pathname.startsWith('/office/'))) {
+      const subPath = url.pathname === '/office' || url.pathname === '/office/' ? 'index.html' : url.pathname.slice('/office/'.length);
+      return await serveStaticFrom(officeDir, subPath, res);
     }
     if (req.method === 'GET') {
-      const requested = url.pathname === '/' ? 'index.html' : path.normalize(url.pathname).replace(/^([.][.][\\/])+/, '');
-      const file = path.join(publicDir, requested); if (!file.startsWith(publicDir) || !(await stat(file)).isFile()) return reply(res, 404, { error: 'P�gina n�o encontrada.' });
-      res.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-cache' }); res.end(await readFile(file)); return;
+      return await serveStaticFrom(publicDir, url.pathname, res);
     }
-    reply(res, 405, { error: 'M�todo n�o permitido.' });
-  } catch (error) { console.error(error); reply(res, 500, { error: 'Erro interno do Radar.' }); }
-}).listen(port, () => console.log(`ZHEP Radar em http://localhost:${port}`));
-
+    reply(res, 405, { error: 'Método não permitido.' });
+  } catch (error) {
+    if (error?.statusCode) return reply(res, error.statusCode, { error: error.message });
+    console.error(error);
+    reply(res, 500, { error: 'Erro interno do Radar.' });
+  }
+}).listen(port, () => console.log(`ZHEP Radar em http://localhost:${port} (Escritório Pixel Art em http://localhost:${port}/office)`));

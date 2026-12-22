@@ -1,0 +1,10 @@
+{
+  "id": "zhep-001",
+  "title": "Habilitar credenciais reais WhatsApp Cloud API e Google Places",
+  "owner": "hunter",
+  "engine": "antigravity",
+  "status": "waiting_approval",
+  "requiresApproval": true,
+  "summary": "Backend pronto (idempotência, POST /api/leads, auditoria técnica, portfólio e Workana/Upwork). Aguardando chaves reais no .env e aprovação do Pedro para primeiro disparo.",
+  "updatedAt": "2026-12-22T18:15:00.000Z"
+}
