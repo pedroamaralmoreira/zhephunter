@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   Cria atalhos com o ícone oficial da ZHEP DEV na Área de Trabalho do Windows:
   - "ZHEP Studio" (abre ZHEP Hunter + Escritório Pixel Art em janela de app)

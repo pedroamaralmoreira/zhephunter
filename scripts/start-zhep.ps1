@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   Sobe ZHEP Hunter (:5050), ZHEP Office (/office) e Paperclip (:3100, se instalado).
 #>

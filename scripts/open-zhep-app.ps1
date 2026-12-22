@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   Abre o ZHEP Hunter (:5050), Paperclip (:3100) e Cubicle Pixel Office (:3200)
   em janelas dedicadas de aplicativo desktop no Windows (sem instalar Electron no C:).

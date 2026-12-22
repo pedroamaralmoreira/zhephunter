@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   Setup automatizado ZHEP DEV no Windows mantendo disco C: livre.
   Instala @openai/codex, paperclipai e @caglarutkuguler/cubicle em E:\dev\zhep\.tools\npm-global.
