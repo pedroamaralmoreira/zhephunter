@@ -80,16 +80,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.5.0', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.5.1', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.5.0');
+  assert.equal(health.data.version, '0.5.1');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.5.0');
+  assert.equal(upd.data.currentVersion, '0.5.1');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
