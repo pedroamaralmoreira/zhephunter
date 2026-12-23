@@ -763,7 +763,7 @@
         </button>
         <button class="rail-action" id="checkUpdateBtn">
           <span id="updateBtnLabel">Atualizações</span>
-          <span class="pill-mini" id="statusVersion">v0.5.5</span>
+          <span class="pill-mini" id="statusVersion">v0.6.0</span>
         </button>
       </div>
     </aside>
@@ -780,7 +780,7 @@
         </div>
         <div class="topbar-actions">
           <button class="btn" id="openCubicleBtn" style="display:none;">Cubicle ↗</button>
-          <button class="btn" id="openCaptureBtn">Captar Google Places</button>
+          <button class="btn" id="openCaptureBtn">Captar Empresas (Grátis)</button>
           <button class="btn primary" id="newLeadBtn">Novo lead / Workana <span>↗</span></button>
         </div>
       </header>
@@ -927,9 +927,47 @@
         </div>
         <button class="btn sm" id="closeConnectionsModal">Fechar</button>
       </div>
-      <p>Conecte cada ferramenta separadamente. Nenhuma ação aqui reabre o ZHEP Studio — os status atualizam automaticamente.</p>
+      <p>Tudo que é essencial funciona <strong>100% de graça e sem cartão</strong>. Os status atualizam sozinhos sem reabrir o programa.</p>
 
       <div class="conn-list">
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" style="background:#57c88e"></span> Captação Local · OpenStreetMap <span class="pill-mini ok">grátis · ativo</span></div>
+              <div class="conn-desc">Busca empresas reais por cidade e nicho sem chave de API e sem cartão de crédito.</div>
+            </div>
+            <button class="btn sm" id="modalOpenCaptureBtn">Captar agora ↗</button>
+          </div>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotNtfy" style="background:#e4b04c"></span> Alertas Grátis no Celular (ntfy.sh) <span class="pill-mini" id="lblNtfy">opcional</span></div>
+              <div class="conn-desc">Sem conta e sem cartão: instale o app grátis <strong>ntfy</strong> no celular, assine o nome abaixo e receba alertas push ao aprovar leads.</div>
+            </div>
+            <button class="btn sm" id="testWhatsApp">Testar alerta</button>
+          </div>
+          <form class="conn-inline-form" id="ntfyForm">
+            <input class="field-in" id="ntfyTopicInput" placeholder="Ex.: zhep-pedro-2026 (crie um nome único)" />
+            <button class="btn sm primary" type="submit">Salvar canal</button>
+          </form>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotTelegram" style="background:#6f6a78"></span> Telegram Bot (Grátis) <span class="pill-mini" id="lblTelegram">opcional</span></div>
+              <div class="conn-desc">Alternativa gratuita via @BotFather para receber alertas direto no Telegram.</div>
+            </div>
+          </div>
+          <form class="conn-inline-form" id="tgForm">
+            <input class="field-in" id="tgTokenInput" type="password" placeholder="TELEGRAM_BOT_TOKEN" />
+            <input class="field-in" id="tgChatInput" placeholder="TELEGRAM_CHAT_ID" />
+            <button class="btn sm" type="submit">Salvar</button>
+          </form>
+        </div>
+
         <div class="conn-card">
           <div class="conn-top">
             <div>
@@ -944,7 +982,7 @@
           <div class="conn-top">
             <div>
               <div class="conn-title"><span class="dot" id="dotPaperclip" style="background:#6f6a78"></span> Paperclip (:3100) <span class="pill-mini" id="lblPaperclip">offline</span></div>
-              <div class="conn-desc">Orquestrador de tarefas e estado persistente da equipe virtual no disco E:.</div>
+              <div class="conn-desc">Orquestrador opcional de tarefas da equipe virtual no disco E:.</div>
             </div>
             <button class="btn sm" data-connect="paperclip">Configurar / Iniciar</button>
           </div>
@@ -954,54 +992,37 @@
           <div class="conn-top">
             <div>
               <div class="conn-title"><span class="dot" id="dotCubicle" style="background:#6f6a78"></span> Cubicle (:3200) <span class="pill-mini" id="lblCubicle">offline</span></div>
-              <div class="conn-desc">Escritório pixel extra conectado em tempo real ao Paperclip e ao Codex.</div>
+              <div class="conn-desc">Escritório pixel extra conectado aos seus 5 agentes da ZHEP DEV.</div>
             </div>
             <div style="display:flex;gap:6px;">
-              <button class="btn sm" data-connect="cubicle">Iniciar em 2º plano</button>
+              <button class="btn sm" data-connect="cubicle">Iniciar Cubicle</button>
               <button class="btn sm" id="modalOpenCubicleBtn" style="display:none;">Abrir ↗</button>
             </div>
           </div>
         </div>
 
-        <div class="conn-card">
-          <div class="conn-top">
+        <details class="conn-card">
+          <summary style="cursor:pointer;font-size:12px;color:var(--muted);">Opções avançadas / pagas (Google Places e WhatsApp Cloud API)</summary>
+          <div style="display:grid;gap:12px;margin-top:12px;">
             <div>
-              <div class="conn-title"><span class="dot" id="dotPlaces" style="background:#6f6a78"></span> Google Places API <span class="pill-mini" id="lblPlaces">pendente</span></div>
-              <div class="conn-desc">Usada para captar empresas locais autorizadas por nicho e cidade.</div>
+              <div class="conn-title" style="margin-bottom:6px;"><span class="dot" id="dotPlaces" style="background:#6f6a78"></span> Google Places API <span class="pill-mini" id="lblPlaces">opcional</span></div>
+              <form class="conn-inline-form" id="placesKeyForm">
+                <input class="field-in" id="placesKeyInput" type="password" placeholder="GOOGLE_MAPS_API_KEY (opcional)" />
+                <button class="btn sm" type="submit">Salvar chave</button>
+              </form>
+            </div>
+            <div>
+              <div class="conn-title" style="margin-bottom:6px;"><span class="dot" id="dotWpp" style="background:#6f6a78"></span> WhatsApp Cloud API (Meta) <span class="pill-mini" id="lblWpp">opcional</span></div>
+              <form class="form-grid" id="wppConfigForm">
+                <div class="fg wide"><input class="field-in" id="wppTokenInput" type="password" placeholder="WHATSAPP_ACCESS_TOKEN" /></div>
+                <div class="fg"><input class="field-in" id="wppPhoneIdInput" placeholder="WHATSAPP_PHONE_NUMBER_ID" /></div>
+                <div class="fg"><input class="field-in" id="wppRecipientInput" placeholder="Seu número (ex.: 5547999999999)" /></div>
+                <div class="fg"><input class="field-in" id="wppTemplateInput" placeholder="Nome do template Meta" /></div>
+                <div class="fg" style="display:flex;align-items:flex-end;"><button class="btn sm" type="submit" style="width:100%;">Salvar WhatsApp</button></div>
+              </form>
             </div>
           </div>
-          <form class="conn-inline-form" id="placesKeyForm">
-            <input class="field-in" id="placesKeyInput" type="password" placeholder="Cole sua GOOGLE_MAPS_API_KEY aqui..." />
-            <button class="btn sm" type="submit">Salvar chave</button>
-          </form>
-        </div>
-
-        <div class="conn-card">
-          <div class="conn-top">
-            <div>
-              <div class="conn-title"><span class="dot" id="dotWpp" style="background:#6f6a78"></span> WhatsApp Cloud API <span class="pill-mini" id="lblWpp">pendente</span></div>
-              <div class="conn-desc">Envia alerta único no seu celular quando você aprova uma abordagem.</div>
-            </div>
-            <button class="btn sm" id="testWhatsApp">Testar alerta</button>
-          </div>
-          <form class="form-grid" id="wppConfigForm">
-            <div class="fg wide">
-              <input class="field-in" id="wppTokenInput" type="password" placeholder="WHATSAPP_ACCESS_TOKEN" />
-            </div>
-            <div class="fg">
-              <input class="field-in" id="wppPhoneIdInput" placeholder="WHATSAPP_PHONE_NUMBER_ID" />
-            </div>
-            <div class="fg">
-              <input class="field-in" id="wppRecipientInput" placeholder="Seu número (ex.: 5547999999999)" />
-            </div>
-            <div class="fg">
-              <input class="field-in" id="wppTemplateInput" placeholder="Nome do template Meta" />
-            </div>
-            <div class="fg" style="display:flex;align-items:flex-end;">
-              <button class="btn sm" type="submit" style="width:100%;">Salvar WhatsApp</button>
-            </div>
-          </form>
-        </div>
+        </details>
       </div>
     </div>
   </div>
@@ -1055,17 +1076,31 @@
     </div>
   </div>
 
-  <!-- MODAL: CAPTAÇÃO GOOGLE PLACES -->
+  <!-- MODAL: CAPTAÇÃO DE EMPRESAS (100% GRATUITA VIA OPENSTREETMAP) -->
   <div class="modal" id="captureModal">
     <div class="modal-card">
-      <div class="section-kicker" style="margin:0;">CAPTAÇÃO AUTORIZADA · GOOGLE PLACES</div>
-      <h2>Captar empresas por nicho e cidade</h2>
-      <p>Consulta a API oficial do Google Places, audita o site de cada empresa encontrada e associa o melhor case do seu portfólio.</p>
+      <div class="section-kicker" style="margin:0;">CAPTAÇÃO GRATUITA · OPENSTREETMAP</div>
+      <h2>Captar empresas reais por nicho e cidade</h2>
+      <p>Usa a base aberta do OpenStreetMap (<strong>100% grátis, sem cartão e sem chave</strong>), audita o site de cada empresa e associa seus cases automaticamente.</p>
+      <div class="prompt-chips" style="margin-bottom:14px;">
+        <button type="button" class="chip-btn" data-cap-niche="oficina mecânica">Oficinas</button>
+        <button type="button" class="chip-btn" data-cap-niche="engenharia e indústria">Engenharia</button>
+        <button type="button" class="chip-btn" data-cap-niche="loja de roupas e comércio">Lojas</button>
+        <button type="button" class="chip-btn" data-cap-niche="clínica e dentista">Clínicas</button>
+        <button type="button" class="chip-btn" data-cap-niche="restaurante e padaria">Restaurantes</button>
+      </div>
       <form id="captureForm">
         <div class="form-grid">
           <div class="fg wide">
+            <label for="capProvider">Fonte de dados</label>
+            <select class="field-in" id="capProvider">
+              <option value="free" selected>OpenStreetMap (100% Grátis — sem chave)</option>
+              <option value="google">Google Places API (opcional — requer chave)</option>
+            </select>
+          </div>
+          <div class="fg wide">
             <label for="capQuery">Nicho / Termo de busca *</label>
-            <input class="field-in" id="capQuery" required placeholder="Ex.: oficina mecânica diesel" />
+            <input class="field-in" id="capQuery" required value="oficina mecânica" placeholder="Ex.: oficina mecânica, clínica, loja..." />
           </div>
           <div class="fg">
             <label for="capLocation">Cidade *</label>
@@ -1082,7 +1117,7 @@
         </div>
         <div class="modal-foot">
           <button type="button" class="btn" id="cancelCaptureModal">Cancelar</button>
-          <button type="submit" class="btn primary" id="captureSubmitBtn">Executar captação ↗</button>
+          <button type="submit" class="btn primary" id="captureSubmitBtn">Captar agora (Grátis) ↗</button>
         </div>
       </form>
     </div>
@@ -1257,7 +1292,7 @@
             <div>
               <div class="dossier-eyebrow">DOSSIÊ DO LEAD · ${esc(l.tag || 'OPORTUNIDADE')}</div>
               <h1 class="dossier-title">${esc(l.name)}</h1>
-              <div class="dossier-loc">${esc(l.location)}${l.website ? ` · <a href="${esc(l.website)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">${esc(l.website)}</a>` : ''}</div>
+              <div class="dossier-loc">${esc(l.location)}${l.phone ? ` · ${esc(l.phone)}` : ''}${l.website ? ` · <a href="${esc(l.website)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">${esc(l.website)}</a>` : ''}${l.url ? ` · <a href="${esc(l.url)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Ver mapa/link ↗</a>` : ''}</div>
               <div class="dossier-tags">${chips.join('')}</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
@@ -1287,6 +1322,7 @@
             <textarea class="composer-box" id="composerBox">${esc(l.message || '')}</textarea>
             <div class="composer-actions">
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" id="openWaDirectBtn">Abrir no WhatsApp ↗</button>
                 <button class="btn" id="copyMsgBtn">Copiar texto</button>
                 <button class="btn" id="saveMsgBtn">Salvar edição</button>
               </div>
@@ -1332,18 +1368,22 @@
         try {
           const c = await api('/api/system/connections');
           const setBadge = (dotSel, lblSel, on, onText, offText) => {
-            $(dotSel).style.background = on ? '#57c88e' : '#e4b04c';
+            const dot = $(dotSel);
             const el = $(lblSel);
+            if (!dot || !el) return;
+            dot.style.background = on ? '#57c88e' : '#e4b04c';
             el.textContent = on ? onText : offText;
             el.className = on ? 'pill-mini ok' : 'pill-mini';
           };
+          setBadge('#dotNtfy', '#lblNtfy', c.ntfy?.connected, c.ntfy?.topic ? `ativo (${c.ntfy.topic})` : 'ativo', 'opcional');
+          setBadge('#dotTelegram', '#lblTelegram', c.telegram?.connected, 'conectado', 'opcional');
           setBadge('#dotCodex', '#lblCodex', c.codex.connected, 'conectado', 'falta login');
           setBadge('#dotPaperclip', '#lblPaperclip', c.paperclip.connected, 'online', c.paperclip.initialized ? 'parado' : 'não iniciado');
           setBadge('#dotCubicle', '#lblCubicle', c.cubicle.connected, 'online', 'offline');
-          setBadge('#dotPlaces', '#lblPlaces', c.googlePlaces.connected, 'chave ativa', 'pendente');
-          setBadge('#dotWpp', '#lblWpp', c.whatsapp.connected, 'conectado', 'pendente');
+          setBadge('#dotPlaces', '#lblPlaces', c.googlePlaces.connected, 'chave ativa', 'opcional');
+          setBadge('#dotWpp', '#lblWpp', c.whatsapp.connected, 'conectado', 'opcional');
 
-          const activeCount = [c.codex.connected, c.paperclip.connected, c.cubicle.connected, c.googlePlaces.connected, c.whatsapp.connected].filter(Boolean).length;
+          const activeCount = [true, c.codex.connected, c.ntfy?.connected || c.telegram?.connected || c.whatsapp.connected, c.paperclip.connected, c.cubicle.connected].filter(Boolean).length;
           const pill = $('#connSummaryPill');
           pill.textContent = `${activeCount}/5`;
           pill.className = activeCount >= 2 ? 'pill-mini ok' : 'pill-mini';
@@ -1514,6 +1554,43 @@
         await checkUpdates(true);
       });
 
+      $('#modalOpenCaptureBtn').addEventListener('click', () => {
+        $('#connectionsModal').classList.remove('open');
+        $('#captureModal').classList.add('open');
+      });
+
+      document.querySelectorAll('[data-cap-niche]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('#capQuery').value = btn.dataset.capNiche;
+          $('#capQuery').focus();
+        });
+      });
+
+      $('#ntfyForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const topic = $('#ntfyTopicInput').value.trim();
+        if (!topic) return toast('Digite um nome único para o seu canal ntfy (ex.: zhep-pedro-2026).');
+        try {
+          await api('/api/system/env', { method: 'POST', body: JSON.stringify({ NTFY_TOPIC: topic }) });
+          const test = await api('/api/notifications/test', { method: 'POST' });
+          toast(test.sent ? `Canal ntfy "${topic}" salvo e alerta de teste enviado!` : `Canal "${topic}" salvo!`);
+          await pollConnections();
+        } catch (err) { toast(err.message); }
+      });
+
+      $('#tgForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const token = $('#tgTokenInput').value.trim();
+        const chatId = $('#tgChatInput').value.trim();
+        if (!token || !chatId) return toast('Informe o Token do Bot e o Chat ID do Telegram.');
+        try {
+          await api('/api/system/env', { method: 'POST', body: JSON.stringify({ TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chatId }) });
+          const test = await api('/api/notifications/test', { method: 'POST' });
+          toast(test.sent ? 'Telegram salvo e alerta de teste enviado!' : 'Telegram salvo!');
+          await pollConnections();
+        } catch (err) { toast(err.message); }
+      });
+
       $('#placesKeyForm').addEventListener('submit', async e => {
         e.preventDefault();
         const key = $('#placesKeyInput').value.trim();
@@ -1587,7 +1664,7 @@
         if (event.target.closest('#testWhatsApp')) {
           try {
             const res = await api('/api/notifications/test', { method: 'POST' });
-            toast(res.sent ? 'Alerta enviado no WhatsApp!' : 'Alerta registrado localmente (falta preencher as chaves do WhatsApp).');
+            toast(res.sent ? `Alerta enviado via ${(res.channels || []).join(', ')}!` : (res.reason || 'Configure o ntfy gratuito ou Telegram acima para testar.'));
           } catch (err) { toast(err.message); }
           return;
         }
@@ -1601,6 +1678,16 @@
             await syncAll();
             toast('Site reauditado e pontuação atualizada!');
           } catch (err) { toast(err.message); }
+          return;
+        }
+
+        if (event.target.closest('#openWaDirectBtn')) {
+          const l = allLeads.find(x => x.id === selectedLeadId);
+          const text = $('#composerBox')?.value || l?.message || '';
+          const digits = String(l?.phone || '').replace(/\D/g, '');
+          const phonePath = digits.length >= 10 ? (digits.startsWith('55') ? digits : `55${digits}`) : '';
+          window.open(`https://wa.me/${phonePath}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+          toast(phonePath ? 'Abrindo conversa direta no WhatsApp...' : 'Abrindo WhatsApp com o texto pronto — escolha o contato!');
           return;
         }
 
@@ -1677,10 +1764,13 @@
       $('#captureForm').addEventListener('submit', async e => {
         e.preventDefault();
         const btn = $('#captureSubmitBtn');
+        const provider = $('#capProvider')?.value || 'free';
+        const endpoint = provider === 'google' ? '/api/capture/google-places' : '/api/capture/free';
         btn.disabled = true;
+        btn.textContent = 'Buscando e auditando sites...';
         try {
           pixelOffice.dispatchTask('atlas', 'hunter');
-          const res = await api('/api/capture/google-places', {
+          const res = await api(endpoint, {
             method: 'POST',
             body: JSON.stringify({
               query: $('#capQuery').value.trim(),
@@ -1691,11 +1781,14 @@
           $('#captureModal').classList.remove('open');
           setView('radar', '');
           await syncAll();
-          toast(`Captação concluída: ${res.createdCount} novo(s) lead(s) qualificados.`);
+          toast(res.createdCount > 0
+            ? `Captação concluída: ${res.createdCount} empresa(s) real(is) adicionada(s)!`
+            : `Nenhuma empresa nova encontrada (${res.skippedCount || 0} já estavam no Radar).`);
         } catch (err) {
           toast(err.message);
         } finally {
           btn.disabled = false;
+          btn.textContent = 'Captar agora (Grátis) ↗';
         }
       });
 

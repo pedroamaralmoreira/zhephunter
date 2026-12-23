@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditWebsite } from './lib/site-audit.mjs';
 import { PORTFOLIO_CASES, matchPortfolioCase, buildDraftMessage, scoreLeadWithSignals } from './lib/portfolio.mjs';
-import { captureFromGooglePlaces } from './lib/capture.mjs';
+import { captureFromGooglePlaces, captureFromOpenStreetMap } from './lib/capture.mjs';
 import { buildOfficeState } from './lib/office-state.mjs';
 import { dispatchAtlasTask, runHunterCycle, runSentinelQA, runScribeReport, runDevCodex } from './lib/agent-runner.mjs';
 
@@ -115,7 +115,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.5.5';
+const APP_VERSION = '0.6.0';
 
 const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
 
@@ -222,27 +222,79 @@ function whatsAppConfig() {
   };
 }
 async function sendWhatsAppAlert(message) {
-  const config = whatsAppConfig();
-  if (!config.token || !config.phoneNumberId || !config.recipient || !config.template) {
-    return { sent: false, reason: 'Configuração do WhatsApp pendente.' };
+  const channels = [];
+  const errors = [];
+
+  // 1) ntfy.sh — 100% gratuito, sem conta e sem cartão (app "ntfy" no celular)
+  const ntfyTopic = (process.env.NTFY_TOPIC || '').trim().replace(/^\/+/, '');
+  if (ntfyTopic) {
+    try {
+      const ntfyBase = (process.env.NTFY_SERVER || 'https://ntfy.sh').replace(/\/$/, '');
+      const r = await fetch(`${ntfyBase}/${encodeURIComponent(ntfyTopic)}`, {
+        method: 'POST',
+        headers: { Title: 'ZHEP Studio', Priority: 'high', Tags: 'rocket' },
+        body: message,
+        signal: AbortSignal.timeout(8000)
+      });
+      if (r.ok) channels.push('ntfy');
+      else errors.push(`ntfy HTTP ${r.status}`);
+    } catch (e) {
+      errors.push(`ntfy: ${e.message}`);
+    }
   }
-  const response = await fetch(`https://graph.facebook.com/${config.version}/${config.phoneNumberId}/messages`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp',
-      to: config.recipient.replace(/\D/g, ''),
-      type: 'template',
-      template: {
-        name: config.template,
-        language: { code: config.language },
-        components: [{ type: 'body', parameters: [{ type: 'text', text: message }] }]
-      }
-    })
-  });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload?.error?.message || 'A Meta recusou o alerta.');
-  return { sent: true, payload };
+
+  // 2) Telegram Bot — 100% gratuito via @BotFather
+  const tgToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const tgChat = (process.env.TELEGRAM_CHAT_ID || '').trim();
+  if (tgToken && tgChat) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: tgChat, text: `ZHEP Studio\n${message}` }),
+        signal: AbortSignal.timeout(8000)
+      });
+      const payload = await r.json().catch(() => ({}));
+      if (r.ok && payload.ok) channels.push('telegram');
+      else errors.push(`telegram: ${payload.description || r.status}`);
+    } catch (e) {
+      errors.push(`telegram: ${e.message}`);
+    }
+  }
+
+  // 3) WhatsApp Cloud API (Meta) — opcional
+  const config = whatsAppConfig();
+  if (config.token && config.phoneNumberId && config.recipient && config.template) {
+    try {
+      const response = await fetch(`https://graph.facebook.com/${config.version}/${config.phoneNumberId}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: config.recipient.replace(/\D/g, ''),
+          type: 'template',
+          template: {
+            name: config.template,
+            language: { code: config.language },
+            components: [{ type: 'body', parameters: [{ type: 'text', text: message }] }]
+          }
+        })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok) channels.push('whatsapp');
+      else errors.push(`whatsapp: ${payload?.error?.message || response.status}`);
+    } catch (e) {
+      errors.push(`whatsapp: ${e.message}`);
+    }
+  }
+
+  if (channels.length > 0) {
+    return { sent: true, channels, ...(errors.length ? { warnings: errors } : {}) };
+  }
+  if (errors.length > 0) {
+    return { sent: false, reason: errors.join(' | ') };
+  }
+  return { sent: false, reason: 'Nenhum canal de alerta configurado (configure o ntfy gratuito ou Telegram em Conexões).' };
 }
 async function registerNotification(db, type, message, meta = {}) {
   const delivery = await sendWhatsAppAlert(message);
@@ -325,8 +377,13 @@ createServer(async (req, res) => {
       const wpp = whatsAppConfig();
       const whatsappReady = Boolean(wpp.token && wpp.phoneNumberId && wpp.recipient && wpp.template);
       const googlePlacesReady = Boolean(process.env.GOOGLE_MAPS_API_KEY);
+      const ntfyTopic = (process.env.NTFY_TOPIC || '').trim();
+      const telegramReady = Boolean((process.env.TELEGRAM_BOT_TOKEN || '').trim() && (process.env.TELEGRAM_CHAT_ID || '').trim());
       return reply(res, 200, {
         ok: true,
+        freeCapture: { connected: true, provider: 'OpenStreetMap (grátis)' },
+        ntfy: { connected: Boolean(ntfyTopic), topic: ntfyTopic },
+        telegram: { connected: telegramReady },
         codex: { connected: codexAuth, home: codexHome },
         paperclip: { connected: paperclipOnline, initialized: paperclipInit, url: 'http://127.0.0.1:3100' },
         cubicle: { connected: cubicleOnline, url: 'http://127.0.0.1:3200' },
@@ -356,7 +413,16 @@ createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/system/env') {
       const data = await body(req);
-      const allowed = ['GOOGLE_MAPS_API_KEY', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_ALERT_RECIPIENT', 'WHATSAPP_TEMPLATE_NAME'];
+      const allowed = [
+        'NTFY_TOPIC',
+        'TELEGRAM_BOT_TOKEN',
+        'TELEGRAM_CHAT_ID',
+        'GOOGLE_MAPS_API_KEY',
+        'WHATSAPP_ACCESS_TOKEN',
+        'WHATSAPP_PHONE_NUMBER_ID',
+        'WHATSAPP_ALERT_RECIPIENT',
+        'WHATSAPP_TEMPLATE_NAME'
+      ];
       const updates = {};
       for (const key of allowed) {
         if (typeof data[key] === 'string') {
@@ -490,6 +556,28 @@ createServer(async (req, res) => {
       const input = await body(req);
       const audit = await auditWebsite(input.website ?? input.url ?? null, { timeoutMs: input.timeoutMs });
       return reply(res, 200, audit);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/capture/free') {
+      const input = await body(req);
+      const result = await withDbLock(async () => {
+        const db = await database();
+        const campaignId = resolveCampaignId(db, input.campaignId);
+        const campaign = db.campaigns.find(c => c.id === campaignId);
+        const report = await captureFromOpenStreetMap({
+          query: input.query || campaign?.niche || '',
+          location: input.location || campaign?.location || '',
+          niche: input.niche || campaign?.niche || '',
+          limit: input.limit || 10,
+          campaignId,
+          existingLeads: db.leads
+        });
+        if (report.created.length > 0) {
+          db.leads.unshift(...report.created);
+          await save(db);
+        }
+        return report;
+      });
+      return reply(res, 201, result);
     }
     if (req.method === 'POST' && url.pathname === '/api/capture/google-places') {
       const input = await body(req);

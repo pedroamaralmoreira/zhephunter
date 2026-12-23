@@ -31,7 +31,7 @@ test.before(async () => {
   const port = 5123;
   baseUrl = `http://localhost:${port}`;
 
-  // Servidor HTTP local de teste para validar auditoria técnica sem depender da internet
+  // Servidor HTTP local de teste para validar auditoria técnica, OpenStreetMap grátis e ntfy sem depender da internet
   fixtureServer = createServer((req, res) => {
     if (req.url === '/bad-site') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -41,6 +41,30 @@ test.before(async () => {
     if (req.url === '/good-site') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site Moderno</title></head><body><a href="https://wa.me/5547999999999">WhatsApp</a></body></html>');
+      return;
+    }
+    if (req.url?.startsWith('/search?')) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      if (req.url.includes('viewbox=')) {
+        res.end(JSON.stringify([
+          {
+            osm_type: 'node',
+            osm_id: 991001,
+            name: 'Auto Elétrica Xande',
+            lat: '-26.905',
+            lon: '-48.661',
+            address: { road: 'Rua Blumenau', house_number: '410', suburb: 'Barra do Rio', city: 'Itajaí' },
+            extratags: { phone: '+55 47 99997-5770' }
+          }
+        ]));
+      } else {
+        res.end(JSON.stringify([{ display_name: 'Itajaí, SC, Brasil', boundingbox: ['-27.09', '-26.83', '-48.86', '-48.62'] }]));
+      }
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/zhep-test-topic') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ id: 'ntfy-ok' }));
       return;
     }
     res.writeHead(500);
@@ -57,7 +81,9 @@ test.before(async () => {
       ZHEP_DB_FILE: dbPath,
       GOOGLE_MAPS_API_KEY: '',
       PAPERCLIP_URL: 'http://127.0.0.1:1',
-      ZHEP_OFFLINE_CHECK: '1'
+      ZHEP_OFFLINE_CHECK: '1',
+      OSM_NOMINATIM_URL: fixtureBaseUrl,
+      NTFY_SERVER: fixtureBaseUrl
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -80,20 +106,21 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.5.5', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.6.0', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.5.5');
+  assert.equal(health.data.version, '0.6.0');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.5.5');
+  assert.equal(upd.data.currentVersion, '0.6.0');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
   assert.equal(conn.data.ok, true);
+  assert.equal(conn.data.freeCapture.connected, true);
   assert.equal(typeof conn.data.codex.connected, 'boolean');
   assert.equal(typeof conn.data.paperclip.connected, 'boolean');
 
@@ -339,4 +366,34 @@ test('Auto-cura repara caracteres corrompidos (U+FFFD e Windows-1252) preservand
   assert.equal(restored.name, 'Mecânica Diesel Sul');
   assert.equal(restored.location, 'Itajaí · 5,8 km');
 });
+
+test('POST /api/capture/free capta empresas grátis (OpenStreetMap) e alerta grátis via ntfy funciona', async () => {
+  const cap = await api('/api/capture/free', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'oficina mecânica', location: 'Itajaí SC', limit: 5 })
+  });
+  assert.equal(cap.status, 201);
+  assert.equal(cap.data.provider, 'openstreetmap');
+  assert.equal(cap.data.createdCount, 1);
+  assert.equal(cap.data.created[0].name, 'Auto Elétrica Xande');
+  assert.equal(cap.data.created[0].phone, '+55 47 99997-5770');
+  assert.equal(cap.data.created[0].portfolioCase, 'Amaral Auto & Náutica');
+
+  // Segunda chamada deduplica corretamente
+  const cap2 = await api('/api/capture/free', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'oficina mecânica', location: 'Itajaí SC', limit: 5 })
+  });
+  assert.equal(cap2.status, 201);
+  assert.equal(cap2.data.createdCount, 0);
+  assert.equal(cap2.data.skippedCount, 1);
+
+  // Alerta gratuito via ntfy.sh
+  await api('/api/system/env', { method: 'POST', body: JSON.stringify({ NTFY_TOPIC: 'zhep-test-topic' }) });
+  const alertRes = await api('/api/notifications/test', { method: 'POST' });
+  assert.equal(alertRes.status, 200);
+  assert.equal(alertRes.data.sent, true);
+  assert.deepEqual(alertRes.data.channels, ['ntfy']);
+});
+
 
