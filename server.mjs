@@ -115,7 +115,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.6.1';
 
 const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
 

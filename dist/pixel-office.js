@@ -1,7 +1,6 @@
-// ZHEP Office — Engine Pixel Art 16-bit (estilo Pixel Agents / Cubicle) na identidade ZHEP DEV.
-// Zero dependências externas. Renderiza tilemap 640x384 (40x24 tiles de 16px) com móveis detalhados,
-// sprites 16x24 multi-frame, BFS pathfinding contornando mesas/paredes, envelopes voadores,
-// balões de ação e gatinho mascote.
+// ZHEP Pixel Agents — Engine Pixel Art 16-bit estilo Pixel Agents / Stardew Valley.
+// Paleta quente e legível (madeira mel, paredes creme, janelas iluminadas, móveis com contorno 1px,
+// personagens 16-bit com contorno, piscar de olhos, comportamento autônomo no café/estante e balões legíveis).
 
 export function createPixelOffice(canvas, options = {}) {
   const ctx = canvas.getContext('2d');
@@ -13,24 +12,26 @@ export function createPixelOffice(canvas, options = {}) {
   canvas.width = COLS * TILE;
   canvas.height = ROWS * TILE;
 
+  const INK = '#1e191a';
+
   const STATE_META = {
-    working:          { color: '#57c88e', icon: '>>', label: 'working' },
-    reviewing:        { color: '#87a9ff', icon: 'QA', label: 'reviewing' },
-    waiting_approval: { color: '#e4b04c', icon: '!',  label: 'waiting_approval' },
-    idle:             { color: '#aaa7ad', icon: 'zZ', label: 'idle' },
-    error:            { color: '#e63850', icon: 'X',  label: 'error' }
+    working:          { bg: '#ffffff', border: '#2e9e68', text: '#165b39', short: 'Codando' },
+    reviewing:        { bg: '#ffffff', border: '#4678d6', text: '#1e428a', short: 'Revisando' },
+    waiting_approval: { bg: '#fff8e1', border: '#d98a1c', text: '#8a5200', short: 'P/ Pedro!' },
+    idle:             { bg: '#f7f4ee', border: '#8c847b', text: '#4f4943', short: 'Livre' },
+    error:            { bg: '#ffebee', border: '#d63047', text: '#8c1424', short: 'Erro!' }
   };
 
-  // Aparência única para os 5 agentes ZHEP
+  // Aparência marcante estilo RPG 16-bit para os 5 agentes + Pedro
   const PROFILES = {
-    atlas:    { hair: '#1c1822', skin: '#ecc09d', shirt: '#8b1e29', inner: '#f5f4f0', pants: '#1a1c26', accessory: 'tie',     hairStyle: 'swept' },
-    hunter:   { hair: '#4a2e1f', skin: '#e6b58f', shirt: '#b87a28', inner: '#261e1a', pants: '#1f2330', accessory: 'headset', hairStyle: 'short' },
-    dev:      { hair: '#15151e', skin: '#f1c7a5', shirt: '#2b5599', inner: '#192947', pants: '#1a1d28', accessory: 'glasses', hairStyle: 'messy' },
-    sentinel: { hair: '#211820', skin: '#d9a47e', shirt: '#267855', inner: '#17382b', pants: '#1a1f24', accessory: 'visor',   hairStyle: 'bun' },
-    scribe:   { hair: '#2e1a24', skin: '#f0c4a0', shirt: '#7a3b5e', inner: '#f5f4f0', pants: '#211c29', accessory: 'book',    hairStyle: 'long' }
+    atlas:    { hair: '#2a1f24', hairHi: '#4d3b43', skin: '#f2c6a0', shirt: '#9c2230', inner: '#f7f4ee', pants: '#2c3040', accessory: 'tie',     hairStyle: 'swept', roleLabel: 'Gerente' },
+    hunter:   { hair: '#6b3e24', hairHi: '#8f5838', skin: '#eab892', shirt: '#d48628', inner: '#fff3df', pants: '#343b4d', accessory: 'headset', hairStyle: 'short', roleLabel: 'Comercial' },
+    dev:      { hair: '#1d2230', hairHi: '#3a445e', skin: '#f5ccb0', shirt: '#2f66b8', inner: '#dce9ff', pants: '#2a303d', accessory: 'glasses', hairStyle: 'messy', roleLabel: 'Código' },
+    sentinel: { hair: '#2e1d26', hairHi: '#523444', skin: '#dfa782', shirt: '#2b8a62', inner: '#dff7ec', pants: '#2b3336', accessory: 'visor',   hairStyle: 'bun',   roleLabel: 'Testes' },
+    scribe:   { hair: '#4a2136', hairHi: '#733856', skin: '#f3c7a4', shirt: '#824670', inner: '#fbf2f7', pants: '#322b38', accessory: 'book',    hairStyle: 'long',  roleLabel: 'Docs' }
   };
 
-  // Mesas e slots (em coordenadas de tile)
+  // Mesas individuais com cadeiras giratórias
   const DESKS = {
     atlas:    { deskX: 4,  deskY: 6,  seatX: 5,  seatY: 8 },
     hunter:   { deskX: 11, deskY: 6,  seatX: 12, seatY: 8 },
@@ -43,40 +44,42 @@ export function createPixelOffice(canvas, options = {}) {
     { x: 29, y: 7 }, { x: 33, y: 7 }, { x: 36, y: 8 }, { x: 30, y: 10 }, { x: 34, y: 10 }
   ];
   const APPROVAL_SLOTS = [
-    { x: 29, y: 18 }, { x: 32, y: 18 }, { x: 35, y: 18 }, { x: 30, y: 21 }, { x: 34, y: 21 }
+    { x: 29, y: 18 }, { x: 32, y: 19 }, { x: 35, y: 18 }, { x: 30, y: 21 }, { x: 34, y: 21 }
   ];
-  const LOUNGE_SLOTS = [
-    { x: 4, y: 20 }, { x: 8, y: 21 }, { x: 12, y: 20 }, { x: 16, y: 21 }, { x: 20, y: 19 }
+  // Pontos de passeio autônomo quando o agente está livre (mesa, café, bebedouro, sofá, estante)
+  const IDLE_SPOTS = [
+    { x: 4, y: 20, note: 'Café' },
+    { x: 8, y: 20, note: 'Água' },
+    { x: 19, y: 20, note: 'Sofá' },
+    { x: 14, y: 20, note: 'Pausa' },
+    { x: 22, y: 11, note: 'Estante' },
+    { x: 10, y: 10, note: 'Circulando' }
   ];
 
-  // Mapa de colisão (true = bloqueado) para BFS pathfinding real com portas abertas
+  // Mapa de colisão para BFS pathfinding (personagens desviam das mesas e paredes!)
   const blocked = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
-  for (let y = 0; y < 4; y++) for (let x = 0; x < COLS; x++) blocked[y][x] = true; // Parede superior
+  for (let y = 0; y < 4; y++) for (let x = 0; x < COLS; x++) blocked[y][x] = true;
   for (let y = 0; y < ROWS; y++) { blocked[y][0] = true; blocked[y][COLS - 1] = true; }
   for (let x = 0; x < COLS; x++) blocked[ROWS - 1][x] = true;
 
-  // Divisória vertical x = 25 (com portas abertas em y=9..10 para QA e y=17..18 para sala do Pedro)
+  // Divisória vertical x = 25 com portas em y=9..10 e y=17..18
   for (let y = 4; y < ROWS; y++) {
     if ((y >= 9 && y <= 10) || (y >= 17 && y <= 18)) continue;
     blocked[y][25] = true;
   }
-  // Divisória horizontal entre QA e sala do Pedro (y = 13, x = 25..39)
   for (let x = 25; x < COLS; x++) blocked[13][x] = true;
-  // Divisória do lounge (y = 16, x = 1..24, com abertura ampla x = 11..16)
   for (let x = 1; x < 25; x++) {
     if (x >= 11 && x <= 16) continue;
     blocked[16][x] = true;
   }
-  // Mesas bloqueiam passagem direta (personagens contornam!)
   Object.values(DESKS).forEach(({ deskX, deskY }) => {
     for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 3; dx++) blocked[deskY + dy][deskX + dx] = true;
   });
-  // Mesa de QA e Mesa executiva do Pedro
   for (let x = 30; x <= 35; x++) { blocked[8][x] = true; blocked[9][x] = true; }
   for (let x = 30; x <= 35; x++) { blocked[16][x] = true; blocked[17][x] = true; }
-  // Balcão café + sofá lounge
   for (let x = 2; x <= 6; x++) blocked[18][x] = true;
   for (let x = 18; x <= 22; x++) blocked[21][x] = true;
+  blocked[4][22] = true; blocked[4][23] = true; // Estante
 
   function bfsPath(sx, sy, gx, gy) {
     const startX = Math.max(1, Math.min(COLS - 2, Math.round(sx)));
@@ -119,14 +122,19 @@ export function createPixelOffice(canvas, options = {}) {
 
   const actors = new Map();
   const envelopes = [];
-  const cat = { x: 10 * TILE, y: 19 * TILE, path: [], wait: 40, dir: 1, sleeping: false };
-  let selectedId = options.initialSelected || null;
+  const cat = { x: 11 * TILE, y: 19 * TILE, path: [], wait: 50, dir: 1, sleeping: false };
+  let selectedId = options.initialSelected || 'atlas';
   let tick = 0;
   let rafId = null;
 
   function px(x, y, w, h, color) {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function outlinedBox(x, y, w, h, fill, border = INK) {
+    px(x, y, w, h, border);
+    px(x + 1, y + 1, w - 2, h - 2, fill);
   }
 
   function targetTileFor(agent, index) {
@@ -136,7 +144,10 @@ export function createPixelOffice(canvas, options = {}) {
     }
     if (agent.state === 'reviewing') return QA_SLOTS[index % QA_SLOTS.length];
     if (agent.state === 'waiting_approval') return APPROVAL_SLOTS[index % APPROVAL_SLOTS.length];
-    return LOUNGE_SLOTS[index % LOUNGE_SLOTS.length];
+    // Quando idle, começa na própria mesa ou no lounge para parecer vivo
+    const d = DESKS[agent.id];
+    if (d && index % 2 === 0) return { x: d.seatX, y: d.seatY };
+    return IDLE_SPOTS[index % IDLE_SPOTS.length];
   }
 
   function setAgents(agentList = []) {
@@ -148,24 +159,23 @@ export function createPixelOffice(canvas, options = {}) {
           ...agent,
           x: target.x * TILE + 8,
           y: target.y * TILE + 8,
-          tileX: target.x,
-          tileY: target.y,
           goalX: target.x,
           goalY: target.y,
           path: [],
-          facing: 'up'
+          wanderTimer: 160 + index * 70,
+          blinkOffset: index * 37,
+          facing: 1
         });
       } else {
         const stateChanged = existing.state !== agent.state;
-        const needMove = existing.goalX !== target.x || existing.goalY !== target.y;
         Object.assign(existing, agent);
-        if (needMove) {
+        if (stateChanged) {
           existing.goalX = target.x;
           existing.goalY = target.y;
           existing.path = bfsPath(existing.x / TILE, existing.y / TILE, target.x, target.y);
-        }
-        if (stateChanged && agent.state === 'working' && agent.id !== 'atlas') {
-          spawnEnvelope('atlas', agent.id);
+          if (agent.state === 'working' && agent.id !== 'atlas') {
+            spawnEnvelope('atlas', agent.id);
+          }
         }
       }
     });
@@ -175,148 +185,169 @@ export function createPixelOffice(canvas, options = {}) {
     const from = actors.get(fromId);
     const to = actors.get(toId);
     if (!from || !to) return;
-    envelopes.push({
-      sx: from.x, sy: from.y - 10,
-      ex: to.x, ey: to.y - 10,
-      t: 0
-    });
+    envelopes.push({ sx: from.x, sy: from.y - 10, ex: to.x, ey: to.y - 10, t: 0 });
   }
 
-  // ===== DESENHO DO AMBIENTE 16-BIT =====
+  // ===== PISOS QUENTES ESTILO PIXEL AGENTS =====
   function drawFloors() {
-    // 1. Piso principal (tábuas de madeira escura)
+    // 1. Área Principal: tábuas de madeira mel aconchegante
     for (let y = 4; y < 16; y++) {
       for (let x = 1; x < 25; x++) {
-        const alt = (y % 2 === 0) ? (x % 3 === 0 ? '#1b1619' : '#171317') : (x % 4 === 0 ? '#191418' : '#151216');
-        px(x * TILE, y * TILE, TILE, TILE, alt);
-        px(x * TILE, y * TILE + TILE - 1, TILE, 1, '#100d11');
+        const plankTone = ((x + (y % 2) * 2) % 3 === 0) ? '#c89c6e' : ((x + y) % 2 === 0 ? '#be9163' : '#b5885b');
+        px(x * TILE, y * TILE, TILE, TILE, plankTone);
+        px(x * TILE, y * TILE + TILE - 1, TILE, 1, '#9c7147'); // junta horizontal
+        if ((x + y * 2) % 3 === 0) px(x * TILE, y * TILE, 1, TILE, '#a3784d'); // junta vertical da tábua
       }
     }
-    // 2. Lounge / Copa (ladrilho xadrez sutil)
+
+    // 2. Copa & Lounge: ladrilho creme/areia estilo café
     for (let y = 16; y < ROWS - 1; y++) {
       for (let x = 1; x < 25; x++) {
-        px(x * TILE, y * TILE, TILE, TILE, (x + y) % 2 === 0 ? '#13141c' : '#161822');
+        px(x * TILE, y * TILE, TILE, TILE, (x + y) % 2 === 0 ? '#dfd6c7' : '#d2c7b5');
       }
     }
-    // Tapete do sofá
-    px(16 * TILE + 4, 19 * TILE + 4, 7 * TILE, 4 * TILE - 4, '#24151d');
-    px(16 * TILE + 6, 19 * TILE + 6, 7 * TILE - 4, 4 * TILE - 8, '#2d1924');
+    // Tapete aconchegante do sofá
+    outlinedBox(16 * TILE + 2, 19 * TILE + 2, 7 * TILE + 4, 4 * TILE - 4, '#9c2c39', '#631a23');
+    px(16 * TILE + 5, 19 * TILE + 5, 7 * TILE - 2, 4 * TILE - 10, '#b33947');
 
-    // 3. Sala QA / Revisão (ardósia azulada)
+    // 3. Sala QA / Revisão: piso cinza-azulado claro
     for (let y = 4; y < 13; y++) {
       for (let x = 26; x < COLS - 1; x++) {
-        px(x * TILE, y * TILE, TILE, TILE, (x + y) % 2 === 0 ? '#111622' : '#131927');
+        px(x * TILE, y * TILE, TILE, TILE, (x + y) % 2 === 0 ? '#c4cdd9' : '#b7c2d0');
       }
     }
-    // 4. Sala Executiva do Pedro (tapete vinho oficial ZHEP #270d19)
+
+    // 4. Sala Executiva do Pedro: madeira nobre + tapete ZHEP Crimson com borda creme
     for (let y = 14; y < ROWS - 1; y++) {
       for (let x = 26; x < COLS - 1; x++) {
-        px(x * TILE, y * TILE, TILE, TILE, '#1a0c14');
+        px(x * TILE, y * TILE, TILE, TILE, (y % 2 === 0) ? '#9e724e' : '#926745');
+        px(x * TILE, y * TILE + TILE - 1, TILE, 1, '#7c5537');
       }
     }
-    px(27 * TILE, 15 * TILE, 11 * TILE, 7 * TILE, '#270d19');
-    px(27 * TILE + 2, 15 * TILE + 2, 11 * TILE - 4, 7 * TILE - 4, '#2d101e');
-    // Borda crimson no tapete executivo
-    ctx.strokeStyle = '#8b1e29';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(27 * TILE + 3.5, 15 * TILE + 3.5, 11 * TILE - 7, 7 * TILE - 7);
+    outlinedBox(27 * TILE, 15 * TILE, 11 * TILE, 7 * TILE, '#7a1b26', '#4a0f17');
+    px(27 * TILE + 3, 15 * TILE + 3, 11 * TILE - 6, 7 * TILE - 6, '#e6dac8');
+    px(27 * TILE + 5, 15 * TILE + 5, 11 * TILE - 10, 7 * TILE - 10, '#8b1e29');
   }
 
+  // ===== PAREDES CLARAS + JANELAS ENSOLARADAS + QUADROS =====
   function drawWallsAndDecor() {
-    // Parede superior arquitetural
-    px(0, 0, COLS * TILE, 4 * TILE, '#11121a');
-    px(0, 3 * TILE + 12, COLS * TILE, 4, '#242533'); // rodapé
-    px(0, 3 * TILE + 11, COLS * TILE, 1, '#8b1e29');  // filete crimson ZHEP
+    // Parede superior creme com rodapé de madeira
+    px(0, 0, COLS * TILE, 4 * TILE, '#e8e0d2');
+    px(0, 0, COLS * TILE, 6, '#52423a'); // topo
+    px(0, 3 * TILE + 4, COLS * TILE, 12, '#cbbda8'); // faixa wainscoting
+    px(0, 3 * TILE + 13, COLS * TILE, 3, '#6b5344'); // rodapé
+    px(0, 4 * TILE - 1, COLS * TILE, 1, INK);
 
-    // 3 janelas panorâmicas noturnas com estrelas e horizonte
-    const windows = [3, 18, 28];
-    windows.forEach((wx, idx) => {
+    // 3 Janelas panorâmicas diurnas com céu azul, nuvens passando e árvores
+    const cloudShift = Math.floor(tick / 18) % 64;
+    [3, 18, 28].forEach((wx, idx) => {
       const x = wx * TILE, y = 10, w = 5 * TILE, h = 38;
-      px(x - 2, y - 2, w + 4, h + 4, '#272938');
-      px(x, y, w, h, '#080b16');
-      px(x, y + 20, w, 18, '#0f1426');
-      // Prédios no horizonte
-      px(x + 4, y + 18, 10, 20, '#161b2e');
-      px(x + 18, y + 13, 12, 25, '#131829');
-      px(x + 34, y + 21, 14, 17, '#181d30');
-      px(x + 54, y + 15, 16, 23, '#14192a');
-      // Janelinhas acesas na cidade
-      px(x + 21, y + 18, 2, 2, '#e4b04c');
-      px(x + 25, y + 22, 2, 2, '#f5f4f0');
-      px(x + 58, y + 20, 2, 2, '#e63850');
-      // Estrelas piscando
-      const starOn = ((tick + idx * 17) % 60) < 42;
-      if (starOn) {
-        px(x + 10, y + 6, 1, 1, '#f5f4f0');
-        px(x + 44, y + 9, 1, 1, '#87a9ff');
-        px(x + 68, y + 5, 1, 1, '#f5f4f0');
-      }
-      // Esquadria central
-      px(x + w / 2, y, 2, h, '#272938');
+      outlinedBox(x - 2, y - 2, w + 4, h + 4, '#7a5a43', INK);
+      px(x, y, w, h, '#7ec0f7');
+      px(x, y + 18, w, 20, '#a9d8ff');
+      // Nuvens em movimento
+      const cx1 = x + ((cloudShift + idx * 20) % (w - 16));
+      px(cx1, y + 6, 14, 5, '#ffffff');
+      px(cx1 + 3, y + 4, 8, 3, '#ffffff');
+      // Copas de árvores lá fora
+      px(x + 2, y + 26, 22, 12, '#499e63');
+      px(x + 6, y + 23, 14, 6, '#62b87b');
+      px(x + 48, y + 25, 28, 13, '#3c8754');
+      px(x + 54, y + 22, 16, 6, '#56ab6f');
+      // Esquadria da janela
+      px(x + w / 2 - 1, y, 2, h, '#7a5a43');
+      px(x, y + 20, w, 2, '#7a5a43');
     });
 
-    // Logo oficial ZHEP em pixel art luminoso na parede central (x: 10..15)
+    // Placa oficial ZHEP DEV na parede central
     const lx = 10 * TILE + 8, ly = 14;
-    px(lx - 4, ly - 4, 72, 34, '#0c0d14');
-    ctx.strokeStyle = '#8b1e29';
-    ctx.strokeRect(lx - 3.5, ly - 3.5, 71, 33);
-    // Símbolo geométrico Z (crimson + paper)
-    px(lx + 2, ly + 2, 14, 4, '#8b1e29');
-    px(lx + 10, ly + 6, 4, 4, '#8b1e29');
-    px(lx + 6, ly + 10, 4, 4, '#8b1e29');
-    px(lx + 2, ly + 14, 6, 8, '#8b1e29');
-    px(lx + 12, ly + 4, 6, 8, '#f5f4f0');
-    px(lx + 8, ly + 12, 4, 4, '#f5f4f0');
-    px(lx + 4, ly + 18, 14, 4, '#f5f4f0');
-    // Wordmark ZHEP
+    outlinedBox(lx - 4, ly - 4, 74, 34, '#18141a', INK);
+    px(lx - 3, ly - 3, 72, 2, '#8b1e29');
+    // Símbolo Z
+    px(lx + 2, ly + 3, 12, 3, '#e63850');
+    px(lx + 9, ly + 6, 4, 4, '#e63850');
+    px(lx + 5, ly + 10, 4, 4, '#e63850');
+    px(lx + 2, ly + 14, 5, 7, '#e63850');
+    px(lx + 11, ly + 5, 5, 7, '#f5f4f0');
+    px(lx + 7, ly + 12, 4, 4, '#f5f4f0');
+    px(lx + 3, ly + 18, 13, 3, '#f5f4f0');
     ctx.fillStyle = '#f5f4f0';
     ctx.font = 'bold 11px monospace';
-    ctx.fillText('ZHEP', lx + 24, ly + 14);
-    ctx.fillStyle = '#e63850';
+    ctx.fillText('ZHEP', lx + 22, ly + 14);
+    ctx.fillStyle = '#f28b99';
     ctx.font = 'bold 7px monospace';
-    ctx.fillText('DEV STUDIO', lx + 24, ly + 23);
+    ctx.fillText('PIXEL STUDIO', lx + 22, ly + 23);
 
-    // Quadro Kanban na parede da sala QA (x: 34..37)
-    const kx = 34 * TILE + 4, ky = 12;
-    px(kx, ky, 46, 32, '#2a2e3f');
-    px(kx + 2, ky + 2, 42, 28, '#e8e5df');
-    px(kx + 5, ky + 6, 8, 6, '#e63850');
-    px(kx + 5, ky + 14, 8, 6, '#e4b04c');
-    px(kx + 18, ky + 6, 8, 6, '#87a9ff');
-    px(kx + 18, ky + 14, 8, 6, '#87a9ff');
-    px(kx + 31, ky + 6, 8, 6, '#57c88e');
-    px(kx + 31, ky + 14, 8, 6, '#57c88e');
+    // Quadro Branco Kanban na sala QA (x: 34..37)
+    const kx = 34 * TILE + 2, ky = 12;
+    outlinedBox(kx, ky, 48, 32, '#ffffff', '#4a5568');
+    px(kx + 4, ky + 6, 9, 6, '#ff6b7d');
+    px(kx + 4, ky + 14, 9, 6, '#ffd166');
+    px(kx + 18, ky + 6, 9, 6, '#6ea8fe');
+    px(kx + 18, ky + 14, 9, 6, '#6ea8fe');
+    px(kx + 32, ky + 6, 9, 6, '#57c88e');
+    px(kx + 32, ky + 14, 9, 6, '#57c88e');
 
-    // Divisórias de vidro e madeira entre salas
-    // Parede vertical x=25 com portas abertas
-    for (let y = 4; y < ROWS; y++) {
+    // Moldura externa do escritório
+    px(0, 4 * TILE, TILE, ROWS * TILE - 4 * TILE, '#52423a');
+    px((COLS - 1) * TILE, 4 * TILE, TILE, ROWS * TILE - 4 * TILE, '#52423a');
+    px(0, (ROWS - 1) * TILE, COLS * TILE, TILE, '#52423a');
+
+    // Divisórias de madeira + vidro claro
+    for (let y = 4; y < ROWS - 1; y++) {
       if ((y >= 9 && y <= 10) || (y >= 17 && y <= 18)) continue;
-      px(25 * TILE + 4, y * TILE, 8, TILE, y < 13 ? '#222b3d' : '#261822');
-      px(25 * TILE + 6, y * TILE, 4, TILE, y < 13 ? '#3b4e6e' : '#3d2131'); // vidro
+      outlinedBox(25 * TILE + 3, y * TILE, 10, TILE, '#a6d2e8', '#52423a');
+      px(25 * TILE + 5, y * TILE + 2, 2, TILE - 4, '#d9f0fc'); // reflexo no vidro
     }
-    // Divisória horizontal QA/Pedro y=13
-    px(25 * TILE + 4, 13 * TILE + 4, 14 * TILE + 12, 8, '#261822');
-    px(25 * TILE + 4, 13 * TILE + 11, 14 * TILE + 12, 2, '#8b1e29');
+    outlinedBox(25 * TILE + 3, 13 * TILE + 3, 14 * TILE + 12, 10, '#6e5242', INK);
+    outlinedBox(TILE, 16 * TILE + 5, 10 * TILE, 7, '#7c5d48', INK);
+    outlinedBox(17 * TILE, 16 * TILE + 5, 8 * TILE + 4, 7, '#7c5d48', INK);
 
-    // Divisória Lounge y=16 (com abertura central)
-    px(TILE, 16 * TILE + 6, 10 * TILE, 5, '#252635');
-    px(17 * TILE, 16 * TILE + 6, 8 * TILE + 4, 5, '#252635');
-
-    // Placas discretas de sala
-    ctx.font = 'bold 8px monospace';
-    ctx.fillStyle = '#87a9ff'; ctx.fillText('QA · REVISAO', 26 * TILE + 6, 5 * TILE);
-    ctx.fillStyle = '#e63850'; ctx.fillText('SALA DO PEDRO · APROVACAO', 26 * TILE + 6, 14 * TILE + 11);
-    ctx.fillStyle = '#aaa7ad'; ctx.fillText('CAFE & LOUNGE', 2 * TILE, 17 * TILE + 9);
+    // Plaquinhas legíveis de cada ambiente
+    const drawSign = (tx, ty, text, bg, fg) => {
+      ctx.font = 'bold 8px monospace';
+      const w = Math.round(text.length * 5.2 + 8);
+      outlinedBox(tx, ty, w, 12, bg, INK);
+      ctx.fillStyle = fg;
+      ctx.fillText(text, tx + 4, ty + 9);
+    };
+    drawSign(26 * TILE + 6, 4 * TILE + 4, 'QA / TESTES', '#e7f0ff', '#1e428a');
+    drawSign(26 * TILE + 6, 14 * TILE + 2, 'MESA DO PEDRO', '#ffe8ec', '#7a1b26');
+    drawSign(2 * TILE + 2, 16 * TILE + 15, 'CAFE & LOUNGE', '#f7f1e3', '#5c4636');
   }
 
   function drawPlant(tx, ty) {
     const x = tx * TILE, y = ty * TILE;
-    px(x + 4, y + 9, 8, 6, '#8b452e'); // vaso terracota
-    px(x + 3, y + 8, 10, 2, '#a8593e');
-    px(x + 6, y + 3, 4, 6, '#2e7d52');
-    px(x + 2, y + 4, 5, 4, '#3ea06e');
-    px(x + 9, y + 4, 5, 4, '#3ea06e');
-    px(x + 5, y + 1, 6, 3, '#57c88e');
+    px(x + 3, y + 13, 10, 3, 'rgba(0,0,0,0.22)');
+    outlinedBox(x + 4, y + 8, 8, 7, '#c25e3e', INK);
+    outlinedBox(x + 3, y + 7, 10, 3, '#d97250', INK);
+    outlinedBox(x + 5, y + 1, 6, 7, '#34945a', INK);
+    outlinedBox(x + 1, y + 3, 6, 5, '#46b370', INK);
+    outlinedBox(x + 9, y + 3, 6, 5, '#46b370', INK);
+    px(x + 6, y + 2, 3, 2, '#7ee0a0'); // brilho folha
+  }
+
+  function drawBookshelf(tx, ty) {
+    const x = tx * TILE, y = ty * TILE;
+    outlinedBox(x, y - 4, 2 * TILE, 20, '#7c5238', INK);
+    px(x + 2, y - 2, 2 * TILE - 4, 6, '#4a3122');
+    px(x + 2, y + 6, 2 * TILE - 4, 6, '#4a3122');
+    // Livros coloridos
+    const colors = ['#e63850', '#4678d6', '#57c88e', '#e4b04c', '#b37feb', '#f5f4f0'];
+    for (let i = 0; i < 6; i++) {
+      px(x + 3 + i * 4, y - 1, 3, 5, colors[i % colors.length]);
+      px(x + 4 + i * 4, y + 7, 3, 5, colors[(i + 2) % colors.length]);
+    }
+  }
+
+  function drawWaterCooler(tx, ty) {
+    const x = tx * TILE, y = ty * TILE;
+    px(x + 3, y + 13, 10, 3, 'rgba(0,0,0,0.2)');
+    outlinedBox(x + 4, y + 5, 8, 10, '#eef2f7', INK);
+    outlinedBox(x + 5, y - 2, 6, 8, '#72c5f7', '#2b6b94');
+    px(x + 6, y, 2, 4, '#c4ebff');
+    px(x + 6, y + 9, 2, 2, '#4678d6');
+    px(x + 9, y + 9, 2, 2, '#e63850');
   }
 
   function drawDesk(deskX, deskY, agentId) {
@@ -325,181 +356,211 @@ export function createPixelOffice(canvas, options = {}) {
     const working = actor && actor.state === 'working';
     const isErr = actor && actor.state === 'error';
 
-    // Sombra no chão
-    px(x + 2, y + 26, 46, 5, 'rgba(0,0,0,0.4)');
-    // Tampo de madeira quente com borda
-    px(x, y + 4, 48, 22, '#4a3529');
-    px(x + 2, y + 6, 44, 16, '#5e4334');
-    px(x + 2, y + 6, 44, 2, '#735442'); // brilho superior
-    // Pernas metálicas
-    px(x + 3, y + 24, 3, 6, '#1f212b');
-    px(x + 42, y + 24, 3, 6, '#1f212b');
+    // Sombra suave no chão
+    px(x + 2, y + 25, 46, 5, 'rgba(30,20,10,0.22)');
+    // Mesa de madeira clara com contorno 1px
+    outlinedBox(x, y + 4, 48, 22, '#9e6b43', INK);
+    px(x + 2, y + 5, 44, 15, '#c78f5c');
+    px(x + 2, y + 5, 44, 2, '#dead7c'); // brilho topo
+    px(x + 3, y + 24, 3, 6, '#38343b');
+    px(x + 42, y + 24, 3, 6, '#38343b');
 
-    // Monitor esquerdo + monitor principal
-    px(x + 6, y - 2, 16, 12, '#13141c');
-    px(x + 24, y - 3, 18, 13, '#13141c');
-    const scrBg = isErr ? (tick % 16 < 8 ? '#6b121e' : '#380910') : working ? '#0d261d' : '#161924';
-    px(x + 7, y - 1, 14, 9, scrBg);
-    px(x + 25, y - 2, 16, 10, scrBg);
+    // Monitor duplo com contorno
+    outlinedBox(x + 6, y - 2, 16, 12, '#2a2d3a', INK);
+    outlinedBox(x + 24, y - 3, 18, 13, '#2a2d3a', INK);
+    const scrBg = isErr ? (tick % 16 < 8 ? '#d63047' : '#7a1220') : working ? '#14332a' : '#26344a';
+    px(x + 8, y, 12, 8, scrBg);
+    px(x + 26, y - 1, 14, 9, scrBg);
 
-    // Linhas de código animadas quando working
     if (working) {
       const shift = Math.floor(tick / 8) % 3;
       px(x + 9, y + 1 + shift, 8, 1, '#57c88e');
       px(x + 9, y + 4, 10, 1, '#87a9ff');
-      px(x + 27, y + 0 + shift, 11, 1, '#f5f4f0');
-      px(x + 27, y + 3, 9, 1, '#e63850');
-      px(x + 27, y + 5 + (shift % 2), 12, 1, '#57c88e');
+      px(x + 27, y + 1 + shift, 10, 1, '#ffffff');
+      px(x + 27, y + 4, 8, 1, '#ff7a8a');
+      px(x + 27, y + 6, 11, 1, '#57c88e');
     } else if (isErr) {
-      px(x + 31, y + 1, 4, 4, '#e63850');
+      px(x + 31, y + 2, 4, 4, '#ffffff');
+    } else {
+      // Tela em standby com relógio/brilho sutil
+      px(x + 28, y + 2, 6, 2, '#6ea8fe');
+      px(x + 10, y + 3, 5, 2, '#87a9ff');
     }
-    // Bases dos monitores
-    px(x + 12, y + 10, 4, 2, '#2d3040');
-    px(x + 31, y + 10, 4, 2, '#2d3040');
 
-    // Teclado + mouse + caneca de café com vapor
-    px(x + 15, y + 14, 16, 5, '#1c1e29');
-    px(x + 16, y + 15, 14, 3, '#2d3142');
-    px(x + 34, y + 15, 3, 4, '#2d3142');
-    px(x + 5, y + 14, 4, 4, '#f5f4f0'); // caneca
-    if (tick % 36 < 18) px(x + 6, y + 11, 1, 2, 'rgba(245,244,240,0.45)');
+    // Bases, teclado, mouse e caneca
+    px(x + 12, y + 10, 4, 2, '#4a4e5e');
+    px(x + 31, y + 10, 4, 2, '#4a4e5e');
+    outlinedBox(x + 15, y + 14, 16, 5, '#e8e4dc', '#4a4540');
+    px(x + 34, y + 15, 3, 4, '#e8e4dc');
+    outlinedBox(x + 5, y + 13, 5, 5, '#ffffff', INK);
+    px(x + 6, y + 14, 3, 2, '#6b3e24'); // café dentro da caneca
+    if (tick % 36 < 18) px(x + 7, y + 10, 1, 2, 'rgba(255,255,255,0.75)');
 
-    // Cadeira ergonômica atrás do assento
-    const cx = (deskX + 1) * TILE + 2, cy = (deskY + 2) * TILE + 2;
-    px(cx, cy + 4, 12, 8, '#1e202c');
-    px(cx + 1, cy + 10, 10, 3, '#8b1e29');
+    // Cadeira giratória acolchoada
+    const cx = (deskX + 1) * TILE + 1, cy = (deskY + 2) * TILE + 1;
+    outlinedBox(cx, cy + 4, 14, 9, '#393e52', INK);
+    px(cx + 2, cy + 10, 10, 3, '#9c2230');
   }
 
   function drawFurniture() {
-    // 5 mesas dos agentes
     Object.entries(DESKS).forEach(([id, d]) => drawDesk(d.deskX, d.deskY, id));
 
-    // Plantas estratégicas
+    drawBookshelf(22, 4);
+    drawWaterCooler(8, 18);
     drawPlant(1, 4);
-    drawPlant(23, 4);
+    drawPlant(24, 4);
     drawPlant(26, 5);
     drawPlant(37, 15);
     drawPlant(1, 21);
 
-    // Mesa da sala QA (x: 30..35, y: 8..9)
-    px(30 * TILE, 8 * TILE + 2, 6 * TILE, 2 * TILE - 4, '#253147');
-    px(30 * TILE + 2, 8 * TILE + 4, 6 * TILE - 4, 2 * TILE - 8, '#30415e');
-    px(31 * TILE + 4, 8 * TILE + 8, 16, 10, '#f5f4f0'); // documento/checklist
-    px(31 * TILE + 6, 8 * TILE + 11, 10, 2, '#57c88e');
-    px(34 * TILE, 8 * TILE + 8, 14, 9, '#121521'); // laptop
+    // Mesa de QA (x: 30..35, y: 8..9)
+    px(30 * TILE + 2, 10 * TILE - 1, 6 * TILE - 2, 4, 'rgba(0,0,0,0.18)');
+    outlinedBox(30 * TILE, 8 * TILE + 2, 6 * TILE, 2 * TILE - 4, '#e8eef5', INK);
+    px(30 * TILE + 2, 8 * TILE + 4, 6 * TILE - 4, 2 * TILE - 8, '#f7fafd');
+    outlinedBox(31 * TILE + 2, 8 * TILE + 7, 16, 11, '#fffdf5', '#7b8794');
+    px(31 * TILE + 5, 8 * TILE + 10, 10, 2, '#2e9e68');
+    px(31 * TILE + 5, 8 * TILE + 14, 7, 2, '#4678d6');
+    outlinedBox(34 * TILE, 8 * TILE + 7, 15, 10, '#2a2d3a', INK);
+    px(34 * TILE + 2, 8 * TILE + 9, 11, 6, '#6ea8fe');
 
     // Mesa Executiva do Pedro (x: 30..35, y: 16..17)
-    px(30 * TILE, 16 * TILE + 2, 6 * TILE, 2 * TILE - 4, '#472128');
-    px(30 * TILE + 2, 16 * TILE + 4, 6 * TILE - 4, 2 * TILE - 8, '#612a34');
-    px(32 * TILE + 4, 16 * TILE + 5, 22, 10, '#0c0d14'); // monitor executivo
-    px(32 * TILE + 6, 16 * TILE + 7, 18, 6, '#270d19');
-    px(32 * TILE + 8, 16 * TILE + 9, 10, 2, '#e63850');
+    px(30 * TILE + 2, 18 * TILE - 1, 6 * TILE - 2, 4, 'rgba(0,0,0,0.28)');
+    outlinedBox(30 * TILE, 16 * TILE + 2, 6 * TILE, 2 * TILE - 4, '#5c2c24', INK);
+    px(30 * TILE + 2, 16 * TILE + 4, 6 * TILE - 4, 2 * TILE - 8, '#7a3b30');
+    outlinedBox(32 * TILE + 4, 16 * TILE + 5, 22, 11, '#1a1c24', INK);
+    px(32 * TILE + 6, 16 * TILE + 7, 18, 7, '#270d19');
+    px(32 * TILE + 8, 16 * TILE + 9, 12, 2, '#e63850');
 
-    // Pedro sentado na sala de aprovação
+    // Pedro sentado na sala executiva
     drawCharacterSprite({
-      x: 33 * TILE, y: 15 * TILE + 12,
+      x: 33 * TILE, y: 15 * TILE + 11,
       name: 'PEDRO',
-      profile: { hair: '#18141c', skin: '#ecc09d', shirt: '#f5f4f0', inner: '#8b1e29', pants: '#14161e', accessory: 'boss', hairStyle: 'swept' },
+      profile: { hair: '#231b20', hairHi: '#42353d', skin: '#f2c6a0', shirt: '#f5f4f0', inner: '#8b1e29', pants: '#232632', accessory: 'boss', hairStyle: 'swept' },
       state: 'boss',
       moving: false,
-      selected: false
+      selected: false,
+      blinkOffset: 10
     });
 
-    // Copa: balcão + máquina de café espresso (x: 2..6, y: 18)
-    px(2 * TILE, 18 * TILE, 5 * TILE, TILE + 2, '#2d2833');
-    px(2 * TILE + 2, 18 * TILE + 2, 5 * TILE - 4, TILE - 4, '#3f3847');
-    px(3 * TILE, 17 * TILE + 8, 14, 12, '#16171f'); // máquina espresso
-    px(3 * TILE + 3, 17 * TILE + 12, 8, 4, '#8b1e29');
-    if (tick % 30 < 15) px(3 * TILE + 6, 17 * TILE + 5, 2, 2, 'rgba(245,244,240,0.45)');
-    px(5 * TILE + 4, 17 * TILE + 12, 5, 5, '#e4b04c'); // canecas
+    // Copa: balcão + máquina de espresso vermelha
+    outlinedBox(2 * TILE, 18 * TILE, 5 * TILE, TILE + 2, '#8c6244', INK);
+    px(2 * TILE + 2, 18 * TILE + 2, 5 * TILE - 4, TILE - 4, '#b88862');
+    outlinedBox(3 * TILE, 17 * TILE + 6, 15, 13, '#333642', INK);
+    px(3 * TILE + 2, 17 * TILE + 8, 11, 5, '#c92a3e');
+    if (tick % 30 < 15) px(3 * TILE + 7, 17 * TILE + 3, 2, 2, 'rgba(255,255,255,0.85)');
+    outlinedBox(5 * TILE + 3, 17 * TILE + 11, 6, 6, '#ffd166', INK);
 
-    // Sofá do lounge (x: 18..22, y: 21)
-    px(18 * TILE, 21 * TILE, 5 * TILE, TILE + 4, '#242535');
-    px(18 * TILE + 2, 21 * TILE + 2, 5 * TILE - 4, 10, '#32344a');
-    px(18 * TILE + 5, 21 * TILE + 4, 10, 6, '#8b1e29'); // almofada crimson
-    px(21 * TILE + 4, 21 * TILE + 4, 10, 6, '#8b1e29');
+    // Sofá aconchegante do lounge
+    px(18 * TILE + 2, 22 * TILE + 3, 5 * TILE - 2, 4, 'rgba(0,0,0,0.22)');
+    outlinedBox(18 * TILE, 21 * TILE, 5 * TILE, TILE + 4, '#475569', INK);
+    px(18 * TILE + 2, 21 * TILE + 2, 5 * TILE - 4, 11, '#64748b');
+    outlinedBox(18 * TILE + 5, 21 * TILE + 4, 11, 7, '#a82838', INK);
+    outlinedBox(21 * TILE + 3, 21 * TILE + 4, 11, 7, '#e4b04c', INK);
   }
 
-  function drawCharacterSprite({ x, y, name, profile, state, moving, selected, task }) {
+  function drawCharacterSprite({ x, y, name, profile, state, moving, selected, blinkOffset = 0, idleNote = '' }) {
     const cx = Math.round(x), cy = Math.round(y);
     const isWorking = state === 'working';
-    const bob = moving ? (Math.floor(tick / 6) % 2 === 0 ? -1 : 1) : (isWorking && tick % 20 < 10 ? -1 : 0);
-
-    // Sombra suave no piso
-    px(cx - 7, cy + 7, 14, 4, 'rgba(0,0,0,0.45)');
-
-    if (selected) {
-      ctx.strokeStyle = '#f5f4f0';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(cx - 11, cy - 19, 22, 30);
-    }
-
-    // Pernas (animação de caminhada)
+    const bob = moving ? (Math.floor(tick / 6) % 2 === 0 ? -1 : 1) : (isWorking && tick % 18 < 9 ? -1 : 0);
     const step = moving ? (Math.floor(tick / 6) % 2 === 0 ? 1 : -1) : 0;
-    px(cx - 5, cy + 3 + step, 4, 5, profile.pants);
-    px(cx + 1, cy + 3 - step, 4, 5, profile.pants);
-    px(cx - 5, cy + 7 + step, 4, 2, '#0b0c12'); // sapatos
-    px(cx + 1, cy + 7 - step, 4, 2, '#0b0c12');
 
-    // Tronco + camisa interna
-    px(cx - 6, cy - 6 + bob, 12, 10, profile.shirt);
-    px(cx - 2, cy - 5 + bob, 4, 6, profile.inner);
+    // Sombra ovalada no piso
+    px(cx - 7, cy + 7, 14, 4, 'rgba(20,15,10,0.28)');
 
-    // Braços (digitando quando working, levantado quando waiting_approval)
-    const armL = state === 'waiting_approval' ? -5 : (isWorking && tick % 12 < 6 ? -2 : 0);
+    // Aro de seleção claro e nítido
+    if (selected) {
+      ctx.strokeStyle = '#e63850';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 11, cy - 20, 22, 31);
+      ctx.lineWidth = 1;
+    }
+
+    // Pernas + sapatos com contorno 1px
+    outlinedBox(cx - 6, cy + 2 + step, 6, 7, profile.pants, INK);
+    outlinedBox(cx,     cy + 2 - step, 6, 7, profile.pants, INK);
+    px(cx - 5, cy + 7 + step, 4, 2, '#1f1c1d');
+    px(cx + 1, cy + 7 - step, 4, 2, '#1f1c1d');
+
+    // Tronco com contorno 1px
+    outlinedBox(cx - 7, cy - 7 + bob, 14, 11, profile.shirt, INK);
+    px(cx - 2, cy - 6 + bob, 4, 7, profile.inner);
+    if (profile.accessory === 'tie') {
+      px(cx - 1, cy - 5 + bob, 2, 5, '#e63850');
+    }
+
+    // Braços (digitando, acenando para o Pedro ou descansando)
+    const armL = state === 'waiting_approval' ? -6 : (isWorking && tick % 12 < 6 ? -2 : 0);
     const armR = isWorking && tick % 12 >= 6 ? -2 : 0;
-    px(cx - 8, cy - 4 + bob + armL, 2, 6, profile.shirt);
-    px(cx + 6, cy - 4 + bob + armR, 2, 6, profile.shirt);
-    px(cx - 8, cy + 1 + bob + armL, 2, 2, profile.skin);
-    px(cx + 6, cy + 1 + bob + armR, 2, 2, profile.skin);
+    outlinedBox(cx - 10, cy - 5 + bob + armL, 4, 8, profile.shirt, INK);
+    outlinedBox(cx + 6,  cy - 5 + bob + armR, 4, 8, profile.shirt, INK);
+    px(cx - 9, cy + bob + armL + 1, 2, 2, profile.skin);
+    px(cx + 7, cy + bob + armR + 1, 2, 2, profile.skin);
 
-    // Cabeça 10x9 com sombra e cabelo
-    px(cx - 5, cy - 15 + bob, 10, 9, profile.skin);
-    px(cx - 5, cy - 17 + bob, 10, 4, profile.hair);
+    // Cabeça 12x11 com contorno 1px estilo RPG 16-bit
+    outlinedBox(cx - 6, cy - 17 + bob, 12, 11, profile.skin, INK);
+    // Cabelo com contorno e brilho
+    outlinedBox(cx - 6, cy - 19 + bob, 12, 5, profile.hair, INK);
+    px(cx - 4, cy - 18 + bob, 6, 1, profile.hairHi);
     if (profile.hairStyle === 'long') {
-      px(cx - 6, cy - 14 + bob, 2, 9, profile.hair);
-      px(cx + 4, cy - 14 + bob, 2, 9, profile.hair);
+      outlinedBox(cx - 7, cy - 15 + bob, 3, 10, profile.hair, INK);
+      outlinedBox(cx + 4, cy - 15 + bob, 3, 10, profile.hair, INK);
     } else if (profile.hairStyle === 'bun') {
-      px(cx - 2, cy - 19 + bob, 4, 3, profile.hair);
+      outlinedBox(cx - 3, cy - 22 + bob, 6, 4, profile.hair, INK);
     } else if (profile.hairStyle === 'messy') {
-      px(cx - 6, cy - 16 + bob, 2, 3, profile.hair);
-      px(cx + 4, cy - 16 + bob, 2, 2, profile.hair);
+      px(cx - 7, cy - 17 + bob, 2, 3, profile.hair);
+      px(cx + 5, cy - 17 + bob, 2, 3, profile.hair);
     }
 
-    // Olhos + acessórios
-    px(cx - 3, cy - 11 + bob, 2, 2, '#101116');
-    px(cx + 1, cy - 11 + bob, 2, 2, '#101116');
+    // Olhos piscando naturalmente
+    const blinking = ((tick + blinkOffset) % 150) > 144;
+    if (blinking) {
+      px(cx - 4, cy - 11 + bob, 3, 1, INK);
+      px(cx + 1, cy - 11 + bob, 3, 1, INK);
+    } else {
+      px(cx - 4, cy - 12 + bob, 2, 2, INK);
+      px(cx + 2, cy - 12 + bob, 2, 2, INK);
+      px(cx - 4, cy - 12 + bob, 1, 1, '#ffffff');
+      px(cx + 2, cy - 12 + bob, 1, 1, '#ffffff');
+    }
+    // Bochechas sutis
+    px(cx - 5, cy - 9 + bob, 2, 1, 'rgba(220,110,110,0.45)');
+    px(cx + 3, cy - 9 + bob, 2, 1, 'rgba(220,110,110,0.45)');
+
+    // Acessórios identificáveis
     if (profile.accessory === 'glasses') {
-      px(cx - 4, cy - 12 + bob, 4, 3, 'rgba(135,169,255,0.45)');
-      px(cx + 1, cy - 12 + bob, 4, 3, 'rgba(135,169,255,0.45)');
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.strokeRect(cx - 5.5, cy - 13.5 + bob, 4, 4);
+      ctx.strokeRect(cx + 0.5, cy - 13.5 + bob, 4, 4);
     } else if (profile.accessory === 'headset') {
-      px(cx - 6, cy - 13 + bob, 2, 5, '#e4b04c');
-      px(cx + 4, cy - 13 + bob, 2, 4, '#e4b04c');
+      px(cx - 7, cy - 14 + bob, 2, 5, '#e4b04c');
+      px(cx + 5, cy - 14 + bob, 2, 4, '#e4b04c');
     } else if (profile.accessory === 'visor') {
-      px(cx - 4, cy - 12 + bob, 8, 2, '#57c88e');
+      px(cx - 4, cy - 13 + bob, 8, 2, '#57c88e');
     }
 
-    // Nome abaixo do sprite
+    // Etiqueta de nome super legível
     ctx.font = 'bold 8px monospace';
     const label = String(name || '').toUpperCase();
-    const tw = label.length * 4.8;
-    px(cx - tw / 2 - 2, cy + 11, tw + 4, 9, 'rgba(7,8,13,0.78)');
-    ctx.fillStyle = state === 'boss' ? '#e49aa6' : '#f5f4f0';
+    const tw = Math.round(label.length * 5.2);
+    outlinedBox(cx - tw / 2 - 3, cy + 10, tw + 6, 11, state === 'boss' ? '#7a1b26' : '#1e191a', '#ffffff');
+    ctx.fillStyle = '#ffffff';
     ctx.fillText(label, cx - tw / 2, cy + 18);
 
-    // Balão de ação estilo Pixel Agents / Cubicle
+    // Balão de fala branco estilo Pixel Agents (legível de longe!)
     if (state !== 'boss') {
       const meta = STATE_META[state] || STATE_META.idle;
-      const floatY = (state === 'waiting_approval' || state === 'error') ? (tick % 28 < 14 ? -2 : 0) : 0;
-      const bx = cx - 9, by = cy - 30 + floatY;
-      px(bx, by, 18, 11, '#0c0d14');
-      ctx.strokeStyle = meta.color;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx + 0.5, by + 0.5, 17, 10);
-      px(cx - 1, by + 11, 2, 2, meta.color);
-      ctx.fillStyle = meta.color;
+      const bubbleText = (state === 'idle' && idleNote) ? idleNote : meta.short;
+      const bw = Math.max(30, Math.round(bubbleText.length * 5.0 + 10));
+      const floatY = (state === 'waiting_approval' || state === 'error') ? (tick % 26 < 13 ? -2 : 0) : 0;
+      const bx = Math.round(cx - bw / 2);
+      const by = cy - 34 + floatY;
+
+      outlinedBox(bx, by, bw, 12, meta.bg, meta.border);
+      px(cx - 1, by + 12, 3, 2, meta.border);
+      px(cx, by + 11, 1, 2, meta.bg);
+      ctx.fillStyle = meta.text;
       ctx.font = 'bold 7px monospace';
-      ctx.fillText(meta.icon, bx + (meta.icon.length === 1 ? 7 : 4), by + 8);
+      ctx.fillText(bubbleText, bx + 5, by + 8);
     }
   }
 
@@ -517,18 +578,17 @@ export function createPixelOffice(canvas, options = {}) {
         const spots = [{ x: 10, y: 19 }, { x: 15, y: 20 }, { x: 13, y: 10 }, { x: 22, y: 19 }, { x: 6, y: 10 }];
         const pick = spots[Math.floor(Math.random() * spots.length)];
         cat.path = bfsPath(cat.x / TILE, cat.y / TILE, pick.x, pick.y);
-        cat.wait = 160 + Math.floor(Math.random() * 180);
-        cat.sleeping = Math.random() < 0.35;
+        cat.wait = 140 + Math.floor(Math.random() * 160);
       }
     }
     const x = Math.round(cat.x), y = Math.round(cat.y);
-    px(x - 4, y + 3, 9, 2, 'rgba(0,0,0,0.35)');
-    px(x - 4, y - 1, 8, 4, '#d98a4e'); // corpo laranja
-    px(x + (cat.dir > 0 ? 2 : -5), y - 3, 4, 4, '#e69b5e'); // cabeça
-    px(x + (cat.dir > 0 ? 2 : -5), y - 4, 1, 1, '#e69b5e'); // orelha
-    px(x + (cat.dir > 0 ? 5 : -2), y - 4, 1, 1, '#e69b5e');
+    px(x - 5, y + 3, 10, 3, 'rgba(0,0,0,0.22)');
+    outlinedBox(x - 5, y - 2, 10, 6, '#e68c3e', INK);
+    outlinedBox(x + (cat.dir > 0 ? 2 : -6), y - 4, 6, 6, '#f2a154', INK);
+    px(x + (cat.dir > 0 ? 2 : -6), y - 5, 2, 2, '#f2a154');
+    px(x + (cat.dir > 0 ? 6 : -2), y - 5, 2, 2, '#f2a154');
     const tailWag = tick % 24 < 12 ? 0 : -1;
-    px(x + (cat.dir > 0 ? -6 : 4), y - 2 + tailWag, 2, 3, '#c4743b');
+    px(x + (cat.dir > 0 ? -7 : 5), y - 3 + tailWag, 2, 4, '#c77028');
   }
 
   function updateAndDrawEnvelopes() {
@@ -537,10 +597,10 @@ export function createPixelOffice(canvas, options = {}) {
       env.t += 0.025;
       if (env.t >= 1) { envelopes.splice(i, 1); continue; }
       const x = env.sx + (env.ex - env.sx) * env.t;
-      const y = env.sy + (env.ey - env.sy) * env.t - Math.sin(env.t * Math.PI) * 26;
-      px(x - 5, y - 3, 10, 7, '#f5f4f0');
-      px(x - 4, y - 2, 8, 1, '#8b1e29');
-      px(x - 2, y - 1, 4, 1, '#8b1e29');
+      const y = env.sy + (env.ey - env.sy) * env.t - Math.sin(env.t * Math.PI) * 28;
+      outlinedBox(x - 6, y - 4, 12, 8, '#ffffff', INK);
+      px(x - 4, y - 2, 8, 1, '#e63850');
+      px(x - 2, y - 1, 4, 1, '#e63850');
     }
   }
 
@@ -555,8 +615,23 @@ export function createPixelOffice(canvas, options = {}) {
           actor.x = tx; actor.y = ty;
           actor.path.shift();
         } else {
-          actor.x += (dx / d) * 1.5;
-          actor.y += (dy / d) * 1.5;
+          actor.x += (dx / d) * 1.35;
+          actor.y += (dy / d) * 1.35;
+        }
+      } else if (actor.state === 'idle') {
+        // Comportamento autônomo estilo Pixel Agents: agentes livres passeiam pelo escritório, pegam café ou voltam pra mesa
+        actor.wanderTimer = (actor.wanderTimer ?? 180) - 1;
+        if (actor.wanderTimer <= 0) {
+          const desk = DESKS[actor.id];
+          const choices = desk
+            ? [{ x: desk.seatX, y: desk.seatY, note: 'Na mesa' }, ...IDLE_SPOTS]
+            : IDLE_SPOTS;
+          const pick = choices[Math.floor(Math.random() * choices.length)];
+          actor.idleNote = pick.note || 'Livre';
+          actor.goalX = pick.x;
+          actor.goalY = pick.y;
+          actor.path = bfsPath(actor.x / TILE, actor.y / TILE, pick.x, pick.y);
+          actor.wanderTimer = 260 + Math.floor(Math.random() * 280);
         }
       }
     }
@@ -576,7 +651,8 @@ export function createPixelOffice(canvas, options = {}) {
         state: a.state,
         moving: a.path.length > 0,
         selected: selectedId === a.id,
-        task: a.currentTask
+        blinkOffset: a.blinkOffset || 0,
+        idleNote: a.idleNote || ''
       });
     }
     updateAndDrawEnvelopes();
@@ -588,7 +664,7 @@ export function createPixelOffice(canvas, options = {}) {
     const cx = ((event.clientX - r.left) / r.width) * canvas.width;
     const cy = ((event.clientY - r.top) / r.height) * canvas.height;
     for (const a of actors.values()) {
-      if (Math.hypot(a.x - cx, a.y - cy) < 20) {
+      if (Math.hypot(a.x - cx, a.y - cy) < 22) {
         selectedId = a.id;
         if (typeof options.onSelect === 'function') options.onSelect(a.id);
         break;

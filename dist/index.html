@@ -722,8 +722,40 @@
       .topbar-sub { display: none; }
     }
 
+    .guide-strip {
+      padding: 14px 16px;
+      background: linear-gradient(135deg, rgba(139, 30, 41, 0.14), rgba(20, 22, 32, 0.92));
+      border: 1px solid rgba(184, 74, 89, 0.35);
+      border-radius: 3px;
+      display: grid;
+      gap: 10px;
+    }
+    .guide-strip.hidden { display: none; }
+    .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .guide-head strong { font-size: 13px; font-weight: 600; }
+    .guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .guide-card {
+      padding: 10px 11px;
+      text-align: left;
+      background: rgba(7, 8, 13, 0.68);
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      display: grid;
+      gap: 3px;
+      transition: border-color .18s, transform .18s var(--ease);
+    }
+    .guide-card:hover { border-color: var(--crimson-line); transform: translateY(-1px); }
+    .guide-step { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #e89ca8; font-weight: 600; }
+    .guide-card strong { font-size: 12px; color: var(--ink); }
+    .guide-card small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .cubicle-frame { width: 100%; height: 420px; border: 0; border-radius: 2px; background: #0b0c12; display: none; }
+
+    @media (max-width: 900px) {
+      .guide-grid { grid-template-columns: 1fr 1fr; }
+    }
+
     @media (max-width: 600px) {
-      .form-grid, .score-strip, .quick-grid { grid-template-columns: 1fr; }
+      .form-grid, .score-strip, .quick-grid, .guide-grid { grid-template-columns: 1fr; }
       .topbar-actions .btn { padding: 7px 10px; font-size: 11px; }
       .modal-card { padding: 18px; }
     }
@@ -763,7 +795,7 @@
         </button>
         <button class="rail-action" id="checkUpdateBtn">
           <span id="updateBtnLabel">Atualizações</span>
-          <span class="pill-mini" id="statusVersion">v0.6.0</span>
+          <span class="pill-mini" id="statusVersion">v0.6.1</span>
         </button>
       </div>
     </aside>
@@ -779,7 +811,8 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button class="btn" id="openCubicleBtn" style="display:none;">Cubicle ↗</button>
+          <button class="btn" id="toggleGuideBtn">? Como usar</button>
+          <button class="btn" id="openCubicleBtn" style="display:none;">Cubicle HD ↗</button>
           <button class="btn" id="openCaptureBtn">Captar Empresas (Grátis)</button>
           <button class="btn primary" id="newLeadBtn">Novo lead / Workana <span>↗</span></button>
         </div>
@@ -798,8 +831,39 @@
       <section class="view active" id="viewOffice">
         <div class="office-layout">
           <div class="office-stage">
+            <!-- Guia rápido interativo em 4 passos -->
+            <div class="guide-strip" id="guideStrip">
+              <div class="guide-head">
+                <strong>Comece em 4 passos (clique em qualquer cartão para executar):</strong>
+                <button class="btn sm" id="hideGuideBtn">Ocultar guia</button>
+              </div>
+              <div class="guide-grid">
+                <button type="button" class="guide-card" id="step1Capture">
+                  <span class="guide-step">Passo 1 · Grátis</span>
+                  <strong>Captar empresas reais</strong>
+                  <small>Busca oficinas, lojas ou clínicas na sua cidade e audita o site delas.</small>
+                </button>
+                <button type="button" class="guide-card" id="step2Radar">
+                  <span class="guide-step">Passo 2 · WhatsApp</span>
+                  <strong>Aprovar e abordar</strong>
+                  <small>Revise o texto pronto com seu portfólio e clique em Abrir no WhatsApp.</small>
+                </button>
+                <button type="button" class="guide-card" id="step3Workana">
+                  <span class="guide-step">Passo 3 · Freelance</span>
+                  <strong>Vagas Workana / Upwork</strong>
+                  <small>Cole o texto de uma vaga e gere uma proposta sob medida para enviar.</small>
+                </button>
+                <button type="button" class="guide-card" id="step4Dev">
+                  <span class="guide-step">Passo 4 · Codex</span>
+                  <strong>Mandar tarefa ao Dev</strong>
+                  <small>Digite o que quer mudar no código e o agente Dev executa via Codex.</small>
+                </button>
+              </div>
+            </div>
+
             <div class="canvas-frame">
               <canvas id="officeCanvas" width="640" height="384"></canvas>
+              <iframe class="cubicle-frame" id="cubicleIframe" title="Cubicle Pixel Office"></iframe>
             </div>
             <div class="office-bar">
               <div class="legend">
@@ -809,7 +873,10 @@
                 <span><i style="background:#9b96a3"></i> livre</span>
                 <span><i style="background:#e63850"></i> erro</span>
               </div>
-              <span style="font-size:11px;color:var(--muted);" id="officeSyncTime">Sincronizando...</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn sm" id="switchCubicleViewBtn" style="display:none;">Ver Cubicle HD aqui</button>
+                <span style="font-size:11px;color:var(--muted);" id="officeSyncTime">Sincronizando...</span>
+              </div>
             </div>
 
             <!-- Spotlight intuitivo do agente selecionado -->
@@ -1338,6 +1405,7 @@
         const cubOn = Boolean(data.cubicle?.connected);
         $('#openCubicleBtn').style.display = cubOn ? 'inline-flex' : 'none';
         $('#modalOpenCubicleBtn').style.display = cubOn ? 'inline-flex' : 'none';
+        $('#switchCubicleViewBtn').style.display = cubOn ? 'inline-flex' : 'none';
 
         $('#railAgentList').innerHTML = (data.agents || []).map(a => `
           <button class="rail-agent ${a.id === selectedAgentId ? 'focused' : ''}" data-focus-agent="${esc(a.id)}" title="${esc(a.currentTask)}">
@@ -1531,6 +1599,49 @@
       };
       $('#openCubicleBtn').addEventListener('click', openCubicle);
       $('#modalOpenCubicleBtn').addEventListener('click', openCubicle);
+
+      // Alternar entre ZHEP Pixel Agents embutido e Cubicle HD (:3200) dentro do mesmo quadro
+      let showingCubicleEmbed = false;
+      $('#switchCubicleViewBtn').addEventListener('click', () => {
+        const frame = $('#cubicleIframe');
+        const canvasEl = $('#officeCanvas');
+        showingCubicleEmbed = !showingCubicleEmbed;
+        if (showingCubicleEmbed && officeData?.cubicle?.url) {
+          if (!frame.src) frame.src = officeData.cubicle.url;
+          canvasEl.style.display = 'none';
+          frame.style.display = 'block';
+          $('#switchCubicleViewBtn').textContent = 'Voltar p/ ZHEP Pixel';
+        } else {
+          frame.style.display = 'none';
+          canvasEl.style.display = 'block';
+          $('#switchCubicleViewBtn').textContent = 'Ver Cubicle HD aqui';
+        }
+      });
+
+      // Guia interativo de 4 passos (? Como usar)
+      const setGuideVisible = visible => {
+        $('#guideStrip').classList.toggle('hidden', !visible);
+        try { localStorage.setItem('zhep_guide_hidden', visible ? '0' : '1'); } catch {}
+      };
+      try {
+        if (localStorage.getItem('zhep_guide_hidden') === '1') $('#guideStrip').classList.add('hidden');
+      } catch {}
+      $('#hideGuideBtn').addEventListener('click', () => setGuideVisible(false));
+      $('#toggleGuideBtn').addEventListener('click', () => {
+        setView('office', '');
+        setGuideVisible($('#guideStrip').classList.contains('hidden'));
+      });
+      $('#step1Capture').addEventListener('click', () => $('#captureModal').classList.add('open'));
+      $('#step2Radar').addEventListener('click', () => setView('radar', ''));
+      $('#step3Workana').addEventListener('click', () => {
+        $('#leadSource').value = 'workana';
+        $('#leadModal').classList.add('open');
+      });
+      $('#step4Dev').addEventListener('click', () => {
+        $('#cmdOwner').value = 'dev';
+        $('#cmdPrompt').focus();
+        $('#cmdPrompt').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
 
       // ===== CENTRAL DE CONEXÕES & ATUALIZAÇÕES =====
       const openConnModal = () => {
