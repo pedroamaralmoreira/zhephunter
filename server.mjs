@@ -15,7 +15,7 @@ import {
   buildGoogleMapsSearchUrl,
   getCaptureCopy
 } from './lib/capture.mjs';
-import { getPublicCountryCatalog, resolveCountryProfile } from './lib/countries.mjs';
+import { getPublicCountryCatalog, resolveCountryProfile, detectExplicitAddressCountry } from './lib/countries.mjs';
 import { buildOfficeState } from './lib/office-state.mjs';
 import {
   dispatchAtlasTask,
@@ -156,7 +156,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.9.3';
 const DEMO_LEAD_IDS = new Set(['lead-auto-prime', 'lead-diesel-sul', 'lead-garage-11']);
 const MAX_BODY_BYTES = 1_048_576;
 
@@ -188,8 +188,16 @@ function healCorruptedSeed(db) {
       if (!lead.googleMapsUrl && clean.googleMapsUrl) { lead.googleMapsUrl = clean.googleMapsUrl; dirty = true; }
     }
 
-    // Auto-migração v0.9.2 para leads legados (país/locale, mercado, link Google Maps, redes sociais e textos antigos com cases forçados)
-    if (!lead.country || !lead.locale || !lead.market || !lead.lang) {
+    // Auto-migração v0.9.3 para leads legados (corrige endereços BR marcados como US, país/locale, link Google Maps, redes sociais e textos antigos)
+    const explicitAddrCountry = lead.source !== 'upwork' ? detectExplicitAddressCountry(lead.location || '') : null;
+    if (explicitAddrCountry && lead.country !== explicitAddrCountry) {
+      const fixedProf = resolveCountryProfile({ country: explicitAddrCountry });
+      lead.country = fixedProf.code;
+      lead.locale = fixedProf.locale;
+      lead.market = fixedProf.market;
+      lead.lang = fixedProf.lang;
+      dirty = true;
+    } else if (!lead.country || !lead.locale || !lead.market || !lead.lang) {
       const profile = lead.source === 'upwork'
         ? resolveCountryProfile({ country: lead.country || 'US', market: 'intl' })
         : resolveCountryProfile({ country: lead.country || '', location: lead.location || '', market: lead.market || 'auto' });
@@ -218,11 +226,12 @@ function healCorruptedSeed(db) {
       lead.reason = copy.socialOsm;
       dirty = true;
     }
-    if (
-      lead.status === 'Novo' &&
-      typeof lead.message === 'string' &&
-      (/\(como o case /i.test(lead.message) || /notei um ponto objetivo:\s*Contato público identificado:/i.test(lead.message))
-    ) {
+    const isOldAutoMsg = typeof lead.message === 'string' && (
+      /\(como o case /i.test(lead.message) ||
+      /notei um ponto objetivo:\s*(Contato público identificado|Perfil no Google Maps)/i.test(lead.message) ||
+      (lead.country && lead.country !== 'BR' && /^Olá, equipe da .+Analisei a presença digital de vocês/i.test(lead.message))
+    );
+    if (lead.status === 'Novo' && isOldAutoMsg) {
       lead.message = buildDraftMessage({
         name: lead.name,
         source: lead.source || 'manual',
@@ -963,6 +972,7 @@ const server = createServer(async (req, res) => {
         existingLeads: snapDb.leads,
         market: input.market || 'auto',
         onlyPotentials: input.onlyPotentials !== false,
+        onlyWithoutWebsite: input.onlyWithoutWebsite !== false,
         capturedBy: 'hunter'
       };
       let report;
@@ -1207,8 +1217,52 @@ const server = createServer(async (req, res) => {
       });
       return reply(res, 200, result);
     }
-    const leadMatch = url.pathname.match(/^\/api\/leads\/([^/]+)(?:\/(analyze))?$/);
+    if (req.method === 'POST' && url.pathname === '/api/leads/clear-with-site') {
+      const result = await withDbLock(async () => {
+        const db = await database();
+        const before = (db.leads || []).length;
+        db.leads = (db.leads || []).filter(l => {
+          if (l.status === 'Aprovado') return true;
+          if (l.source === 'workana' || l.source === 'upwork') return true;
+          const hasActiveSite = Boolean(l.website && String(l.website).trim()) && (!l.audit || (l.audit.hasWebsite !== false && l.audit.reachable !== false));
+          return !hasActiveSite;
+        });
+        const removed = before - db.leads.length;
+        await save(db);
+        return { ok: true, removed, remaining: db.leads.length };
+      });
+      return reply(res, 200, result);
+    }
+    const leadMatch = url.pathname.match(/^\/api\/leads\/([^/]+)(?:\/(analyze|regenerate-message))?$/);
     if (leadMatch) {
+      if (req.method === 'POST' && leadMatch[2] === 'regenerate-message') {
+        const regenerated = await withDbLock(async () => {
+          const db = await database();
+          const lead = db.leads.find(item => item.id === leadMatch[1]);
+          if (!lead) throw httpError(404, 'Lead não encontrado.');
+          const profile = resolveCountryProfile({ country: lead.country, location: lead.location, market: lead.market });
+          lead.country = profile.code;
+          lead.locale = profile.locale;
+          lead.market = profile.market;
+          lead.lang = lead.source === 'upwork' ? 'en' : profile.lang;
+          lead.message = buildDraftMessage({
+            name: lead.name,
+            source: lead.source || 'manual',
+            reason: lead.reason || '',
+            evidence: lead.evidence || [],
+            budget: lead.budget || '',
+            lang: lead.lang,
+            locale: lead.locale,
+            country: lead.country,
+            location: lead.location || '',
+            market: lead.market
+          });
+          lead.updatedAt = new Date().toISOString();
+          await save(db);
+          return lead;
+        });
+        return reply(res, 200, regenerated);
+      }
       if (req.method === 'GET' && !leadMatch[2]) {
         const db = await database();
         const lead = db.leads.find(item => item.id === leadMatch[1]);

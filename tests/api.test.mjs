@@ -103,6 +103,11 @@ console.log(replyText);
       res.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site Moderno</title></head><body><a href="https://wa.me/5547999999999">WhatsApp</a></body></html>');
       return;
     }
+    if (req.url === '/active-site-no-cta') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Milobras</title></head><body><h1>Remodelação</h1></body></html>');
+      return;
+    }
     if (req.url?.startsWith('/search?')) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       const parsedSearch = new URL(req.url, 'http://127.0.0.1');
@@ -186,15 +191,33 @@ console.log(replyText);
       const tq = String(jsonBody.textQuery || '').toLowerCase();
       if (tq.includes('lisboa') || tq.includes('portugal')) {
         res.end(JSON.stringify({
-          places: [{
-            id: 'gp-lisboa-1',
-            displayName: { text: 'Oficina Tejo Auto' },
-            formattedAddress: 'Av. Almirante Reis 80, Lisboa, Portugal',
-            internationalPhoneNumber: '+351 912 345 678',
-            rating: 4.8,
-            userRatingCount: 61,
-            googleMapsUri: 'https://maps.google.com/?cid=351000111'
-          }]
+          places: [
+            {
+              id: 'gp-lisboa-site-ativo',
+              displayName: { text: 'Milobras Já Tem Site' },
+              formattedAddress: 'Estr. de Paço de Arcos 66, 2735-308 Agualva-Cacém, Portugal',
+              websiteUri: `${fixtureBaseUrl}/active-site-no-cta`,
+              internationalPhoneNumber: '+351 21 242 8080',
+              rating: 4.8,
+              userRatingCount: 37
+            },
+            {
+              id: 'gp-leaked-br',
+              displayName: { text: 'Maxxial Engenharia Brasil' },
+              formattedAddress: 'R. São Carlos, 95 - Santa Mônica, Florianópolis - SC, 88035-420, Brazil',
+              rating: 4.9,
+              userRatingCount: 22
+            },
+            {
+              id: 'gp-lisboa-1',
+              displayName: { text: 'Oficina Tejo Auto' },
+              formattedAddress: 'Av. Almirante Reis 80, Lisboa, Portugal',
+              internationalPhoneNumber: '+351 912 345 678',
+              rating: 4.8,
+              userRatingCount: 61,
+              googleMapsUri: 'https://maps.google.com/?cid=351000111'
+            }
+          ]
         }));
         return;
       }
@@ -357,16 +380,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.2', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.3', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.9.2');
+  assert.equal(health.data.version, '0.9.3');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.9.2');
+  assert.equal(upd.data.currentVersion, '0.9.3');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
@@ -697,18 +720,19 @@ test('POST /api/capture/free filtra apenas potenciais clientes (Brasil + Interna
   assert.equal(cap2.data.createdCount, 0);
   assert.equal(cap2.data.skippedCount, 1);
 
-  // Captação Internacional (Miami, USA) com filtro rigoroso de 4 camadas + pitch em inglês + extração de WhatsApp/e-mail
-  const capIntl = await api('/api/capture/free', {
+  // Captação Internacional (Miami, USA): padrão onlyWithoutWebsite=true aceita só quem NÃO tem site próprio (Brickell = só Instagram) e descarta quem já tem site!
+  const capIntlStrict = await api('/api/capture/free', {
     method: 'POST',
     body: JSON.stringify({ query: 'auto repair', location: 'Miami, USA', market: 'intl', limit: 10, onlyPotentials: true })
   });
-  assert.equal(capIntl.status, 201);
-  assert.equal(capIntl.data.market, 'intl');
-  assert.equal(capIntl.data.lang, 'en');
-  assert.equal(capIntl.data.createdCount, 2);
-  assert.ok(capIntl.data.rejectedNonPotentialCount >= 4);
+  assert.equal(capIntlStrict.status, 201);
+  assert.equal(capIntlStrict.data.market, 'intl');
+  assert.equal(capIntlStrict.data.lang, 'en');
+  assert.equal(capIntlStrict.data.onlyWithoutWebsite, true);
+  assert.equal(capIntlStrict.data.createdCount, 1);
+  assert.ok(capIntlStrict.data.rejectedNonPotentialCount >= 5);
 
-  const brickell = capIntl.data.created.find(l => l.name === 'Brickell Family Auto');
+  const brickell = capIntlStrict.data.created.find(l => l.name === 'Brickell Family Auto');
   assert.ok(brickell);
   assert.equal(brickell.market, 'intl');
   assert.equal(brickell.lang, 'en');
@@ -718,7 +742,14 @@ test('POST /api/capture/free filtra apenas potenciais clientes (Brasil + Interna
   assert.ok(brickell.message.includes('https://zhep-dev.vercel.app'));
   assert.ok(brickell.googleMapsUrl.includes('google.com/maps/search'));
 
-  const classic = capIntl.data.created.find(l => l.name === 'Coral Gables Classic Motors');
+  // Modo opcional onlyWithoutWebsite=false também aceita sites sem HTTPS/sem mobile e extrai contato da página
+  const capIntlWeak = await api('/api/capture/free', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'auto repair', location: 'Miami, USA', market: 'intl', limit: 10, onlyPotentials: true, onlyWithoutWebsite: false })
+  });
+  assert.equal(capIntlWeak.status, 201);
+  assert.equal(capIntlWeak.data.createdCount, 1);
+  const classic = capIntlWeak.data.created.find(l => l.name === 'Coral Gables Classic Motors');
   assert.ok(classic);
   assert.equal(classic.phone, '+13055551234');
   assert.equal(classic.email, 'owner@miamiautorepair.io');
@@ -732,7 +763,7 @@ test('POST /api/capture/free filtra apenas potenciais clientes (Brasil + Interna
   assert.deepEqual(alertRes.data.channels, ['ntfy']);
 
   // Remove leads de teste captados para o teste do Modo Noturno validar captação nova
-  for (const lead of [...cap.data.created, ...capIntl.data.created]) {
+  for (const lead of [...cap.data.created, ...capIntlStrict.data.created, ...capIntlWeak.data.created]) {
     await api(`/api/leads/${lead.id}`, { method: 'DELETE' });
   }
 });
@@ -758,8 +789,8 @@ test('POST /api/overnight/start e GET /api/overnight/status executam Modo Noturn
   assert.equal(run.data.ok, true);
   assert.equal(run.data.status.phase, 'completed');
   assert.equal(run.data.status.stats.brCaptured, 1);
-  assert.equal(run.data.status.stats.intlCaptured, 2);
-  assert.ok(run.data.status.stats.rejectedNonPotentials >= 5);
+  assert.equal(run.data.status.stats.intlCaptured, 1);
+  assert.ok(run.data.status.stats.rejectedNonPotentials >= 6);
   assert.equal(run.data.status.stats.codexUsed, true);
   assert.ok(run.data.status.reportMarkdown.includes('https://zhep-dev.vercel.app'));
   assert.ok(run.data.status.reportMarkdown.includes('MOCK_CODEX_REPLY'));
@@ -769,7 +800,7 @@ test('POST /api/overnight/start e GET /api/overnight/status executam Modo Noturn
   assert.equal(statusRes.status, 200);
   assert.equal(statusRes.data.phase, 'completed');
   assert.equal(statusRes.data.running, false);
-  assert.equal(statusRes.data.capturedLeads.length, 3);
+  assert.equal(statusRes.data.capturedLeads.length, 2);
 
   // Garante que os títulos das entregas do Codex nunca vazam o prompt bruto gigante
   const officeAfter = await api('/api/office/state');
@@ -1044,7 +1075,7 @@ test('Google Maps Demo Key + Serper.dev (/maps) + fallback automático (/api/cap
   await api('/api/system/env', { method: 'POST', body: JSON.stringify({ GOOGLE_MAPS_API_KEY: 'quota-exhausted' }) });
   const capFallback = await api('/api/capture/smart', {
     method: 'POST',
-    body: JSON.stringify({ provider: 'auto', query: 'auto repair', location: 'Miami, USA', market: 'intl', limit: 5 })
+    body: JSON.stringify({ provider: 'auto', query: 'auto repair', location: 'Miami, USA', market: 'intl', limit: 5, onlyWithoutWebsite: false })
   });
   assert.equal(capFallback.status, 201);
   assert.equal(capFallback.data.provider, 'serper_maps');
@@ -1071,8 +1102,10 @@ test('Catálogo de países, abordagem nativa por país (PT-BR, PT-PT, ES, MX, FR
     assert.ok(codes.includes(code), `País ${code} deve existir no catálogo`);
   }
 
-  // 2) Resolução de país sem falsos positivos (ex.: Porto Alegre continua sendo BR, Lisboa é PT)
+  // 2) Resolução de país sem falsos positivos (ex.: Porto Alegre e Florianópolis - SC são BR; Boston, MA é US; Lisboa é PT)
   assert.equal(resolveCountryProfile({ location: 'Porto Alegre RS' }).code, 'BR');
+  assert.equal(resolveCountryProfile({ location: 'R. São Carlos, 95 - Santa Mônica, Florianópolis - SC, 88035-420, Brazil', market: 'intl' }).code, 'BR');
+  assert.equal(resolveCountryProfile({ location: 'Boston, MA', market: 'intl' }).code, 'US');
   assert.equal(resolveCountryProfile({ location: 'Lisboa' }).code, 'PT');
   assert.equal(resolveCountryProfile({ location: 'Madrid' }).code, 'ES');
   assert.equal(resolveCountryProfile({ location: 'Paris' }).code, 'FR');
@@ -1101,7 +1134,7 @@ test('Catálogo de países, abordagem nativa por país (PT-BR, PT-PT, ES, MX, FR
     assert.ok(!/Amaral Auto|BIOVIA|Tamarrado|PIBIC|CEAG/i.test(msg), `Abordagem de ${countryCode} não deve citar cases individuais`);
   }
 
-  // 4) Captação localizada por país selecionado (sem precisar digitar o país na cidade!)
+  // 4) Captação localizada por país: rejeita quem JÁ TEM site ativo (Milobras) E rejeita vazamento de outro país (Maxxial Brasil na busca de Portugal)!
   await api('/api/system/env', { method: 'POST', body: JSON.stringify({ GOOGLE_MAPS_API_KEY: 'demo-key-ok' }) });
   const capPt = await api('/api/capture/smart', {
     method: 'POST',
@@ -1110,7 +1143,10 @@ test('Catálogo de países, abordagem nativa por país (PT-BR, PT-PT, ES, MX, FR
   assert.equal(capPt.status, 201);
   assert.equal(capPt.data.country, 'PT');
   assert.equal(capPt.data.locale, 'pt-PT');
+  assert.equal(capPt.data.onlyWithoutWebsite, true);
   assert.equal(capPt.data.createdCount, 1);
+  assert.equal(capPt.data.rejectedNonPotentialCount, 2); // Milobras (já tem site) + Maxxial Brasil (fora de PT)
+  assert.equal(capPt.data.created[0].name, 'Oficina Tejo Auto');
   assert.equal(capPt.data.created[0].country, 'PT');
   assert.match(capPt.data.created[0].message, /Olá, equipa da Oficina Tejo Auto!/);
 
@@ -1135,7 +1171,74 @@ test('Catálogo de países, abordagem nativa por país (PT-BR, PT-PT, ES, MX, FR
   assert.equal(capFr.data.createdCount, 1);
   assert.match(capFr.data.created[0].message, /Bonjour à l'équipe de Garage Montmartre Auto/);
 
-  // 5) Launcher Windows prioriza Google Chrome antes do Microsoft Edge
+  // 5) Auto-cura v0.9.3 corrige lead BR marcado como US + regenera abordagem antiga PT-BR de lead em Portugal + clear-with-site + regenerate-message
+  const rawDb = JSON.parse(await readFile(dbPath, 'utf8'));
+  rawDb.leads.unshift(
+    {
+      id: 'lead-v091-milobras',
+      campaignId: 'camp-auto-itajai',
+      name: 'MILOBRAS Lisboa',
+      location: 'Estr. de Paço de Arcos 66, 2735-308 Agualva-Cacém, Portugal',
+      country: 'PT',
+      locale: 'pt-PT',
+      market: 'intl',
+      lang: 'pt',
+      source: 'google_places',
+      website: 'https://www.milobras.pt/',
+      audit: { hasWebsite: true, reachable: true, https: true, mobileFriendly: true },
+      status: 'Novo',
+      score: 74,
+      reason: 'Oportunidade de melhorar conversão.',
+      evidence: ['Perfil no Google Maps com 37 avaliações e nota 4.8.', 'Sem botão evidente de orçamento.'],
+      message: 'Olá, equipe da MILOBRAS Lisboa! Analisei a presença digital de vocês e notei um ponto objetivo: Perfil no Google Maps com 37 avaliações e nota 4.8.'
+    },
+    {
+      id: 'lead-v091-br-as-us',
+      campaignId: 'camp-auto-itajai',
+      name: 'Maxxial Engenharia',
+      location: 'R. São Carlos, 95 - Santa Mônica, Florianópolis - SC, 88035-420, Brazil',
+      country: 'US',
+      locale: 'en-US',
+      market: 'intl',
+      lang: 'en',
+      source: 'google_places',
+      website: '',
+      audit: { hasWebsite: false, reachable: false },
+      status: 'Novo',
+      score: 92,
+      reason: 'Negócio ativo no Google Maps sem site próprio.',
+      evidence: ['Não foi identificado um domínio próprio.'],
+      message: 'Hi Maxxial Engenharia team!'
+    }
+  );
+  await writeFile(dbPath, JSON.stringify(rawDb, null, 2), 'utf8');
+
+  const healedList = await api('/api/leads');
+  const healedMilobras = healedList.data.find(l => l.id === 'lead-v091-milobras');
+  assert.ok(healedMilobras);
+  assert.match(healedMilobras.message, /Olá, equipa da MILOBRAS Lisboa!/);
+  assert.ok(!healedMilobras.message.includes('Perfil no Google Maps'));
+
+  const healedBr = healedList.data.find(l => l.id === 'lead-v091-br-as-us');
+  assert.ok(healedBr);
+  assert.equal(healedBr.country, 'BR');
+  assert.equal(healedBr.market, 'br');
+  assert.equal(healedBr.lang, 'pt');
+
+  // Regerar abordagem via botão 1 clique
+  const regen = await api('/api/leads/lead-v091-br-as-us/regenerate-message', { method: 'POST' });
+  assert.equal(regen.status, 200);
+  assert.match(regen.data.message, /Olá, equipe da Maxxial Engenharia!/);
+
+  // Limpar em 1 clique leads Novos que já têm site ativo (remove MILOBRAS e Sunset, preserva Maxxial sem site!)
+  const clearedSites = await api('/api/leads/clear-with-site', { method: 'POST' });
+  assert.equal(clearedSites.status, 200);
+  assert.ok(clearedSites.data.removed >= 1);
+  const afterClear = await api('/api/leads');
+  assert.ok(!afterClear.data.some(l => l.id === 'lead-v091-milobras'), 'MILOBRAS (com site ativo) deve ser removido');
+  assert.ok(afterClear.data.some(l => l.id === 'lead-v091-br-as-us'), 'Maxxial (sem site) deve ser preservado');
+
+  // 6) Launcher Windows prioriza Google Chrome antes do Microsoft Edge
   const launcherPs1 = await readFile(path.join(process.cwd(), 'scripts', 'open-zhep-app.ps1'), 'utf8');
   const chromeIdx = launcherPs1.indexOf('chrome.exe');
   const edgeIdx = launcherPs1.indexOf('msedge.exe');
