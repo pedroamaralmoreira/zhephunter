@@ -723,35 +723,88 @@
     }
 
     .guide-strip {
-      padding: 14px 16px;
+      padding: 10px 14px;
       background: linear-gradient(135deg, rgba(139, 30, 41, 0.14), rgba(20, 22, 32, 0.92));
       border: 1px solid rgba(184, 74, 89, 0.35);
       border-radius: 3px;
       display: grid;
-      gap: 10px;
+      gap: 8px;
     }
     .guide-strip.hidden { display: none; }
     .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .guide-head strong { font-size: 13px; font-weight: 600; }
-    .guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .guide-head strong { font-size: 12px; font-weight: 600; }
+    .guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
     .guide-card {
-      padding: 10px 11px;
+      padding: 8px 10px;
       text-align: left;
       background: rgba(7, 8, 13, 0.68);
       border: 1px solid var(--hairline);
       border-radius: 3px;
       display: grid;
-      gap: 3px;
+      gap: 2px;
       transition: border-color .18s, transform .18s var(--ease);
     }
     .guide-card:hover { border-color: var(--crimson-line); transform: translateY(-1px); }
     .guide-step { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #e89ca8; font-weight: 600; }
     .guide-card strong { font-size: 12px; color: var(--ink); }
-    .guide-card small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .guide-card small { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
     .cubicle-frame { width: 100%; height: 420px; border: 0; border-radius: 2px; background: #0b0c12; display: none; }
+
+    .output-card {
+      margin: 0 18px 8px;
+      padding: 11px 12px;
+      background: rgba(20, 22, 32, 0.95);
+      border: 1px solid var(--hairline-strong);
+      border-left: 2px solid var(--ok);
+      border-radius: 3px;
+      display: none;
+      gap: 6px;
+    }
+    .output-card.visible { display: grid; }
+    .output-card.err { border-left-color: var(--red); }
+    .output-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .output-title { font-size: 11px; font-weight: 600; color: var(--ink); }
+    .output-body {
+      max-height: 165px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e4e0ea;
+      font-family: "Manrope", system-ui, sans-serif;
+    }
+    .output-modal-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #ece8f0;
+      background: #0a0b12;
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      padding: 14px 16px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+    .setup-checklist {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      background: rgba(139, 30, 41, 0.09);
+      border: 1px solid rgba(184, 74, 89, 0.30);
+      border-radius: 3px;
+    }
+    .check-item { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #ded9e3; }
+    .check-item.done { color: #b7e4ca; }
+    .btn.danger { border-color: rgba(230, 56, 80, 0.45); color: #ff99a7; }
+    .btn.danger:hover { background: rgba(230, 56, 80, 0.16); color: #fff; }
 
     @media (max-width: 900px) {
       .guide-grid { grid-template-columns: 1fr 1fr; }
+      .setup-checklist { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 600px) {
@@ -795,7 +848,7 @@
         </button>
         <button class="rail-action" id="checkUpdateBtn">
           <span id="updateBtnLabel">Atualizações</span>
-          <span class="pill-mini" id="statusVersion">v0.6.1</span>
+          <span class="pill-mini" id="statusVersion">v0.7.0</span>
         </button>
       </div>
     </aside>
@@ -855,8 +908,8 @@
                 </button>
                 <button type="button" class="guide-card" id="step4Dev">
                   <span class="guide-step">Passo 4 · Codex</span>
-                  <strong>Mandar tarefa ao Dev</strong>
-                  <small>Digite o que quer mudar no código e o agente Dev executa via Codex.</small>
+                  <strong>Mandar tarefa à equipe</strong>
+                  <small>Digite o que quer e qualquer um dos 5 agentes executa via Codex.</small>
                 </button>
               </div>
             </div>
@@ -889,31 +942,34 @@
                 </div>
                 <div class="spotlight-task" id="spotTask">Clique em qualquer agente no escritório para ver o que ele está fazendo ou enviar uma tarefa.</div>
               </div>
-              <button class="btn sm" id="spotAssignBtn">Mandar tarefa para Atlas ↗</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn sm" id="spotResetBtn" style="display:none;">Limpar erro</button>
+                <button class="btn sm" id="spotAssignBtn">Mandar tarefa para Atlas ↗</button>
+              </div>
             </div>
           </div>
 
           <!-- Central de Comando Real -->
           <div class="command-dock">
             <div class="dock-section">
-              <div class="section-kicker" style="margin:0;">DAR ORDEM PARA A EQUIPE</div>
+              <div class="section-kicker" style="margin:0;">DAR ORDEM PARA A EQUIPE (IA REAL)</div>
               <form class="cmd-form" id="commandForm">
-                <input class="field-in" id="cmdPrompt" required placeholder="Descreva o que você quer que o agente faça..." />
+                <input class="field-in" id="cmdPrompt" required placeholder="Ex.: Revise o código ou monte estratégia comercial..." />
                 <div class="cmd-row">
                   <select class="field-in" id="cmdOwner">
-                    <option value="dev">Dev (código via Codex)</option>
-                    <option value="atlas">Atlas (planejar tarefa)</option>
-                    <option value="hunter">Hunter (prospecção)</option>
-                    <option value="sentinel">Sentinel (testes e QA)</option>
-                    <option value="scribe">Scribe (documentação)</option>
+                    <option value="dev">Dev (código e arquivos via Codex)</option>
+                    <option value="atlas">Atlas (gerente e diagnóstico via Codex)</option>
+                    <option value="hunter">Hunter (comercial e pitches via Codex)</option>
+                    <option value="sentinel">Sentinel (revisão e QA via Codex)</option>
+                    <option value="scribe">Scribe (docs e propostas via Codex)</option>
                   </select>
                   <button class="btn primary" type="submit" id="cmdSubmitBtn">Enviar ↗</button>
                 </div>
               </form>
               <div class="prompt-chips">
-                <button type="button" class="chip-btn" data-preset-owner="dev" data-preset-text="Revisar responsividade e bugs no projeto">Revisar código</button>
-                <button type="button" class="chip-btn" data-preset-owner="atlas" data-preset-text="Organizar prioridades comerciais desta semana">Planejar semana</button>
-                <button type="button" class="chip-btn" data-preset-owner="hunter" data-preset-text="Preparar campanha para oficinas em Itajaí">Nova campanha</button>
+                <button type="button" class="chip-btn" data-preset-owner="atlas" data-preset-text="Analise o estado atual do ZHEP Studio e me diga em 3 passos práticos o que priorizar hoje">Diagnosticar app</button>
+                <button type="button" class="chip-btn" data-preset-owner="dev" data-preset-text="Revise os arquivos principais do ZHEP Studio e sugira melhorias práticas">Revisar código</button>
+                <button type="button" class="chip-btn" data-preset-owner="hunter" data-preset-text="Crie 3 variações curtas de abordagem no WhatsApp para oficinas e clínicas">Roteiro WhatsApp</button>
               </div>
             </div>
 
@@ -939,11 +995,24 @@
               </div>
             </div>
 
-            <div class="dock-section" style="padding-bottom:8px;border-bottom:0;">
+            <!-- Resposta completa mais recente da equipe -->
+            <div class="output-card" id="latestOutputCard">
+              <div class="output-head">
+                <span class="output-title" id="latestOutputTitle">Última entrega</span>
+                <div style="display:flex;gap:5px;">
+                  <button class="btn sm" type="button" id="copyOutputBtn">Copiar</button>
+                  <button class="btn sm" type="button" id="expandOutputBtn">Expandir</button>
+                </div>
+              </div>
+              <div class="output-body" id="latestOutputBody"></div>
+            </div>
+
+            <div class="dock-section" style="padding:10px 18px 6px;border-bottom:0;display:flex;align-items:center;justify-content:space-between;">
               <div class="section-kicker" style="margin:0;">REGISTRO AO VIVO</div>
+              <button class="btn sm" id="resetErrorsBtn" style="display:none;padding:3px 8px;font-size:10px;">Limpar erros</button>
             </div>
             <div class="log-feed" id="agentLogFeed">
-              <div class="log-entry">Pronto para operar. Use uma ação rápida acima ou digite uma tarefa para um agente.</div>
+              <div class="log-entry">Pronto para operar. Use uma ação rápida acima ou digite uma tarefa para qualquer um dos 5 agentes.</div>
             </div>
           </div>
         </div>
@@ -957,6 +1026,7 @@
             <span><strong id="priorityMetric">0</strong> prioritários</span>
             <span><strong class="warn" id="pendingMetric">0</strong> aguardando você</span>
             <span><strong class="ok" id="approvedMetric">0</strong> aprovados</span>
+            <button class="btn sm" id="clearDemoBtn" style="display:none;">Limpar 3 exemplos</button>
           </div>
           <div class="case-tabs" id="caseFilterBar">
             <button class="case-tab active" data-case="">Todos</button>
@@ -984,19 +1054,95 @@
     </div>
   </div>
 
-  <!-- MODAL: CENTRAL DE CONEXÕES & CHAVES (sem abrir janela duplicada!) -->
-  <div class="modal" id="connectionsModal">
-    <div class="modal-card">
+  <!-- MODAL: RESPOSTA COMPLETA DO AGENTE -->
+  <div class="modal" id="outputModal">
+    <div class="modal-card" style="width:min(760px, 100%);">
       <div class="modal-head">
         <div>
-          <div class="section-kicker" style="margin:0;">CENTRAL DE CONEXÕES</div>
-          <h2>Agentes e Integrações</h2>
+          <div class="section-kicker" style="margin:0;" id="outputModalAgent">ENTREGA DA EQUIPE</div>
+          <h2 id="outputModalTitle">Resposta do agente</h2>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn sm" id="copyOutputModalBtn">Copiar texto</button>
+          <button class="btn sm" id="closeOutputModal">Fechar</button>
+        </div>
+      </div>
+      <div class="output-modal-body" id="outputModalBody" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CENTRAL DE CONEXÕES & CHAVES (sem abrir janela duplicada!) -->
+  <div class="modal" id="connectionsModal">
+    <div class="modal-card" style="width:min(640px, 100%);">
+      <div class="modal-head">
+        <div>
+          <div class="section-kicker" style="margin:0;">CENTRAL DE CONFIGURAÇÃO &amp; DIAGNÓSTICO</div>
+          <h2>Agentes, Perfil e Integrações</h2>
         </div>
         <button class="btn sm" id="closeConnectionsModal">Fechar</button>
       </div>
-      <p>Tudo que é essencial funciona <strong>100% de graça e sem cartão</strong>. Os status atualizam sozinhos sem reabrir o programa.</p>
+      <p>Tudo que é essencial funciona <strong>100% de graça e sem cartão</strong>. Veja abaixo o checklist automático do que já está pronto e o que pode ser ativado em 1 clique.</p>
+
+      <div class="setup-checklist" id="setupChecklist"></div>
 
       <div class="conn-list">
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotProfile" style="background:#57c88e"></span> Perfil da sua Agência (ZHEP DEV) <span class="pill-mini" id="lblProfile">padrão</span></div>
+              <div class="conn-desc">Sua cidade padrão preenche a captação grátis automaticamente e o link do portfólio entra pronto nas propostas.</div>
+            </div>
+          </div>
+          <form class="form-grid" id="profileForm">
+            <div class="fg"><input class="field-in" id="profOwnerInput" placeholder="Seu nome (ex.: Pedro)" /></div>
+            <div class="fg"><input class="field-in" id="profCityInput" placeholder="Sua cidade (ex.: Itajaí SC)" /></div>
+            <div class="fg wide" style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input class="field-in" style="flex:1;min-width:200px;" id="profPortfolioInput" placeholder="Link do seu portfólio (ex.: https://zhep-dev.vercel.app)" />
+              <button class="btn sm primary" type="submit">Salvar perfil</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotCodex" style="background:#6f6a78"></span> Codex CLI (OpenAI) <span class="pill-mini" id="lblCodex">verificando</span></div>
+              <div class="conn-desc">Alimenta todos os 5 agentes (Dev, Atlas, Hunter, Sentinel e Scribe) com respostas reais direto aqui dentro.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm" id="testCodexBtn" type="button">Testar Codex</button>
+              <button class="btn sm primary" data-connect="codex">Conectar Codex</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotPaperclip" style="background:#6f6a78"></span> Paperclip (:3100) <span class="pill-mini" id="lblPaperclip">offline</span></div>
+              <div class="conn-desc" id="descPaperclip">Orquestrador de tarefas e empresa ZHEP DEV no disco E:.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm primary" id="syncPaperclipBtn" type="button" style="display:none;">Criar equipe ZHEP</button>
+              <button class="btn sm" id="openPaperclipBtn" type="button" style="display:none;">Abrir ↗</button>
+              <button class="btn sm" data-connect="paperclip">Iniciar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-top">
+            <div>
+              <div class="conn-title"><span class="dot" id="dotCubicle" style="background:#6f6a78"></span> Cubicle (:3200) <span class="pill-mini" id="lblCubicle">offline</span></div>
+              <div class="conn-desc">Escritório pixel HD extra conectado aos seus 5 agentes da ZHEP DEV.</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn sm" data-connect="cubicle">Iniciar Cubicle</button>
+              <button class="btn sm" id="modalOpenCubicleBtn" style="display:none;">Abrir ↗</button>
+            </div>
+          </div>
+        </div>
+
         <div class="conn-card">
           <div class="conn-top">
             <div>
@@ -1033,39 +1179,6 @@
             <input class="field-in" id="tgChatInput" placeholder="TELEGRAM_CHAT_ID" />
             <button class="btn sm" type="submit">Salvar</button>
           </form>
-        </div>
-
-        <div class="conn-card">
-          <div class="conn-top">
-            <div>
-              <div class="conn-title"><span class="dot" id="dotCodex" style="background:#6f6a78"></span> Codex CLI (OpenAI) <span class="pill-mini" id="lblCodex">verificando</span></div>
-              <div class="conn-desc">Permite ao agente Dev alterar código e executar tarefas reais no repositório.</div>
-            </div>
-            <button class="btn sm primary" data-connect="codex">Conectar Codex</button>
-          </div>
-        </div>
-
-        <div class="conn-card">
-          <div class="conn-top">
-            <div>
-              <div class="conn-title"><span class="dot" id="dotPaperclip" style="background:#6f6a78"></span> Paperclip (:3100) <span class="pill-mini" id="lblPaperclip">offline</span></div>
-              <div class="conn-desc">Orquestrador opcional de tarefas da equipe virtual no disco E:.</div>
-            </div>
-            <button class="btn sm" data-connect="paperclip">Configurar / Iniciar</button>
-          </div>
-        </div>
-
-        <div class="conn-card">
-          <div class="conn-top">
-            <div>
-              <div class="conn-title"><span class="dot" id="dotCubicle" style="background:#6f6a78"></span> Cubicle (:3200) <span class="pill-mini" id="lblCubicle">offline</span></div>
-              <div class="conn-desc">Escritório pixel extra conectado aos seus 5 agentes da ZHEP DEV.</div>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn sm" data-connect="cubicle">Iniciar Cubicle</button>
-              <button class="btn sm" id="modalOpenCubicleBtn" style="display:none;">Abrir ↗</button>
-            </div>
-          </div>
         </div>
 
         <details class="conn-card">
@@ -1123,10 +1236,14 @@
             <input class="field-in" id="leadLocation" placeholder="Itajaí · 4 km ou Remoto" />
           </div>
           <div class="fg">
+            <label for="leadPhone">WhatsApp / Telefone (opcional)</label>
+            <input class="field-in" id="leadPhone" placeholder="Ex.: 47 99999-9999" />
+          </div>
+          <div class="fg">
             <label for="leadWebsite">Site ou link da vaga</label>
             <input class="field-in" id="leadWebsite" placeholder="https://..." />
           </div>
-          <div class="fg wide">
+          <div class="fg">
             <label for="leadBudget">Orçamento estimado (opcional)</label>
             <input class="field-in" id="leadBudget" placeholder="Ex.: R$ 2.500 - R$ 4.000" />
           </div>
@@ -1203,7 +1320,10 @@
       let selectedLeadId = null;
       let selectedAgentId = 'atlas';
       let officeData = null;
+      let connectionsData = null;
       let latestUpdateInfo = null;
+      let lastSeenOutputId = null;
+      let cityUserEdited = false;
 
       const $ = s => document.querySelector(s);
       const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[c]));
@@ -1224,7 +1344,7 @@
         t.textContent = msg;
         t.classList.add('show');
         clearTimeout(window._t);
-        window._t = setTimeout(() => t.classList.remove('show'), 3800);
+        window._t = setTimeout(() => t.classList.remove('show'), 4200);
       }
 
       function toggleDrawer(open) {
@@ -1240,6 +1360,11 @@
         }
       });
 
+      function currentDisplayedOutput() {
+        if (!officeData) return null;
+        return officeData.outputs?.[selectedAgentId] || officeData.latestOutput || null;
+      }
+
       function renderSpotlight() {
         const ag = (officeData?.agents || []).find(a => a.id === selectedAgentId) || officeData?.agents?.[0];
         if (!ag) return;
@@ -1248,6 +1373,7 @@
         $('#spotState').textContent = STATE_LABELS[ag.state] || ag.state;
         $('#spotTask').textContent = ag.currentTask || 'Aguardando nova tarefa.';
         $('#spotAssignBtn').textContent = `Mandar tarefa para ${ag.name} ↗`;
+        $('#spotResetBtn').style.display = ag.state === 'error' ? 'inline-flex' : 'none';
       }
 
       function visibleLeads() {
@@ -1303,6 +1429,7 @@
         const approved = allLeads.filter(l => l.status === 'Aprovado').length;
         const pending = allLeads.filter(l => l.status === 'Novo').length;
         const free = allLeads.filter(l => l.source === 'workana' || l.source === 'upwork').length;
+        const demoCount = allLeads.filter(l => ['lead-auto-prime', 'lead-diesel-sul', 'lead-garage-11'].includes(l.id)).length;
 
         $('#totalMetric').textContent = total;
         $('#priorityMetric').textContent = prio;
@@ -1312,12 +1439,18 @@
         $('#navTotalCount').textContent = total;
         $('#navApprovedCount').textContent = approved;
         $('#navFreelanceCount').textContent = free;
+
+        const clearBtn = $('#clearDemoBtn');
+        if (clearBtn) {
+          clearBtn.style.display = demoCount > 0 ? 'inline-flex' : 'none';
+          clearBtn.textContent = `Limpar ${demoCount} exemplo(s)`;
+        }
       }
 
       function renderLeads() {
         const list = visibleLeads();
         if (!list.length) {
-          $('#leadList').innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12px;">Nenhum lead encontrado neste filtro.</div>';
+          $('#leadList').innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12px;">Nenhum lead encontrado neste filtro. Clique em <strong>Captar Empresas (Grátis)</strong> para buscar clientes reais na sua cidade!</div>';
           selectedLeadId = null;
           return;
         }
@@ -1342,7 +1475,7 @@
       function renderDetails() {
         const l = visibleLeads().find(item => item.id === selectedLeadId);
         if (!l) {
-          $('#details').innerHTML = '<div style="color:var(--muted);font-size:13px;">Selecione um lead na lista para abrir o dossiê completo.</div>';
+          $('#details').innerHTML = '<div style="color:var(--muted);font-size:13px;">Selecione um lead na lista ou clique em <strong>Captar Empresas (Grátis)</strong> para adicionar clientes reais.</div>';
           return;
         }
 
@@ -1362,8 +1495,9 @@
               <div class="dossier-loc">${esc(l.location)}${l.phone ? ` · ${esc(l.phone)}` : ''}${l.website ? ` · <a href="${esc(l.website)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">${esc(l.website)}</a>` : ''}${l.url ? ` · <a href="${esc(l.url)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Ver mapa/link ↗</a>` : ''}</div>
               <div class="dossier-tags">${chips.join('')}</div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               ${l.website ? '<button class="btn sm" id="reauditBtn">Reauditar site</button>' : ''}
+              <button class="btn sm danger" id="deleteLeadBtn">Excluir</button>
               <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}" style="padding:6px 10px;font-size:11px;">${esc(l.status)}</span>
             </div>
           </div>
@@ -1407,6 +1541,9 @@
         $('#modalOpenCubicleBtn').style.display = cubOn ? 'inline-flex' : 'none';
         $('#switchCubicleViewBtn').style.display = cubOn ? 'inline-flex' : 'none';
 
+        const hasError = (data.agents || []).some(a => a.state === 'error');
+        $('#resetErrorsBtn').style.display = hasError ? 'inline-flex' : 'none';
+
         $('#railAgentList').innerHTML = (data.agents || []).map(a => `
           <button class="rail-agent ${a.id === selectedAgentId ? 'focused' : ''}" data-focus-agent="${esc(a.id)}" title="${esc(a.currentTask)}">
             <span class="rail-agent-left">
@@ -1418,6 +1555,29 @@
         `).join('');
 
         renderSpotlight();
+
+        // Notificação automática quando uma nova resposta de agente termina em segundo plano
+        if (data.latestOutput?.id && data.latestOutput.id !== lastSeenOutputId) {
+          lastSeenOutputId = data.latestOutput.id;
+          if (window._zhepOfficeBooted) {
+            const agName = String(data.latestOutput.agentId || 'Agente').toUpperCase();
+            toast(data.latestOutput.ok
+              ? `${agName} concluiu a tarefa! Veja a resposta em "Última entrega".`
+              : `${agName} reportou um aviso — veja detalhes em "Última entrega".`);
+          }
+        }
+        window._zhepOfficeBooted = true;
+
+        const out = currentDisplayedOutput();
+        const card = $('#latestOutputCard');
+        if (out && out.text) {
+          card.classList.add('visible');
+          card.classList.toggle('err', !out.ok);
+          $('#latestOutputTitle').textContent = `${String(out.agentId || 'EQUIPE').toUpperCase()} · ${out.title || 'Última entrega'}`;
+          $('#latestOutputBody').textContent = out.text;
+        } else {
+          card.classList.remove('visible');
+        }
 
         if (Array.isArray(data.logs) && data.logs.length) {
           $('#agentLogFeed').innerHTML = data.logs.map(log => `
@@ -1435,6 +1595,8 @@
       async function pollConnections() {
         try {
           const c = await api('/api/system/connections');
+          connectionsData = c;
+
           const setBadge = (dotSel, lblSel, on, onText, offText) => {
             const dot = $(dotSel);
             const el = $(lblSel);
@@ -1443,13 +1605,56 @@
             el.textContent = on ? onText : offText;
             el.className = on ? 'pill-mini ok' : 'pill-mini';
           };
+
+          // Checklist visual do que está pronto vs o que falta
+          if (Array.isArray(c.setupChecklist)) {
+            $('#setupChecklist').innerHTML = c.setupChecklist.map(item => `
+              <div class="check-item ${item.done ? 'done' : ''}">
+                <span style="color:${item.done ? '#57c88e' : '#e4b04c'};font-weight:700;">${item.done ? '✓' : '○'}</span>
+                <span>${esc(item.label)}</span>
+              </div>
+            `).join('');
+          }
+
+          // Perfil da agência (sem sobrescrever se usuário estiver digitando)
+          if (c.profile) {
+            if (document.activeElement !== $('#profOwnerInput') && !$('#profOwnerInput').value) {
+              $('#profOwnerInput').value = c.profile.ownerName || 'Pedro';
+            }
+            if (document.activeElement !== $('#profCityInput') && !$('#profCityInput').value) {
+              $('#profCityInput').value = c.profile.defaultCity || 'Itajaí SC';
+            }
+            if (document.activeElement !== $('#profPortfolioInput') && !$('#profPortfolioInput').value && c.profile.portfolioUrl) {
+              $('#profPortfolioInput').value = c.profile.portfolioUrl;
+            }
+            if (!cityUserEdited && c.profile.defaultCity && document.activeElement !== $('#capLocation')) {
+              $('#capLocation').value = c.profile.defaultCity;
+            }
+            setBadge('#dotProfile', '#lblProfile', Boolean(c.profile.portfolioUrl), `${c.profile.defaultCity} · ativo`, `${c.profile.defaultCity}`);
+          }
+
           setBadge('#dotNtfy', '#lblNtfy', c.ntfy?.connected, c.ntfy?.topic ? `ativo (${c.ntfy.topic})` : 'ativo', 'opcional');
           setBadge('#dotTelegram', '#lblTelegram', c.telegram?.connected, 'conectado', 'opcional');
           setBadge('#dotCodex', '#lblCodex', c.codex.connected, 'conectado', 'falta login');
-          setBadge('#dotPaperclip', '#lblPaperclip', c.paperclip.connected, 'online', c.paperclip.initialized ? 'parado' : 'não iniciado');
           setBadge('#dotCubicle', '#lblCubicle', c.cubicle.connected, 'online', 'offline');
           setBadge('#dotPlaces', '#lblPlaces', c.googlePlaces.connected, 'chave ativa', 'opcional');
           setBadge('#dotWpp', '#lblWpp', c.whatsapp.connected, 'conectado', 'opcional');
+
+          // Paperclip: online + status de criação da empresa ZHEP DEV e dos 5 agentes
+          const pcLabel = c.paperclip.connected
+            ? (c.paperclip.provisioned
+              ? `online · ${c.paperclip.agentCount} agentes`
+              : (c.paperclip.company ? `online · ${c.paperclip.agentCount}/5 agentes` : 'online · falta criar equipe'))
+            : (c.paperclip.initialized ? 'parado' : 'não iniciado');
+          setBadge('#dotPaperclip', '#lblPaperclip', c.paperclip.connected, pcLabel, pcLabel);
+          $('#openPaperclipBtn').style.display = c.paperclip.connected ? 'inline-flex' : 'none';
+          $('#syncPaperclipBtn').style.display = c.paperclip.connected ? 'inline-flex' : 'none';
+          $('#syncPaperclipBtn').textContent = c.paperclip.provisioned ? 'Ressincronizar equipe' : 'Criar equipe ZHEP';
+          $('#descPaperclip').textContent = c.paperclip.provisioned
+            ? `Empresa "${c.paperclip.company?.name || 'ZHEP DEV'}" ativa com ${c.paperclip.agentCount} agentes sincronizados.`
+            : (c.paperclip.connected
+              ? 'Paperclip online! Clique em "Criar equipe ZHEP" para cadastrar a ZHEP DEV e os 5 agentes automaticamente.'
+              : 'Orquestrador de tarefas e empresa ZHEP DEV no disco E:.');
 
           const activeCount = [true, c.codex.connected, c.ntfy?.connected || c.telegram?.connected || c.whatsapp.connected, c.paperclip.connected, c.cubicle.connected].filter(Boolean).length;
           const pill = $('#connSummaryPill');
@@ -1516,15 +1721,48 @@
         renderDetails();
       });
       $('#backToListBtn').addEventListener('click', () => $('#radarSplit').classList.remove('mobile-detail'));
+      $('#capLocation').addEventListener('input', () => { cityUserEdited = true; });
 
-      // ===== SPOTLIGHT & PRESETS =====
+      // ===== SPOTLIGHT, OUTPUT MODAL & PRESETS =====
       $('#spotAssignBtn').addEventListener('click', () => {
         $('#cmdOwner').value = selectedAgentId;
         $('#cmdPrompt').focus();
         $('#cmdPrompt').scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
 
-      document.querySelectorAll('.chip-btn').forEach(btn => {
+      const resetErrors = async (agentId = 'all') => {
+        try {
+          await api('/api/agents/reset', { method: 'POST', body: JSON.stringify({ agentId }) });
+          await pollOffice();
+          toast('Status dos agentes limpo!');
+        } catch (err) { toast(err.message); }
+      };
+      $('#spotResetBtn').addEventListener('click', () => resetErrors(selectedAgentId));
+      $('#resetErrorsBtn').addEventListener('click', () => resetErrors('all'));
+
+      $('#copyOutputBtn').addEventListener('click', async () => {
+        const out = currentDisplayedOutput();
+        if (!out?.text) return;
+        await navigator.clipboard.writeText(out.text).catch(() => {});
+        toast('Resposta copiada!');
+      });
+
+      $('#expandOutputBtn').addEventListener('click', () => {
+        const out = currentDisplayedOutput();
+        if (!out) return;
+        $('#outputModalAgent').textContent = `ENTREGA · ${String(out.agentId || 'EQUIPE').toUpperCase()}`;
+        $('#outputModalTitle').textContent = out.title || 'Resposta do agente';
+        $('#outputModalBody').textContent = out.text || '';
+        $('#outputModal').classList.add('open');
+      });
+      $('#closeOutputModal').addEventListener('click', () => $('#outputModal').classList.remove('open'));
+      $('#outputModal').addEventListener('click', e => { if (e.target.id === 'outputModal') $('#outputModal').classList.remove('open'); });
+      $('#copyOutputModalBtn').addEventListener('click', async () => {
+        await navigator.clipboard.writeText($('#outputModalBody').textContent || '').catch(() => {});
+        toast('Resposta completa copiada!');
+      });
+
+      document.querySelectorAll('.chip-btn[data-preset-owner]').forEach(btn => {
         btn.addEventListener('click', () => {
           $('#cmdOwner').value = btn.dataset.presetOwner;
           $('#cmdPrompt').value = btn.dataset.presetText;
@@ -1532,7 +1770,7 @@
         });
       });
 
-      // ===== AÇÕES REAIS DOS AGENTES =====
+      // ===== AÇÕES REAIS DOS AGENTES (TODOS OS 5 EXECUTAM VIA CODEX ASSÍNCRONO!) =====
       $('#commandForm').addEventListener('submit', async e => {
         e.preventDefault();
         const prompt = $('#cmdPrompt').value.trim();
@@ -1542,15 +1780,14 @@
         const btn = $('#cmdSubmitBtn');
         btn.disabled = true;
         try {
+          selectedAgentId = owner;
+          pixelOffice.setSelected(owner);
           pixelOffice.dispatchTask('atlas', owner);
-          if (owner === 'dev') {
-            toast('Dev recebeu a tarefa — iniciando Codex CLI...');
-            const res = await api('/api/agents/dev/run', { method: 'POST', body: JSON.stringify({ prompt }) });
-            toast(res.summary);
-          } else {
-            await api('/api/agents/atlas/dispatch', { method: 'POST', body: JSON.stringify({ title: prompt, owner }) });
-            toast(`Atlas enviou a tarefa para ${owner.toUpperCase()}!`);
-          }
+          const res = await api('/api/agents/run', {
+            method: 'POST',
+            body: JSON.stringify({ owner, prompt, async: true })
+          });
+          toast(res.summary || `${owner.toUpperCase()} iniciou a tarefa!`);
           $('#cmdPrompt').value = '';
           await pollOffice();
         } catch (err) {
@@ -1594,11 +1831,56 @@
 
       $('#goRadarBtn').addEventListener('click', () => setView('radar', ''));
 
+      $('#clearDemoBtn').addEventListener('click', async () => {
+        try {
+          const res = await api('/api/leads/clear-demo', { method: 'POST' });
+          await syncAll();
+          toast(`${res.removed} lead(s) de exemplo removidos!`);
+        } catch (err) { toast(err.message); }
+      });
+
       const openCubicle = () => {
         if (officeData?.cubicle?.url) window.open(officeData.cubicle.url, '_blank');
       };
       $('#openCubicleBtn').addEventListener('click', openCubicle);
       $('#modalOpenCubicleBtn').addEventListener('click', openCubicle);
+
+      $('#openPaperclipBtn').addEventListener('click', () => {
+        const url = connectionsData?.paperclip?.url || 'http://127.0.0.1:3100';
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
+
+      $('#syncPaperclipBtn').addEventListener('click', async () => {
+        const btn = $('#syncPaperclipBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sincronizando...';
+        try {
+          const res = await api('/api/system/paperclip/sync', { method: 'POST' });
+          toast(res.message || 'Equipe sincronizada no Paperclip!');
+          await Promise.all([pollConnections(), pollOffice()]);
+        } catch (err) {
+          toast(err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      $('#testCodexBtn').addEventListener('click', async () => {
+        const btn = $('#testCodexBtn');
+        btn.disabled = true;
+        btn.textContent = 'Testando...';
+        toast('Testando Codex CLI ao vivo (leva ~5–15s)...');
+        try {
+          const res = await api('/api/system/codex/test', { method: 'POST' });
+          toast(res.message || (res.ok ? 'Codex funcionando 100%!' : 'Codex retornou falha.'));
+          await pollConnections();
+        } catch (err) {
+          toast(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Testar Codex';
+        }
+      });
 
       // Alternar entre ZHEP Pixel Agents embutido e Cubicle HD (:3200) dentro do mesmo quadro
       let showingCubicleEmbed = false;
@@ -1675,6 +1957,27 @@
           $('#capQuery').value = btn.dataset.capNiche;
           $('#capQuery').focus();
         });
+      });
+
+      $('#profileForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const ownerName = $('#profOwnerInput').value.trim() || 'Pedro';
+        const defaultCity = $('#profCityInput').value.trim() || 'Itajaí SC';
+        const portfolioUrl = $('#profPortfolioInput').value.trim();
+        try {
+          await api('/api/system/env', {
+            method: 'POST',
+            body: JSON.stringify({
+              ZHEP_OWNER_NAME: ownerName,
+              ZHEP_DEFAULT_CITY: defaultCity,
+              ZHEP_PORTFOLIO_URL: portfolioUrl
+            })
+          });
+          cityUserEdited = false;
+          $('#capLocation').value = defaultCity;
+          toast(`Perfil salvo! Cidade padrão: ${defaultCity}.`);
+          await pollConnections();
+        } catch (err) { toast(err.message); }
       });
 
       $('#ntfyForm').addEventListener('submit', async e => {
@@ -1792,6 +2095,18 @@
           return;
         }
 
+        if (event.target.closest('#deleteLeadBtn')) {
+          const l = allLeads.find(x => x.id === selectedLeadId);
+          if (!l) return;
+          try {
+            await api(`/api/leads/${l.id}`, { method: 'DELETE' });
+            selectedLeadId = null;
+            await syncAll();
+            toast(`"${l.name}" removido do Radar.`);
+          } catch (err) { toast(err.message); }
+          return;
+        }
+
         if (event.target.closest('#openWaDirectBtn')) {
           const l = allLeads.find(x => x.id === selectedLeadId);
           const text = $('#composerBox')?.value || l?.message || '';
@@ -1856,6 +2171,7 @@
               name: $('#leadName').value.trim(),
               niche: $('#leadNiche').value.trim(),
               location: $('#leadLocation').value.trim(),
+              phone: $('#leadPhone').value.trim(),
               website: isFree ? '' : siteOrUrl,
               url: isFree ? siteOrUrl : '',
               budget: $('#leadBudget').value.trim(),

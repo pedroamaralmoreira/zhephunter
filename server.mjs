@@ -8,7 +8,17 @@ import { auditWebsite } from './lib/site-audit.mjs';
 import { PORTFOLIO_CASES, matchPortfolioCase, buildDraftMessage, scoreLeadWithSignals } from './lib/portfolio.mjs';
 import { captureFromGooglePlaces, captureFromOpenStreetMap } from './lib/capture.mjs';
 import { buildOfficeState } from './lib/office-state.mjs';
-import { dispatchAtlasTask, runHunterCycle, runSentinelQA, runScribeReport, runDevCodex } from './lib/agent-runner.mjs';
+import {
+  dispatchAtlasTask,
+  runAgentTask,
+  runHunterCycle,
+  runSentinelQA,
+  runScribeReport,
+  runDevCodex,
+  resetAgentState,
+  testCodexHealth
+} from './lib/agent-runner.mjs';
+import { getPaperclipStatus, syncZhepTeamToPaperclip } from './lib/paperclip.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'dist');
@@ -115,7 +125,8 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.7.0';
+const DEMO_LEAD_IDS = new Set(['lead-auto-prime', 'lead-diesel-sul', 'lead-garage-11']);
 
 const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
 
@@ -368,28 +379,67 @@ createServer(async (req, res) => {
           return r.ok || r.status < 500;
         } catch { return false; }
       };
-      const [codexAuth, paperclipInit, paperclipOnline, cubicleOnline] = await Promise.all([
+      const [codexAuth, paperclipInit, paperclipStatus, cubicleOnline, db] = await Promise.all([
         exists(path.join(codexHome, 'auth.json')),
         exists(path.join(paperclipHome, 'instances')),
-        probe((process.env.PAPERCLIP_URL || 'http://127.0.0.1:3100').replace(/\/$/, '') + '/api/health'),
-        probe((process.env.CUBICLE_URL || 'http://127.0.0.1:3200').replace(/\/$/, '') + '/')
+        getPaperclipStatus(process.env.PAPERCLIP_URL || 'http://127.0.0.1:3100'),
+        probe((process.env.CUBICLE_URL || 'http://127.0.0.1:3200').replace(/\/$/, '') + '/'),
+        database()
       ]);
       const wpp = whatsAppConfig();
       const whatsappReady = Boolean(wpp.token && wpp.phoneNumberId && wpp.recipient && wpp.template);
       const googlePlacesReady = Boolean(process.env.GOOGLE_MAPS_API_KEY);
       const ntfyTopic = (process.env.NTFY_TOPIC || '').trim();
       const telegramReady = Boolean((process.env.TELEGRAM_BOT_TOKEN || '').trim() && (process.env.TELEGRAM_CHAT_ID || '').trim());
+      const alertsReady = Boolean(ntfyTopic || telegramReady || whatsappReady);
+      const profile = {
+        ownerName: (process.env.ZHEP_OWNER_NAME || 'Pedro').trim(),
+        defaultCity: (process.env.ZHEP_DEFAULT_CITY || 'Itajaí SC').trim(),
+        portfolioUrl: (process.env.ZHEP_PORTFOLIO_URL || '').trim()
+      };
+      const leads = db.leads || [];
+      const demoLeadsCount = leads.filter(l => DEMO_LEAD_IDS.has(l.id)).length;
+      const realLeadsCount = leads.length - demoLeadsCount;
       return reply(res, 200, {
         ok: true,
+        profile,
+        demoLeadsCount,
+        realLeadsCount,
         freeCapture: { connected: true, provider: 'OpenStreetMap (grátis)' },
         ntfy: { connected: Boolean(ntfyTopic), topic: ntfyTopic },
         telegram: { connected: telegramReady },
         codex: { connected: codexAuth, home: codexHome },
-        paperclip: { connected: paperclipOnline, initialized: paperclipInit, url: 'http://127.0.0.1:3100' },
-        cubicle: { connected: cubicleOnline, url: 'http://127.0.0.1:3200' },
+        paperclip: {
+          connected: paperclipStatus.connected,
+          initialized: paperclipInit,
+          provisioned: paperclipStatus.provisioned,
+          company: paperclipStatus.company,
+          agentCount: paperclipStatus.agentCount,
+          url: paperclipStatus.url || 'http://127.0.0.1:3100'
+        },
+        cubicle: { connected: cubicleOnline, url: process.env.CUBICLE_URL || 'http://127.0.0.1:3200' },
         googlePlaces: { connected: googlePlacesReady },
-        whatsapp: { connected: whatsappReady }
+        whatsapp: { connected: whatsappReady },
+        setupChecklist: [
+          { id: 'capture', label: 'Captação gratuita (OpenStreetMap)', done: true },
+          { id: 'codex', label: 'Codex CLI autenticado (IA para os 5 agentes)', done: codexAuth },
+          { id: 'alerts', label: 'Alertas no celular (ntfy ou Telegram)', done: alertsReady },
+          { id: 'paperclip_team', label: 'Equipe ZHEP DEV criada no Paperclip (:3100)', done: paperclipStatus.provisioned },
+          { id: 'profile', label: 'Perfil da agência (cidade e link do portfólio)', done: Boolean(profile.portfolioUrl) },
+          { id: 'real_leads', label: 'Primeiras empresas reais captadas no Radar', done: realLeadsCount > 0 }
+        ]
       });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/system/paperclip/sync') {
+      const result = await syncZhepTeamToPaperclip({
+        paperclipUrl: process.env.PAPERCLIP_URL || 'http://127.0.0.1:3100',
+        rootDir: root
+      });
+      return reply(res, result.ok ? 200 : 202, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/system/codex/test') {
+      const result = await testCodexHealth({ rootDir: root });
+      return reply(res, result.ok ? 200 : 202, result);
     }
     if (req.method === 'POST' && url.pathname === '/api/system/connect-agents') {
       const data = await body(req);
@@ -414,6 +464,9 @@ createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/system/env') {
       const data = await body(req);
       const allowed = [
+        'ZHEP_OWNER_NAME',
+        'ZHEP_DEFAULT_CITY',
+        'ZHEP_PORTFOLIO_URL',
         'NTFY_TOPIC',
         'TELEGRAM_BOT_TOKEN',
         'TELEGRAM_CHAT_ID',
@@ -531,6 +584,40 @@ createServer(async (req, res) => {
       });
       return reply(res, 201, task);
     }
+    if (req.method === 'POST' && url.pathname === '/api/agents/reset') {
+      const input = await body(req);
+      const result = resetAgentState(input.agentId || 'all');
+      return reply(res, 200, result);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/agents/run') {
+      const input = await body(req);
+      const owner = String(input.owner || input.agentId || 'dev').toLowerCase();
+      const prompt = String(input.prompt || input.title || '').trim();
+      if (!prompt) throw httpError(422, 'Descreva o que o agente deve fazer.');
+
+      const db = await database();
+      const connSnap = {
+        codex: true,
+        alerts: Boolean((process.env.NTFY_TOPIC || '').trim() || (process.env.TELEGRAM_BOT_TOKEN || '').trim()),
+        paperclip: (await getPaperclipStatus(process.env.PAPERCLIP_URL || 'http://127.0.0.1:3100')).connected,
+        cubicle: true
+      };
+
+      if (input.async) {
+        runAgentTask({ rootDir: root, agentId: owner, prompt, db, connections: connSnap }).catch(err => {
+          console.error('[ZHEP agent async]', err);
+        });
+        return reply(res, 202, {
+          ok: true,
+          started: true,
+          agentId: owner,
+          summary: `${owner.toUpperCase()} iniciou a tarefa via Codex! Acompanhe ao vivo no Registro e na Última Entrega.`
+        });
+      }
+
+      const report = await runAgentTask({ rootDir: root, agentId: owner, prompt, db, connections: connSnap });
+      return reply(res, report.ok ? 200 : 202, report);
+    }
     if (req.method === 'POST' && url.pathname === '/api/agents/hunter/run') {
       const report = await withDbLock(async () => {
         const db = await database();
@@ -549,7 +636,8 @@ createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/agents/dev/run') {
       const input = await body(req);
-      const report = await runDevCodex({ rootDir: root, prompt: input.prompt || input.title });
+      const db = await database();
+      const report = await runDevCodex({ rootDir: root, prompt: input.prompt || input.title, db });
       return reply(res, report.ok ? 200 : 202, report);
     }
     if (req.method === 'POST' && url.pathname === '/api/audit') {
@@ -783,6 +871,17 @@ createServer(async (req, res) => {
       });
       return reply(res, 201, campaign);
     }
+    if (req.method === 'POST' && url.pathname === '/api/leads/clear-demo') {
+      const result = await withDbLock(async () => {
+        const db = await database();
+        const before = (db.leads || []).length;
+        db.leads = (db.leads || []).filter(l => !DEMO_LEAD_IDS.has(l.id));
+        const removed = before - db.leads.length;
+        await save(db);
+        return { ok: true, removed, remaining: db.leads.length };
+      });
+      return reply(res, 200, result);
+    }
     const leadMatch = url.pathname.match(/^\/api\/leads\/([^/]+)(?:\/(analyze))?$/);
     if (leadMatch) {
       if (req.method === 'GET' && !leadMatch[2]) {
@@ -790,6 +889,17 @@ createServer(async (req, res) => {
         const lead = db.leads.find(item => item.id === leadMatch[1]);
         if (!lead) return reply(res, 404, { error: 'Lead não encontrado.' });
         return reply(res, 200, lead);
+      }
+      if (req.method === 'DELETE' && !leadMatch[2]) {
+        const removed = await withDbLock(async () => {
+          const db = await database();
+          const idx = db.leads.findIndex(item => item.id === leadMatch[1]);
+          if (idx < 0) throw httpError(404, 'Lead não encontrado.');
+          const [deleted] = db.leads.splice(idx, 1);
+          await save(db);
+          return deleted;
+        });
+        return reply(res, 200, { ok: true, deletedId: removed.id });
       }
       if (req.method === 'PATCH' && !leadMatch[2]) {
         const input = await body(req);
