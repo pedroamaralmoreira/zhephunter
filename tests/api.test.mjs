@@ -110,6 +110,7 @@ console.log(replyText);
       if (viewbox) {
         if (viewbox.includes('-80.32')) {
           res.end(JSON.stringify([
+            { osm_type: 'node', osm_id: 880000, name: 'MVZ Zahnärzte Kirchditmold', lat: '51.31', lon: '9.45', address: { city: 'Kassel', country_code: 'de' }, extratags: {} },
             { osm_type: 'node', osm_id: 880001, name: 'Car Repair', lat: '25.77', lon: '-80.19', address: { city: 'Miami', country_code: 'us' }, extratags: {} },
             { osm_type: 'node', osm_id: 880002, name: "McDonald's", lat: '25.77', lon: '-80.20', address: { city: 'Miami', country_code: 'us' }, extratags: {} },
             { osm_type: 'node', osm_id: 880003, name: 'AutoZone', lat: '25.78', lon: '-80.21', address: { city: 'Miami', country_code: 'us' }, extratags: { brand: 'AutoZone' } },
@@ -135,6 +136,16 @@ console.log(replyText);
           ]));
         } else {
           res.end(JSON.stringify([
+            {
+              osm_type: 'node',
+              osm_id: 990999,
+              name: 'Museu da Gastronomia',
+              type: 'museum',
+              lat: '-26.903',
+              lon: '-48.659',
+              address: { road: 'Rua Central', city: 'Itajaí', country_code: 'br' },
+              extratags: {}
+            },
             {
               osm_type: 'node',
               osm_id: 991000,
@@ -256,16 +267,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.8.0', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.0', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.8.0');
+  assert.equal(health.data.version, '0.9.0');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.8.0');
+  assert.equal(upd.data.currentVersion, '0.9.0');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
@@ -668,6 +679,12 @@ test('POST /api/overnight/start e GET /api/overnight/status executam Modo Noturn
   assert.equal(statusRes.status, 200);
   assert.equal(statusRes.data.phase, 'completed');
   assert.equal(statusRes.data.running, false);
+  assert.equal(statusRes.data.capturedLeads.length, 3);
+
+  // Garante que os títulos das entregas do Codex nunca vazam o prompt bruto gigante
+  const officeAfter = await api('/api/office/state');
+  assert.equal(officeAfter.data.outputs.hunter.title, 'Curadoria Comercial da Madrugada');
+  assert.equal(officeAfter.data.outputs.atlas.title, 'Briefing Matinal do Sistema');
 
   const afterNotifs = (await api('/api/notifications')).data;
   assert.equal(afterNotifs.length, beforeNotifs + 1);
@@ -680,6 +697,116 @@ test('POST /api/overnight/start e GET /api/overnight/status executam Modo Noturn
   if (run.data.status.reportFile) {
     await rm(path.join(process.cwd(), run.data.status.reportFile), { force: true });
   }
+});
+
+test('Auto-migração v0.9.0 limpa leads legados (Instagram como sem site e remove menções antigas de case)', async () => {
+  const rawDb = JSON.parse(await readFile(dbPath, 'utf8'));
+  rawDb.leads.unshift({
+    id: 'lead-legacy-boteco',
+    campaignId: 'camp-auto-itajai',
+    name: 'Di Janela Boteco',
+    location: 'Salvador · BA',
+    source: 'openstreetmap',
+    website: 'https://www.instagram.com/dijanela_gastronomia/',
+    phone: '+55 71 99296-8700',
+    status: 'Novo',
+    score: 74,
+    site: 74,
+    system: 44,
+    reason: 'Oportunidade de melhorar conversão.',
+    evidence: ['Contato público identificado: +55 71 99296-8700.', 'Site acessível (HTTPS) em 189 ms.'],
+    message: 'Olá, equipe da Di Janela Boteco! Analisei a presença digital de vocês e notei um ponto objetivo: Contato público identificado: +55 71 99296-8700. Na ZHEP DEV desenvolvemos soluções sob medida para esse cenário (como o case CEAG (portfólio: https://zhep-dev.vercel.app/)).'
+  });
+  await writeFile(dbPath, JSON.stringify(rawDb, null, 2), 'utf8');
+
+  const leadsRes = await api('/api/leads');
+  assert.equal(leadsRes.status, 200);
+  const migrated = leadsRes.data.find(l => l.id === 'lead-legacy-boteco');
+  assert.ok(migrated);
+  assert.equal(migrated.website, '');
+  assert.equal(migrated.audit.hasWebsite, false);
+  assert.equal(migrated.audit.opportunityType, 'social_only');
+  assert.equal(migrated.audit.socialOnlyUrl, 'https://www.instagram.com/dijanela_gastronomia/');
+  assert.ok(!migrated.message.includes('como o case CEAG'));
+  assert.ok(!migrated.message.includes('Contato público identificado'));
+  assert.ok(migrated.message.includes('https://zhep-dev.vercel.app'));
+  assert.ok(migrated.googleMapsUrl.includes('google.com/maps/search'));
+
+  await api('/api/leads/lead-legacy-boteco', { method: 'DELETE' });
+});
+
+test('Controle pelo Celular: PIN de 6 dígitos, cookie HttpOnly, link mágico QR, QR SVG, rotação de PIN e ativos PWA', async () => {
+  // Ativos PWA carregam corretamente
+  for (const asset of ['/manifest.json', '/styles.css', '/icon.svg']) {
+    const r = await fetch(`${baseUrl}${asset}`);
+    assert.equal(r.status, 200, `asset ${asset} deve retornar 200`);
+  }
+
+  // Localhost entra automaticamente
+  const localAuth = await api('/api/mobile/auth-status');
+  assert.equal(localAuth.status, 200);
+  assert.equal(localAuth.data.authenticated, true);
+  assert.equal(localAuth.data.isLocal, true);
+
+  // Status móvel gera PIN 6 dígitos válido
+  const mobStatus = await api('/api/mobile/status');
+  assert.equal(mobStatus.status, 200);
+  assert.match(mobStatus.data.pin, /^\d{6}$/);
+  const pin = mobStatus.data.pin;
+
+  // Simula acesso externo (via Cloudflare Tunnel / proxy remoto) SEM autenticação -> deve bloquear API com 401
+  const remoteHeaders = { 'X-Forwarded-For': '203.0.113.42', 'Content-Type': 'application/json' };
+  const blockedLeads = await fetch(`${baseUrl}/api/leads`, { headers: remoteHeaders });
+  assert.equal(blockedLeads.status, 401);
+
+  const remoteAuthStatus = await fetch(`${baseUrl}/api/mobile/auth-status`, { headers: remoteHeaders }).then(r => r.json());
+  assert.equal(remoteAuthStatus.authenticated, false);
+  assert.equal(remoteAuthStatus.isLocal, false);
+
+  // PIN errado retorna 401
+  const badLogin = await fetch(`${baseUrl}/api/mobile/login`, {
+    method: 'POST',
+    headers: remoteHeaders,
+    body: JSON.stringify({ pin: '000000' === pin ? '111111' : '000000' })
+  });
+  assert.equal(badLogin.status, 401);
+
+  // PIN correto retorna 200 + Set-Cookie zhep_session
+  const okLogin = await fetch(`${baseUrl}/api/mobile/login`, {
+    method: 'POST',
+    headers: remoteHeaders,
+    body: JSON.stringify({ pin })
+  });
+  assert.equal(okLogin.status, 200);
+  const setCookie = okLogin.headers.get('set-cookie') || '';
+  assert.match(setCookie, /zhep_session=/);
+  const cookiePair = setCookie.split(';')[0];
+
+  // Com cookie válido, o celular consegue ler leads e controlar a API!
+  const remoteLeads = await fetch(`${baseUrl}/api/leads`, {
+    headers: { ...remoteHeaders, Cookie: cookiePair }
+  });
+  assert.equal(remoteLeads.status, 200);
+
+  // Link mágico (?token=...) grava cookie e redireciona 302 para URL limpa
+  const tokenMatch = cookiePair.match(/zhep_session=([^;]+)/);
+  const magicRes = await fetch(`${baseUrl}/?token=${tokenMatch[1]}`, {
+    headers: { 'X-Forwarded-For': '203.0.113.42' },
+    redirect: 'manual'
+  });
+  assert.equal(magicRes.status, 302);
+  assert.equal(magicRes.headers.get('location'), '/');
+  assert.match(magicRes.headers.get('set-cookie') || '', /zhep_session=/);
+
+  // Rotacionar PIN invalida sessões antigas no celular
+  const rotated = await api('/api/mobile/pin/rotate', { method: 'POST' });
+  assert.equal(rotated.status, 200);
+  assert.match(rotated.data.pin, /^\d{6}$/);
+
+  const staleSession = await fetch(`${baseUrl}/api/leads`, {
+    headers: { ...remoteHeaders, Cookie: cookiePair }
+  });
+  assert.equal(staleSession.status, 401);
 });
 
 test('POST /api/agents/run e /api/system/codex/test executam Codex via stdin sem quebra de argumentos e expõem resposta completa', async () => {

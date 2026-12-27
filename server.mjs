@@ -20,6 +20,20 @@ import {
 } from './lib/agent-runner.mjs';
 import { getPaperclipStatus, syncZhepTeamToPaperclip } from './lib/paperclip.mjs';
 import { getOvernightStatus, runOvernightCrew, stopOvernightCrew } from './lib/overnight-crew.mjs';
+import {
+  ensureMobileCredentials,
+  rotateMobileCredentials,
+  isAuthorizedRequest,
+  isLocalPcRequest,
+  isRequestHttps,
+  buildSessionCookie,
+  verifyPinAttempt,
+  getClientIp,
+  getMobileAccessInfo,
+  getActiveMobileLink,
+  startMobileTunnel,
+  stopMobileTunnel
+} from './lib/mobile-access.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, 'dist');
@@ -27,6 +41,7 @@ const officeDir = path.join(root, 'office');
 const dbFile = process.env.ZHEP_DB_FILE ? path.resolve(process.env.ZHEP_DB_FILE) : path.join(root, 'data', 'zhep-radar.json');
 const dbDir = path.dirname(dbFile);
 const port = Number(process.env.PORT || 5050);
+const listenHost = process.env.ZHEP_HOST || '0.0.0.0';
 
 const seed = {
   campaigns: [
@@ -132,11 +147,12 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 const DEMO_LEAD_IDS = new Set(['lead-auto-prime', 'lead-diesel-sul', 'lead-garage-11']);
 const MAX_BODY_BYTES = 1_048_576;
 
 const UTF8_REPLACEMENT_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
+const LEGACY_SOCIAL_HOST_RE = /^https?:\/\/([^/]*\.)?(instagram\.com|facebook\.com|fb\.com|fb\.me|linktr\.ee|bio\.site|beacons\.ai|tiktok\.com|wa\.me|ifood\.com\.br|yelp\.com|business\.site)(\/|$)/i;
 
 function healCorruptedSeed(db) {
   let dirty = false;
@@ -151,17 +167,65 @@ function healCorruptedSeed(db) {
   }
   for (const lead of db.leads || []) {
     const clean = seed.leads.find(l => l.id === lead.id);
-    if (!clean) continue;
-    for (const key of ['name', 'location', 'tag', 'reason', 'message']) {
-      if (hasBadChar(lead[key])) { lead[key] = clean[key]; dirty = true; }
+    if (clean) {
+      for (const key of ['name', 'location', 'tag', 'reason', 'message']) {
+        if (hasBadChar(lead[key])) { lead[key] = clean[key]; dirty = true; }
+      }
+      if (Array.isArray(lead.evidence) && lead.evidence.some(hasBadChar)) {
+        lead.evidence = [...clean.evidence];
+        dirty = true;
+      }
+      if (!lead.source && clean.source) { lead.source = clean.source; dirty = true; }
+      if (!lead.googleMapsUrl && clean.googleMapsUrl) { lead.googleMapsUrl = clean.googleMapsUrl; dirty = true; }
     }
-    if (Array.isArray(lead.evidence) && lead.evidence.some(hasBadChar)) {
-      lead.evidence = [...clean.evidence];
+
+    // Auto-migração v0.9.0 para leads legados (mercado, link Google Maps, redes sociais e textos antigos com cases forçados)
+    if (!lead.market) {
+      const det = lead.source === 'upwork' ? { market: 'intl', lang: 'en' } : detectMarketAndLanguage(lead.location || '');
+      lead.market = det.market;
+      if (!lead.lang) lead.lang = det.lang;
       dirty = true;
     }
-    if (!lead.source && clean.source) { lead.source = clean.source; dirty = true; }
-    if (!lead.googleMapsUrl && clean.googleMapsUrl) { lead.googleMapsUrl = clean.googleMapsUrl; dirty = true; }
-    if (!lead.market) { lead.market = 'br'; dirty = true; }
+    if (!lead.lang) {
+      lead.lang = lead.market === 'intl' ? 'en' : 'pt';
+      dirty = true;
+    }
+    if (!lead.googleMapsUrl && lead.source !== 'workana' && lead.source !== 'upwork') {
+      lead.googleMapsUrl = buildGoogleMapsSearchUrl(lead.name, lead.location);
+      dirty = true;
+    }
+    if (lead.website && LEGACY_SOCIAL_HOST_RE.test(lead.website)) {
+      const socialUrl = lead.website;
+      lead.website = '';
+      lead.audit = {
+        ...(lead.audit || {}),
+        hasWebsite: false,
+        socialOnlyUrl: socialUrl,
+        opportunityType: 'social_only',
+        qualified: true,
+        opportunityLevel: 'alta'
+      };
+      lead.reason = lead.lang === 'en'
+        ? 'Only uses a social link — no standalone website.'
+        : 'Usa apenas link de rede social, sem site próprio.';
+      dirty = true;
+    }
+    if (
+      lead.status === 'Novo' &&
+      typeof lead.message === 'string' &&
+      (/\(como o case /i.test(lead.message) || /notei um ponto objetivo:\s*Contato público identificado:/i.test(lead.message))
+    ) {
+      lead.message = buildDraftMessage({
+        name: lead.name,
+        source: lead.source || 'manual',
+        reason: lead.reason || '',
+        evidence: lead.evidence || [],
+        budget: lead.budget || '',
+        lang: lead.lang || 'pt',
+        market: lead.market || 'br'
+      });
+      dirty = true;
+    }
   }
   return dirty;
 }
@@ -243,6 +307,7 @@ function contentType(file) {
   if (file.endsWith('.js') || file.endsWith('.mjs')) return 'text/javascript; charset=utf-8';
   if (file.endsWith('.css')) return 'text/css; charset=utf-8';
   if (file.endsWith('.json')) return 'application/json; charset=utf-8';
+  if (file.endsWith('.webmanifest')) return 'application/manifest+json; charset=utf-8';
   if (file.endsWith('.svg')) return 'image/svg+xml';
   if (file.endsWith('.png')) return 'image/png';
   if (file.endsWith('.ttf')) return 'font/ttf';
@@ -259,18 +324,24 @@ function whatsAppConfig() {
     version: process.env.WHATSAPP_GRAPH_VERSION || 'v24.0'
   };
 }
-async function sendWhatsAppAlert(message) {
+async function sendWhatsAppAlert(message, options = {}) {
   const channels = [];
   const errors = [];
+  const mobileLink = options.clickUrl || getActiveMobileLink(port);
 
-  // 1) ntfy.sh — 100% gratuito, sem conta e sem cartão (app "ntfy" no celular)
+  // 1) ntfy.sh — 100% gratuito, sem conta e sem cartão (app "ntfy" no celular — agora clicável para abrir o ZHEP Mobile!)
   const ntfyTopic = (process.env.NTFY_TOPIC || '').trim().replace(/^\/+/, '');
   if (ntfyTopic) {
     try {
       const ntfyBase = (process.env.NTFY_SERVER || 'https://ntfy.sh').replace(/\/$/, '');
+      const ntfyHeaders = { Title: 'ZHEP Studio', Priority: 'high', Tags: 'rocket' };
+      if (mobileLink) {
+        ntfyHeaders.Click = mobileLink;
+        ntfyHeaders.Actions = `view, Controlar no Celular, ${mobileLink}`;
+      }
       const r = await fetch(`${ntfyBase}/${encodeURIComponent(ntfyTopic)}`, {
         method: 'POST',
-        headers: { Title: 'ZHEP Studio', Priority: 'high', Tags: 'rocket' },
+        headers: ntfyHeaders,
         body: message,
         signal: AbortSignal.timeout(8000)
       });
@@ -286,10 +357,11 @@ async function sendWhatsAppAlert(message) {
   const tgChat = (process.env.TELEGRAM_CHAT_ID || '').trim();
   if (tgToken && tgChat) {
     try {
+      const tgText = mobileLink ? `ZHEP Studio\n${message}\n\n📲 Controlar no celular: ${mobileLink}` : `ZHEP Studio\n${message}`;
       const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: tgChat, text: `ZHEP Studio\n${message}` }),
+        body: JSON.stringify({ chat_id: tgChat, text: tgText }),
         signal: AbortSignal.timeout(8000)
       });
       const payload = await r.json().catch(() => ({}));
@@ -332,10 +404,10 @@ async function sendWhatsAppAlert(message) {
   if (errors.length > 0) {
     return { sent: false, reason: errors.join(' | ') };
   }
-  return { sent: false, reason: 'Nenhum canal de alerta configurado (configure o ntfy gratuito ou Telegram em Conexões).' };
+  return { sent: false, reason: 'Nenhum canal de alerta configurado (configure o ntfy gratuito ou Telegram em Config).' };
 }
 async function registerNotification(db, type, message, meta = {}) {
-  const delivery = await sendWhatsAppAlert(message);
+  const delivery = await sendWhatsAppAlert(message, meta);
   const notification = { id: crypto.randomUUID(), type, ...meta, message, delivery, createdAt: new Date().toISOString() };
   db.notifications ??= [];
   db.notifications.unshift(notification);
@@ -380,9 +452,29 @@ function resolveCampaignId(db, rawCampaignId) {
   return db.campaigns.find(c => c.active)?.id || db.campaigns[0]?.id || null;
 }
 
-createServer(async (req, res) => {
+const PUBLIC_SHELL_PATHS = new Set(['/', '/index.html', '/styles.css', '/manifest.json', '/icon.svg', '/pixel-office.js']);
+
+await ensureMobileCredentials(root);
+
+const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
+    const auth = isAuthorizedRequest(req, url);
+
+    // Link mágico do QR Code (?token=...) -> grava cookie HttpOnly e limpa o token da barra de endereços
+    if (req.method === 'GET' && auth.shouldSetCookie && !url.pathname.startsWith('/api/')) {
+      const cleanUrl = new URL(url.toString());
+      cleanUrl.searchParams.delete('token');
+      const cookie = buildSessionCookie(url.searchParams.get('token'), isRequestHttps(req));
+      res.writeHead(302, {
+        'Set-Cookie': cookie,
+        Location: cleanUrl.pathname + (cleanUrl.search || '') + (cleanUrl.hash || ''),
+        'Cache-Control': 'no-store'
+      });
+      return res.end();
+    }
+
+    // Rotas públicas mínimas para o shell PWA e login via PIN no celular
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return reply(res, 200, {
         ok: true,
@@ -393,6 +485,79 @@ createServer(async (req, res) => {
         googlePlaces: Boolean(process.env.GOOGLE_MAPS_API_KEY)
       });
     }
+    if (req.method === 'GET' && url.pathname === '/api/mobile/auth-status') {
+      return reply(res, 200, {
+        ok: true,
+        authenticated: auth.authorized,
+        isLocal: isLocalPcRequest(req),
+        via: auth.via,
+        version: APP_VERSION
+      });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/mobile/login') {
+      const input = await body(req);
+      const check = verifyPinAttempt(getClientIp(req), input.pin);
+      if (!check.ok) {
+        return reply(res, check.rateLimited ? 429 : 401, { ok: false, error: check.error });
+      }
+      const cookie = buildSessionCookie(check.token, isRequestHttps(req));
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Set-Cookie': cookie,
+        'Cache-Control': 'no-store'
+      });
+      return res.end(JSON.stringify({ ok: true, authenticated: true }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/mobile/logout') {
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Set-Cookie': 'zhep_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0',
+        'Cache-Control': 'no-store'
+      });
+      return res.end(JSON.stringify({ ok: true }));
+    }
+
+    // Trava de segurança: qualquer dispositivo externo (Wi-Fi/4G) precisa estar autenticado via QR Code ou PIN para ler/controlar a API
+    if (!auth.authorized) {
+      if (req.method === 'GET' && PUBLIC_SHELL_PATHS.has(url.pathname)) {
+        return await serveStaticFrom(publicDir, url.pathname, res);
+      }
+      return reply(res, 401, {
+        error: 'Acesso protegido. Escaneie o QR Code ou digite o PIN de 6 dígitos na aba "Celular" do PC.',
+        authRequired: true
+      });
+    }
+
+    // Rotas autenticadas de Controle pelo Celular (Wi-Fi + Túnel 4G/5G Grátis + PIN)
+    if (req.method === 'GET' && url.pathname === '/api/mobile/status') {
+      return reply(res, 200, { ok: true, ...getMobileAccessInfo(port) });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/mobile/pin/rotate') {
+      await rotateMobileCredentials(root);
+      return reply(res, 200, { ok: true, message: 'Novo PIN gerado! Outros dispositivos foram desconectados.', ...getMobileAccessInfo(port) });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/mobile/tunnel/start') {
+      const started = await startMobileTunnel({
+        rootDir: root,
+        port,
+        onPublicUrl: async info => {
+          if (info.tunnel?.authUrl) {
+            await sendWhatsAppAlert('Acesso remoto 4G/5G do ZHEP Studio ativado! Toque aqui para abrir e controlar seus leads e agentes direto pelo celular.', { clickUrl: info.tunnel.authUrl });
+          }
+        }
+      });
+      return reply(res, started.ok ? 200 : 502, started);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/mobile/tunnel/stop') {
+      return reply(res, 200, stopMobileTunnel(port));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/mobile/push-link') {
+      const link = getActiveMobileLink(port);
+      if (!link) return reply(res, 400, { error: 'Nenhum endereço de rede ou túnel ativo encontrado.' });
+      const delivery = await sendWhatsAppAlert('Toque para abrir o ZHEP Studio no celular (leads, WhatsApp, agentes e Modo Noturno).', { clickUrl: link });
+      return reply(res, delivery.sent ? 200 : 202, { ok: delivery.sent, link, delivery });
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/system/connections') {
       const codexHome = process.env.CODEX_HOME || (process.platform === 'win32' ? 'E:\\dev\\zhep\\.codex' : path.join(os.homedir(), '.codex'));
       const paperclipHome = process.env.PAPERCLIP_HOME || (process.platform === 'win32' ? 'E:\\dev\\zhep\\.paperclip' : path.join(os.homedir(), '.paperclip'));
@@ -1026,12 +1191,47 @@ createServer(async (req, res) => {
         return reply(res, 200, updated);
       }
       if (req.method === 'POST' && leadMatch[2] === 'analyze') {
+        const snapDb = await database();
+        const existing = snapDb.leads.find(item => item.id === leadMatch[1]);
+        if (!existing) return reply(res, 404, { error: 'Lead não encontrado.' });
+
+        const targetUrl = existing.website || existing.audit?.socialOnlyUrl || null;
+        let freshAudit = null;
+        if (existing.source !== 'workana' && existing.source !== 'upwork') {
+          freshAudit = await auditWebsite(targetUrl, { lang: existing.lang || 'pt' });
+        }
+
         const analyzed = await withDbLock(async () => {
           const db = await database();
           const lead = db.leads.find(item => item.id === leadMatch[1]);
           if (!lead) throw httpError(404, 'Lead não encontrado.');
-          if (lead.website && lead.source !== 'workana' && lead.source !== 'upwork') {
-            lead.audit = await auditWebsite(lead.website);
+          if (freshAudit) {
+            lead.audit = freshAudit;
+            if (freshAudit.socialOnlyUrl) lead.website = '';
+            if (!lead.phone && freshAudit.detectedPhone) lead.phone = freshAudit.detectedPhone;
+            if (!lead.email && freshAudit.detectedEmail) lead.email = freshAudit.detectedEmail;
+            if (Array.isArray(freshAudit.evidence) && freshAudit.evidence.length) {
+              lead.evidence = [...freshAudit.evidence];
+            }
+            const isEn = lead.lang === 'en';
+            lead.reason = !freshAudit.hasWebsite
+              ? (isEn
+                ? (freshAudit.socialOnlyUrl ? 'Only uses a social link — no standalone website.' : 'Local business listed with no own website.')
+                : (freshAudit.socialOnlyUrl ? 'Usa apenas link de rede social, sem site próprio.' : 'Empresa local sem site próprio identificado.'))
+              : freshAudit.opportunityLevel === 'alta'
+                ? (isEn ? 'Current website has critical technical/mobile gaps.' : 'Site atual apresenta gargalos técnicos/mobile com alto potencial.')
+                : (isEn ? 'Website has clear room to improve conversion & lead capture.' : 'Site com espaço claro para melhorar conversão e orçamento.');
+            if (lead.status === 'Novo') {
+              lead.message = buildDraftMessage({
+                name: lead.name,
+                source: lead.source || 'manual',
+                reason: lead.reason,
+                evidence: lead.evidence,
+                budget: lead.budget || '',
+                lang: lead.lang || 'pt',
+                market: lead.market || 'br'
+              });
+            }
           }
           const portfolioMatch = matchPortfolioCase({
             name: lead.name,
@@ -1060,8 +1260,11 @@ createServer(async (req, res) => {
     console.error(error);
     reply(res, 500, { error: 'Erro interno do Radar.' });
   }
-}).listen(port, '127.0.0.1', () => {
-  console.log(`ZHEP Radar v${APP_VERSION} em http://127.0.0.1:${port} (Escritório Pixel Art em http://127.0.0.1:${port}/office)`);
+});
+
+server.listen(port, listenHost, () => {
+  const mob = getMobileAccessInfo(port);
+  console.log(`ZHEP Studio v${APP_VERSION} em http://127.0.0.1:${port}${mob.lanUrl ? ` (Wi-Fi Celular: ${mob.lanUrl} · PIN ${mob.pin})` : ''}`);
   if (process.platform === 'win32' && !process.env.ZHEP_DB_FILE) {
     const shortcutScript = path.join(root, 'scripts', 'install-desktop-shortcut.ps1');
     spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', shortcutScript], {
@@ -1072,3 +1275,11 @@ createServer(async (req, res) => {
     }).unref();
   }
 });
+
+const shutdown = () => {
+  stopMobileTunnel(port);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 1500).unref();
+};
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

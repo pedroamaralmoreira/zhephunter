@@ -44,7 +44,7 @@ export function createPixelOffice(canvas, options = {}) {
     { x: 29, y: 7 }, { x: 33, y: 7 }, { x: 36, y: 8 }, { x: 30, y: 10 }, { x: 34, y: 10 }
   ];
   const APPROVAL_SLOTS = [
-    { x: 29, y: 18 }, { x: 32, y: 19 }, { x: 35, y: 18 }, { x: 30, y: 21 }, { x: 34, y: 21 }
+    { x: 29, y: 20 }, { x: 32, y: 20 }, { x: 35, y: 20 }, { x: 30, y: 21 }, { x: 34, y: 21 }
   ];
   // Pontos de passeio autônomo quando o agente está livre (mesa, café, bebedouro, sofá, estante)
   const IDLE_SPOTS = [
@@ -313,7 +313,7 @@ export function createPixelOffice(canvas, options = {}) {
     };
     drawSign(26 * TILE + 6, 4 * TILE + 4, 'QA / TESTES', '#e7f0ff', '#1e428a');
     drawSign(26 * TILE + 6, 14 * TILE + 2, 'MESA DO PEDRO', '#ffe8ec', '#7a1b26');
-    drawSign(2 * TILE + 2, 16 * TILE + 15, 'CAFE & LOUNGE', '#f7f1e3', '#5c4636');
+    drawSign(2 * TILE + 2, 16 * TILE + 2, 'CAFE & LOUNGE', '#f7f1e3', '#5c4636');
   }
 
   function drawPlant(tx, ty) {
@@ -619,14 +619,25 @@ export function createPixelOffice(canvas, options = {}) {
           actor.y += (dy / d) * 1.35;
         }
       } else if (actor.state === 'idle') {
-        // Comportamento autônomo estilo Pixel Agents: agentes livres passeiam pelo escritório, pegam café ou voltam pra mesa
+        // Comportamento autônomo estilo Pixel Agents: cada agente escolhe um ponto livre sem sobrepor outro colega
         actor.wanderTimer = (actor.wanderTimer ?? 180) - 1;
         if (actor.wanderTimer <= 0) {
           const desk = DESKS[actor.id];
           const choices = desk
             ? [{ x: desk.seatX, y: desk.seatY, note: 'Na mesa' }, ...IDLE_SPOTS]
             : IDLE_SPOTS;
-          const pick = choices[Math.floor(Math.random() * choices.length)];
+          const freeChoices = choices.filter(spot => {
+            for (const other of actors.values()) {
+              if (other.id === actor.id) continue;
+              const ox = Math.round(other.x / TILE);
+              const oy = Math.round(other.y / TILE);
+              if (Math.hypot(spot.x - other.goalX, spot.y - other.goalY) < 2) return false;
+              if (Math.hypot(spot.x - ox, spot.y - oy) < 2) return false;
+            }
+            return true;
+          });
+          const pool = freeChoices.length ? freeChoices : (desk ? [{ x: desk.seatX, y: desk.seatY, note: 'Na mesa' }] : choices);
+          const pick = pool[Math.floor(Math.random() * pool.length)];
           actor.idleNote = pick.note || 'Livre';
           actor.goalX = pick.x;
           actor.goalY = pick.y;
