@@ -6,7 +6,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditWebsite } from './lib/site-audit.mjs';
 import { PORTFOLIO_CASES, getPortfolioUrl, matchPortfolioCase, buildDraftMessage, scoreLeadWithSignals } from './lib/portfolio.mjs';
-import { captureFromGooglePlaces, captureFromOpenStreetMap, detectMarketAndLanguage, buildGoogleMapsSearchUrl } from './lib/capture.mjs';
+import {
+  captureFromGooglePlaces,
+  captureFromOpenStreetMap,
+  captureFromSerperMaps,
+  captureBestProvider,
+  detectMarketAndLanguage,
+  buildGoogleMapsSearchUrl
+} from './lib/capture.mjs';
 import { buildOfficeState } from './lib/office-state.mjs';
 import {
   dispatchAtlasTask,
@@ -147,7 +154,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.9.1';
 const DEMO_LEAD_IDS = new Set(['lead-auto-prime', 'lead-diesel-sul', 'lead-garage-11']);
 const MAX_BODY_BYTES = 1_048_576;
 
@@ -482,7 +489,8 @@ const server = createServer(async (req, res) => {
         service: 'zhep-radar',
         ollama: Boolean(process.env.OLLAMA_HOST),
         whatsapp: Boolean(whatsAppConfig().token),
-        googlePlaces: Boolean(process.env.GOOGLE_MAPS_API_KEY)
+        googlePlaces: Boolean(process.env.GOOGLE_MAPS_API_KEY),
+        serperMaps: Boolean(process.env.SERPER_API_KEY)
       });
     }
     if (req.method === 'GET' && url.pathname === '/api/mobile/auth-status') {
@@ -580,7 +588,8 @@ const server = createServer(async (req, res) => {
       ]);
       const wpp = whatsAppConfig();
       const whatsappReady = Boolean(wpp.token && wpp.phoneNumberId && wpp.recipient && wpp.template);
-      const googlePlacesReady = Boolean(process.env.GOOGLE_MAPS_API_KEY);
+      const googlePlacesReady = Boolean((process.env.GOOGLE_MAPS_API_KEY || '').trim());
+      const serperMapsReady = Boolean((process.env.SERPER_API_KEY || '').trim());
       const ntfyTopic = (process.env.NTFY_TOPIC || '').trim();
       const telegramReady = Boolean((process.env.TELEGRAM_BOT_TOKEN || '').trim() && (process.env.TELEGRAM_CHAT_ID || '').trim());
       const alertsReady = Boolean(ntfyTopic || telegramReady || whatsappReady);
@@ -594,6 +603,13 @@ const server = createServer(async (req, res) => {
       const demoLeadsCount = leads.filter(l => DEMO_LEAD_IDS.has(l.id)).length;
       const realLeadsCount = leads.length - demoLeadsCount;
       const intlLeadsCount = leads.filter(l => l.market === 'intl').length;
+      const activeCaptureLabel = googlePlacesReady && serperMapsReady
+        ? 'Google Maps + Serper (fallback automático)'
+        : googlePlacesReady
+          ? 'Google Maps (Demo/Places API)'
+          : serperMapsReady
+            ? 'Serper.dev (Google Maps)'
+            : 'Mapa Aberto (OpenStreetMap)';
       return reply(res, 200, {
         ok: true,
         profile,
@@ -601,7 +617,7 @@ const server = createServer(async (req, res) => {
         realLeadsCount,
         intlLeadsCount,
         overnight: getOvernightStatus(),
-        freeCapture: { connected: true, provider: 'OpenStreetMap (grátis · BR + Internacional)' },
+        freeCapture: { connected: true, provider: activeCaptureLabel },
         ntfy: { connected: Boolean(ntfyTopic), topic: ntfyTopic },
         telegram: { connected: telegramReady },
         codex: { connected: codexAuth, home: codexHome },
@@ -615,9 +631,10 @@ const server = createServer(async (req, res) => {
         },
         cubicle: { connected: cubicleOnline, url: process.env.CUBICLE_URL || 'http://127.0.0.1:3200' },
         googlePlaces: { connected: googlePlacesReady },
+        serperMaps: { connected: serperMapsReady },
         whatsapp: { connected: whatsappReady },
         setupChecklist: [
-          { id: 'capture', label: 'Captação gratuita BR + Internacional (só potenciais)', done: true },
+          { id: 'capture', label: `Captação ativa: ${activeCaptureLabel}`, done: true },
           { id: 'codex', label: 'Codex CLI autenticado (IA para os 5 agentes)', done: codexAuth },
           { id: 'alerts', label: 'Alertas no celular (ntfy ou Telegram)', done: alertsReady },
           { id: 'paperclip_team', label: 'Equipe ZHEP DEV criada no Paperclip (:3100)', done: paperclipStatus.provisioned },
@@ -625,6 +642,49 @@ const server = createServer(async (req, res) => {
           { id: 'real_leads', label: 'Primeiros potenciais clientes reais no Radar', done: realLeadsCount > 0 }
         ]
       });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/system/maps/test') {
+      const input = await body(req);
+      const prov = String(input.provider || 'google').toLowerCase();
+      const testCity = (process.env.ZHEP_DEFAULT_CITY || 'Itajaí SC').trim();
+      try {
+        if (prov === 'serper') {
+          const apiKey = (process.env.SERPER_API_KEY || '').trim();
+          if (!apiKey) return reply(res, 400, { ok: false, error: 'Salve sua chave Serper.dev antes de testar.' });
+          const endpoint = process.env.SERPER_API_URL || 'https://google.serper.dev/maps';
+          const r = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ q: `oficina mecânica ${testCity}`, gl: 'br', hl: 'pt-br' }),
+            signal: AbortSignal.timeout(12_000)
+          });
+          const payload = await r.json().catch(() => ({}));
+          if (!r.ok) return reply(res, 200, { ok: false, error: payload?.message || payload?.error || `Serper HTTP ${r.status}` });
+          const count = Array.isArray(payload.places) ? payload.places.length : 0;
+          const sample = payload.places?.[0]?.title || '';
+          return reply(res, 200, { ok: true, provider: 'serper', found: count, sample, message: `Serper Maps OK! ${count} empresa(s) encontrada(s)${sample ? ` (ex.: ${sample})` : ''}.` });
+        }
+        const apiKey = (process.env.GOOGLE_MAPS_API_KEY || '').trim();
+        if (!apiKey) return reply(res, 400, { ok: false, error: 'Salve sua Google Maps Demo Key antes de testar.' });
+        const endpoint = process.env.GOOGLE_PLACES_API_URL || 'https://places.googleapis.com/v1/places:searchText';
+        const r = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': apiKey,
+            'X-Goog-FieldMask': 'places.id,places.displayName,places.nationalPhoneNumber'
+          },
+          body: JSON.stringify({ textQuery: `oficina mecânica ${testCity}`, languageCode: 'pt-BR', maxResultCount: 3 }),
+          signal: AbortSignal.timeout(12_000)
+        });
+        const payload = await r.json().catch(() => ({}));
+        if (!r.ok) return reply(res, 200, { ok: false, error: payload?.error?.message || `Google Maps HTTP ${r.status}` });
+        const count = Array.isArray(payload.places) ? payload.places.length : 0;
+        const sample = payload.places?.[0]?.displayName?.text || '';
+        return reply(res, 200, { ok: true, provider: 'google', found: count, sample, message: `Google Maps OK! ${count} empresa(s) encontrada(s)${sample ? ` (ex.: ${sample})` : ''}.` });
+      } catch (err) {
+        return reply(res, 200, { ok: false, error: err.message });
+      }
     }
     if (req.method === 'POST' && url.pathname === '/api/system/paperclip/sync') {
       const result = await syncZhepTeamToPaperclip({
@@ -637,7 +697,7 @@ const server = createServer(async (req, res) => {
       const result = await testCodexHealth({ rootDir: root });
       return reply(res, result.ok ? 200 : 202, result);
     }
-    if (req.method === 'POST' && url.pathname === '/api/system/connect-agents') {
+    if (req.method === 'POST' && (url.pathname === '/api/system/connect-agents' || url.pathname === '/api/system/launch')) {
       const data = await body(req);
       const target = ['all', 'codex', 'paperclip', 'cubicle'].includes(data.target) ? data.target : 'all';
       if (process.platform === 'win32') {
@@ -668,6 +728,7 @@ const server = createServer(async (req, res) => {
         'TELEGRAM_BOT_TOKEN',
         'TELEGRAM_CHAT_ID',
         'GOOGLE_MAPS_API_KEY',
+        'SERPER_API_KEY',
         'WHATSAPP_ACCESS_TOKEN',
         'WHATSAPP_PHONE_NUMBER_ID',
         'WHATSAPP_ALERT_RECIPIENT',
@@ -880,12 +941,12 @@ const server = createServer(async (req, res) => {
       const audit = await auditWebsite(input.website ?? input.url ?? null, { timeoutMs: input.timeoutMs, lang: input.lang });
       return reply(res, 200, audit);
     }
-    if (req.method === 'POST' && url.pathname === '/api/capture/free') {
+    if (req.method === 'POST' && ['/api/capture/free', '/api/capture/google-places', '/api/capture/serper', '/api/capture/smart'].includes(url.pathname)) {
       const input = await body(req);
       const snapDb = await database();
       const campaignId = resolveCampaignId(snapDb, input.campaignId);
       const campaign = snapDb.campaigns.find(c => c.id === campaignId);
-      const report = await captureFromOpenStreetMap({
+      const baseParams = {
         query: input.query || campaign?.niche || '',
         location: input.location || campaign?.location || '',
         niche: input.niche || campaign?.niche || '',
@@ -893,36 +954,15 @@ const server = createServer(async (req, res) => {
         campaignId,
         existingLeads: snapDb.leads,
         market: input.market || 'auto',
-        onlyPotentials: input.onlyPotentials !== false
-      });
-      if (report.created.length > 0) {
-        await withDbLock(async () => {
-          const db = await database();
-          const currentIds = new Set(db.leads.map(l => l.externalId || l.name.toLowerCase()));
-          const fresh = report.created.filter(l => !currentIds.has(l.externalId || l.name.toLowerCase()));
-          if (fresh.length > 0) {
-            db.leads.unshift(...fresh);
-            await save(db);
-          }
-        });
-      }
-      return reply(res, 201, report);
-    }
-    if (req.method === 'POST' && url.pathname === '/api/capture/google-places') {
-      const input = await body(req);
-      const snapDb = await database();
-      const campaignId = resolveCampaignId(snapDb, input.campaignId);
-      const campaign = snapDb.campaigns.find(c => c.id === campaignId);
-      const report = await captureFromGooglePlaces({
-        query: input.query || campaign?.niche || '',
-        location: input.location || campaign?.location || '',
-        niche: input.niche || campaign?.niche || '',
-        limit: input.limit || 10,
-        campaignId,
-        existingLeads: snapDb.leads,
-        market: input.market || 'auto',
-        onlyPotentials: input.onlyPotentials !== false
-      });
+        onlyPotentials: input.onlyPotentials !== false,
+        capturedBy: 'hunter'
+      };
+      let report;
+      if (url.pathname === '/api/capture/free') report = await captureFromOpenStreetMap(baseParams);
+      else if (url.pathname === '/api/capture/google-places') report = await captureFromGooglePlaces(baseParams);
+      else if (url.pathname === '/api/capture/serper') report = await captureFromSerperMaps(baseParams);
+      else report = await captureBestProvider({ ...baseParams, provider: input.provider || 'auto' });
+
       if (report.created.length > 0) {
         await withDbLock(async () => {
           const db = await database();

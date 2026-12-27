@@ -92,7 +92,7 @@
       </div>
 
       <div class="rail-foot">
-        <span class="version-tag" id="versionTag">v0.9.0</span>
+        <span class="version-tag" id="versionTag">v0.9.1</span>
         <button class="btn sm ghost" id="quickUpdateBtn" title="Verificar atualizações">Atualizar</button>
       </div>
     </aside>
@@ -309,6 +309,16 @@
                   <input class="input" id="ovIntlCities" placeholder="Miami, USA; Austin, USA; London, UK" />
                 </div>
 
+                <div class="field">
+                  <label class="field-label" for="ovProvider">Fonte de busca (Google Maps / Serper / Mapa Aberto)</label>
+                  <select class="select" id="ovProvider">
+                    <option value="auto" selected>Automático (Google Maps → Serper → Mapa Aberto)</option>
+                    <option value="google">Somente Google Maps (Demo/Places API)</option>
+                    <option value="serper">Somente Serper.dev (Google Maps)</option>
+                    <option value="free">Somente Mapa Aberto (OpenStreetMap)</option>
+                  </select>
+                </div>
+
                 <label class="check-row">
                   <input type="checkbox" id="ovOnlyPotentials" checked />
                   <span>Apenas potenciais clientes (descarta redes, bancos e sites modernos)</span>
@@ -467,6 +477,40 @@
             </form>
 
             <div class="conn-list">
+              <!-- GOOGLE MAPS DEMO KEY (GRÁTIS SEM CARTÃO) -->
+              <div class="conn-item">
+                <div class="conn-top">
+                  <div class="conn-title"><span class="dot" id="dotGoogleMaps"></span>Google Maps (Demo Key · 100 buscas/dia grátis)</div>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <span class="pill" id="lblGoogleMaps">não configurada</span>
+                    <a class="btn sm ghost" href="https://mapsplatform.google.com/maps-demo-key/" target="_blank" rel="noreferrer">Pegar chave grátis ↗</a>
+                  </div>
+                </div>
+                <div class="conn-desc">Busca empresas reais direto no <strong>Google Maps</strong> com telefone, site, nota e avaliações — sem cartão de crédito. Salva apenas no seu <code>.env</code> local.</div>
+                <div class="inline-form">
+                  <input class="input" id="googleMapsKeyInput" type="password" autocomplete="off" placeholder="Cole sua chave AIzaSy... aqui" />
+                  <button class="btn sm primary" id="saveGoogleMapsBtn">Salvar chave</button>
+                  <button class="btn sm" id="testGoogleMapsBtn">Testar</button>
+                </div>
+              </div>
+
+              <!-- SERPER.DEV GOOGLE MAPS (2.500 GRÁTIS SEM CARTÃO) -->
+              <div class="conn-item">
+                <div class="conn-top">
+                  <div class="conn-title"><span class="dot" id="dotSerperMaps"></span>Serper.dev Google Maps (2.500 créditos grátis)</div>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <span class="pill" id="lblSerperMaps">não configurada</span>
+                    <a class="btn sm ghost" href="https://serper.dev" target="_blank" rel="noreferrer">Abrir Serper.dev ↗</a>
+                  </div>
+                </div>
+                <div class="conn-desc">Entra automaticamente como reforço quando a cota diária do Google Maps acabar (ou pode ser escolhido direto na captação).</div>
+                <div class="inline-form">
+                  <input class="input" id="serperKeyInput" type="password" autocomplete="off" placeholder="Cole sua X-API-KEY do Serper.dev aqui" />
+                  <button class="btn sm primary" id="saveSerperBtn">Salvar chave</button>
+                  <button class="btn sm" id="testSerperBtn">Testar</button>
+                </div>
+              </div>
+
               <!-- NTFY -->
               <div class="conn-item">
                 <div class="conn-top">
@@ -519,7 +563,7 @@
                     <button class="btn sm danger" id="mobileLogoutBtn" style="display:none;">Sair do celular</button>
                   </div>
                 </div>
-                <div class="conn-desc">Versão instalada: <strong id="cfgVersionText">v0.9.0</strong> · Atualização automática pelo GitHub.</div>
+                <div class="conn-desc">Versão instalada: <strong id="cfgVersionText">v0.9.1</strong> · Atualização automática pelo GitHub.</div>
               </div>
             </div>
           </div>
@@ -557,8 +601,17 @@
   <div class="modal" id="captureModal" role="dialog" aria-modal="true">
     <form class="modal-card" id="captureForm">
       <div class="modal-head">
-        <h2>Captar Potenciais Clientes (100% Grátis)</h2>
+        <h2>Captar Potenciais Clientes (Google Maps + Grátis)</h2>
         <button type="button" class="btn sm ghost" id="closeCaptureModal">✕</button>
+      </div>
+      <div class="field">
+        <label class="field-label" for="capProvider">Fonte de busca</label>
+        <select class="select" id="capProvider">
+          <option value="auto" selected>Automático (Google Maps → Serper → Mapa Aberto)</option>
+          <option value="google">Google Maps (Demo Key / Places API)</option>
+          <option value="serper">Serper.dev (Google Maps · 2.500 grátis)</option>
+          <option value="free">Mapa Aberto (OpenStreetMap · ilimitado)</option>
+        </select>
       </div>
       <div class="field-row">
         <div class="field">
@@ -770,7 +823,7 @@
       function filteredLeads() {
         let list = [...allLeads];
         if (activeFilter === 'new') list = list.filter(l => l.status === 'Novo');
-        else if (activeFilter === 'agents') list = list.filter(l => l.capturedBy === 'overnight' || l.capturedBy === 'hunter' || l.source === 'openstreetmap');
+        else if (activeFilter === 'agents') list = list.filter(l => l.capturedBy === 'overnight' || l.capturedBy === 'hunter' || ['openstreetmap', 'google_places', 'serper_maps'].includes(l.source));
         else if (activeFilter === 'br') list = list.filter(l => (l.market || 'br') !== 'intl' && l.source !== 'upwork');
         else if (activeFilter === 'intl') list = list.filter(l => l.market === 'intl' || l.source === 'upwork');
         else if (activeFilter === 'no_site') list = list.filter(l => !l.website || (l.audit && !l.audit.hasWebsite));
@@ -956,6 +1009,7 @@
               <div class="dossier-eyebrow">
                 <span class="pill ${l.status === 'Aprovado' ? 'ok' : 'warn'}">${esc(l.status)}</span>
                 <span class="pill ${isIntl ? 'info' : ''}">${isIntl ? 'Internacional · EN' : 'Brasil · PT-BR'}</span>
+                ${l.rating ? `<span class="pill">★ ${esc(l.rating)}${l.reviewCount ? ` (${esc(l.reviewCount)})` : ''}</span>` : ''}
                 ${siteBadge}
                 ${l.capturedBy === 'overnight' ? '<span class="pill accent">Modo Noturno</span>' : ''}
               </div>
@@ -1266,6 +1320,8 @@
             if (l) { l.textContent = on ? onTxt : offTxt; l.className = on ? 'pill ok' : 'pill'; }
           };
 
+          setDot('#dotGoogleMaps', '#lblGoogleMaps', c.googlePlaces?.connected, 'ativa · Google Maps', 'não configurada');
+          setDot('#dotSerperMaps', '#lblSerperMaps', c.serperMaps?.connected, 'ativa · Serper Maps', 'não configurada');
           setDot('#dotNtfy', '#lblNtfy', c.ntfy?.connected, c.ntfy?.topic || 'ativo', 'opcional');
           setDot('#dotCodex', '#lblCodex', c.codex?.connected, 'conectado', 'offline');
           setDot('#dotCubicle', null, c.cubicle?.connected, 'online', 'offline');
@@ -1279,7 +1335,7 @@
           $('#syncPaperclipBtn').textContent = c.paperclip?.provisioned ? 'Ressincronizar' : 'Criar equipe ZHEP';
           $('#openCubicleBtn').style.display = c.cubicle?.connected ? 'inline-flex' : 'none';
 
-          const count = [true, c.codex?.connected, c.ntfy?.connected || c.telegram?.connected, c.paperclip?.connected].filter(Boolean).length;
+          const count = [c.googlePlaces?.connected || c.serperMaps?.connected, c.codex?.connected, c.ntfy?.connected || c.telegram?.connected, c.paperclip?.connected].filter(Boolean).length;
           $('#navConnBadge').textContent = `${count}/4`;
 
           if (c.profile) {
@@ -1629,6 +1685,7 @@
               includeIntl,
               brCity: $('#ovBrCity').value.trim(),
               intlCities: $('#ovIntlCities').value.trim(),
+              provider: $('#ovProvider').value,
               onlyPotentials: $('#ovOnlyPotentials').checked,
               useCodexCuration: $('#ovUseCodex').checked
             })
@@ -1708,6 +1765,40 @@
           toast('Perfil da ZHEP DEV salvo!');
         } catch (err) { toast(err.message); }
       });
+      $('#saveGoogleMapsBtn').addEventListener('click', async () => {
+        const key = $('#googleMapsKeyInput').value.trim();
+        if (!key) return toast('Cole sua Google Maps Demo Key no campo.');
+        try {
+          await api('/api/system/env', { method: 'POST', body: JSON.stringify({ GOOGLE_MAPS_API_KEY: key }) });
+          $('#googleMapsKeyInput').value = '';
+          await pollConnections();
+          toast('Google Maps Demo Key salva no seu .env local! Clique em "Testar" para validar.');
+        } catch (err) { toast(err.message); }
+      });
+      $('#testGoogleMapsBtn').addEventListener('click', async () => {
+        toast('Testando Google Maps...');
+        try {
+          const r = await api('/api/system/maps/test', { method: 'POST', body: JSON.stringify({ provider: 'google' }) });
+          toast(r.ok ? r.message : `Erro Google Maps: ${r.error}`);
+        } catch (err) { toast(err.message); }
+      });
+      $('#saveSerperBtn').addEventListener('click', async () => {
+        const key = $('#serperKeyInput').value.trim();
+        if (!key) return toast('Cole sua chave X-API-KEY do Serper.dev no campo.');
+        try {
+          await api('/api/system/env', { method: 'POST', body: JSON.stringify({ SERPER_API_KEY: key }) });
+          $('#serperKeyInput').value = '';
+          await pollConnections();
+          toast('Chave Serper.dev salva no seu .env local! Clique em "Testar" para validar.');
+        } catch (err) { toast(err.message); }
+      });
+      $('#testSerperBtn').addEventListener('click', async () => {
+        toast('Testando Serper Maps...');
+        try {
+          const r = await api('/api/system/maps/test', { method: 'POST', body: JSON.stringify({ provider: 'serper' }) });
+          toast(r.ok ? r.message : `Erro Serper: ${r.error}`);
+        } catch (err) { toast(err.message); }
+      });
       $('#saveNtfyBtn').addEventListener('click', async () => {
         try {
           await api('/api/system/env', { method: 'POST', body: JSON.stringify({ NTFY_TOPIC: $('#ntfyTopicInput').value.trim() }) });
@@ -1730,13 +1821,13 @@
       });
       $('#connectCodexBtn').addEventListener('click', async () => {
         try {
-          const r = await api('/api/system/launch', { method: 'POST', body: JSON.stringify({ target: 'codex' }) });
+          const r = await api('/api/system/connect-agents', { method: 'POST', body: JSON.stringify({ target: 'codex' }) });
           toast(r.message || 'Abrindo login do Codex...');
         } catch (err) { toast(err.message); }
       });
       $('#startPaperclipBtn').addEventListener('click', async () => {
         try {
-          const r = await api('/api/system/launch', { method: 'POST', body: JSON.stringify({ target: 'paperclip' }) });
+          const r = await api('/api/system/connect-agents', { method: 'POST', body: JSON.stringify({ target: 'paperclip' }) });
           toast(r.message || 'Iniciando Paperclip...');
         } catch (err) { toast(err.message); }
       });
@@ -1777,13 +1868,15 @@
         e.preventDefault();
         const btn = $('#captureSubmitBtn');
         const market = $('#capMarket').value;
+        const provider = $('#capProvider').value;
         btn.disabled = true;
         btn.textContent = 'Buscando potenciais...';
         try {
           pixelOffice.dispatchTask('atlas', 'hunter');
-          const res = await api('/api/capture/free', {
+          const res = await api('/api/capture/smart', {
             method: 'POST',
             body: JSON.stringify({
+              provider,
               query: $('#capQuery').value.trim(),
               location: $('#capLocation').value.trim(),
               limit: Number($('#capLimit').value),
@@ -1795,9 +1888,10 @@
           setView('leads', { filter: market === 'intl' ? 'intl' : 'all' });
           await pollLeads(true);
           const rej = res.rejectedNonPotentialCount || 0;
+          const srcName = res.provider === 'google_places' ? 'Google Maps' : (res.provider === 'serper_maps' ? 'Serper Maps' : 'Mapa Aberto');
           toast(res.createdCount > 0
-            ? `+${res.createdCount} potencial(is) captado(s)! (${rej} não-clientes filtrados)`
-            : `Nenhum potencial novo (${rej} descartados, ${res.skippedCount || 0} já na lista).`);
+            ? `+${res.createdCount} potencial(is) via ${srcName}! (${rej} não-clientes filtrados)`
+            : `Nenhum potencial novo via ${srcName} (${rej} descartados, ${res.skippedCount || 0} já na lista).`);
         } catch (err) {
           toast(err.message);
         } finally {

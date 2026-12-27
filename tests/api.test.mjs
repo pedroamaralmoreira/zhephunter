@@ -174,6 +174,48 @@ console.log(replyText);
       }
       return;
     }
+    if (req.method === 'POST' && req.url === '/mock-google-places') {
+      const key = req.headers['x-goog-api-key'] || '';
+      if (key === 'quota-exhausted') {
+        res.writeHead(429, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'Daily Maps Demo Key quota exceeded.' } }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        places: [
+          { id: 'gp-mc', displayName: { text: "McDonald's" }, formattedAddress: 'Av. Brasil, Itajaí', rating: 4.1, userRatingCount: 500 },
+          {
+            id: 'gp-oficina-1',
+            displayName: { text: 'Oficina Central Itajaí' },
+            formattedAddress: 'Rua Heitor Liberato, 800 - Itajaí, SC',
+            internationalPhoneNumber: '+55 47 99888-7766',
+            rating: 4.9,
+            userRatingCount: 94,
+            googleMapsUri: 'https://maps.google.com/?cid=111222333'
+          }
+        ]
+      }));
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/mock-serper-maps') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        places: [
+          {
+            cid: '9988776655',
+            title: 'Sunset Auto Works',
+            address: '1420 Coral Way, Miami, FL',
+            phoneNumber: '+1 305-555-0144',
+            website: `https://www.google.com/goto?url=${encodeURIComponent(`${fixtureBaseUrl}/bad-site-contact`)}`,
+            rating: 4.8,
+            ratingCount: 142,
+            type: 'Auto repair shop'
+          }
+        ]
+      }));
+      return;
+    }
     if (req.method === 'POST' && req.url === '/zhep-test-topic') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ id: 'ntfy-ok' }));
@@ -238,6 +280,9 @@ console.log(replyText);
       PORT: String(port),
       ZHEP_DB_FILE: dbPath,
       GOOGLE_MAPS_API_KEY: '',
+      SERPER_API_KEY: '',
+      GOOGLE_PLACES_API_URL: `${fixtureBaseUrl}/mock-google-places`,
+      SERPER_API_URL: `${fixtureBaseUrl}/mock-serper-maps`,
       ZHEP_PORTFOLIO_URL: '',
       PAPERCLIP_URL: fixtureBaseUrl,
       CODEX_HOME: tmpDir,
@@ -267,16 +312,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.0', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.1', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.9.0');
+  assert.equal(health.data.version, '0.9.1');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.9.0');
+  assert.equal(upd.data.currentVersion, '0.9.1');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
@@ -907,4 +952,66 @@ test('Perfil da agência, DELETE /api/leads/:id e POST /api/leads/clear-demo fun
   const cleared = await api('/api/leads/clear-demo', { method: 'POST' });
   assert.equal(cleared.status, 200);
   assert.equal(cleared.data.removed, 3);
+});
+
+test('Google Maps Demo Key + Serper.dev (/maps) + fallback automático (/api/capture/smart) funcionam de ponta a ponta', async () => {
+  // Salva ambas as chaves no .env de teste
+  const saved = await api('/api/system/env', {
+    method: 'POST',
+    body: JSON.stringify({
+      GOOGLE_MAPS_API_KEY: 'demo-key-ok',
+      SERPER_API_KEY: 'serper-key-ok'
+    })
+  });
+  assert.equal(saved.status, 200);
+
+  const conn = await api('/api/system/connections');
+  assert.equal(conn.data.googlePlaces.connected, true);
+  assert.equal(conn.data.serperMaps.connected, true);
+
+  // Testa validação das duas chaves
+  const testGoogle = await api('/api/system/maps/test', { method: 'POST', body: JSON.stringify({ provider: 'google' }) });
+  assert.equal(testGoogle.status, 200);
+  assert.equal(testGoogle.data.ok, true);
+  assert.equal(testGoogle.data.found, 2);
+
+  const testSerper = await api('/api/system/maps/test', { method: 'POST', body: JSON.stringify({ provider: 'serper' }) });
+  assert.equal(testSerper.status, 200);
+  assert.equal(testSerper.data.ok, true);
+  assert.equal(testSerper.data.found, 1);
+
+  // 1) Captação via Google Maps (filtra McDonald's, aceita Oficina Central Itajaí com nota + telefone)
+  const capGoogle = await api('/api/capture/smart', {
+    method: 'POST',
+    body: JSON.stringify({ provider: 'auto', query: 'oficina mecânica', location: 'Itajaí SC', market: 'br', limit: 5 })
+  });
+  assert.equal(capGoogle.status, 201);
+  assert.equal(capGoogle.data.provider, 'google_places');
+  assert.equal(capGoogle.data.createdCount, 1);
+  assert.equal(capGoogle.data.rejectedNonPotentialCount, 1);
+  assert.equal(capGoogle.data.created[0].name, 'Oficina Central Itajaí');
+  assert.equal(capGoogle.data.created[0].phone, '+55 47 99888-7766');
+  assert.equal(capGoogle.data.created[0].rating, 4.9);
+  assert.equal(capGoogle.data.created[0].reviewCount, 94);
+  assert.ok(capGoogle.data.created[0].message.includes('https://zhep-dev.vercel.app'));
+
+  // 2) Simula cota diária do Google Maps esgotada (429) -> /api/capture/smart cai automaticamente no Serper.dev!
+  await api('/api/system/env', { method: 'POST', body: JSON.stringify({ GOOGLE_MAPS_API_KEY: 'quota-exhausted' }) });
+  const capFallback = await api('/api/capture/smart', {
+    method: 'POST',
+    body: JSON.stringify({ provider: 'auto', query: 'auto repair', location: 'Miami, USA', market: 'intl', limit: 5 })
+  });
+  assert.equal(capFallback.status, 201);
+  assert.equal(capFallback.data.provider, 'serper_maps');
+  assert.ok(Array.isArray(capFallback.data.fallbackNotes) && capFallback.data.fallbackNotes.length === 1);
+  assert.equal(capFallback.data.createdCount, 1);
+  const sunset = capFallback.data.created[0];
+  assert.equal(sunset.name, 'Sunset Auto Works');
+  assert.equal(sunset.phone, '+1 305-555-0144');
+  assert.equal(sunset.email, 'owner@miamiautorepair.io'); // extraído após desembrulhar google.com/goto?url= !
+  assert.equal(sunset.rating, 4.8);
+  assert.equal(sunset.reviewCount, 142);
+  assert.equal(sunset.lang, 'en');
+  assert.ok(sunset.googleMapsUrl.includes('cid=9988776655'));
+  assert.ok(sunset.message.includes('https://zhep-dev.vercel.app'));
 });
