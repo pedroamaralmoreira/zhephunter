@@ -6,6 +6,7 @@ import { mkdtemp, rm, readFile, writeFile, chmod } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { matchPortfolioCase } from '../lib/portfolio.mjs';
+import { detectMarketAndLanguage, isNonProspectBrand, isPotentialClient } from '../lib/capture.mjs';
 
 let tmpDir;
 let dbPath;
@@ -75,7 +76,7 @@ console.log(replyText);
   const port = 5123;
   baseUrl = `http://localhost:${port}`;
 
-  // Servidor HTTP local de teste para validar auditoria técnica, OpenStreetMap grátis, ntfy e Paperclip sem depender da internet
+  // Servidor HTTP local de teste para validar auditoria técnica, OpenStreetMap grátis (BR + Internacional), ntfy e Paperclip sem depender da internet
   fixtureServer = createServer(async (req, res) => {
     let rawBody = '';
     for await (const chunk of req) rawBody += chunk;
@@ -86,6 +87,16 @@ console.log(replyText);
       res.end('<html><head><title>Oficina Antiga</title></head><body><h1>Bem-vindo</h1></body></html>');
       return;
     }
+    if (req.url === '/bad-site-contact') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<html><head><title>Classic Motors</title></head><body><h1>Classic Motors</h1><a href="https://wa.me/13055551234">Chat</a><a href="mailto:owner@miamiautorepair.io">Email</a></body></html>');
+      return;
+    }
+    if (req.url === '/waf-site') {
+      res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'cf-mitigated': 'challenge' });
+      res.end('<html><head><title>Just a moment...</title></head><body>Checking your browser before accessing...</body></html>');
+      return;
+    }
     if (req.url === '/good-site') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site Moderno</title></head><body><a href="https://wa.me/5547999999999">WhatsApp</a></body></html>');
@@ -93,18 +104,60 @@ console.log(replyText);
     }
     if (req.url?.startsWith('/search?')) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      if (req.url.includes('viewbox=')) {
-        res.end(JSON.stringify([
-          {
-            osm_type: 'node',
-            osm_id: 991001,
-            name: 'Auto Elétrica Xande',
-            lat: '-26.905',
-            lon: '-48.661',
-            address: { road: 'Rua Blumenau', house_number: '410', suburb: 'Barra do Rio', city: 'Itajaí' },
-            extratags: { phone: '+55 47 99997-5770' }
-          }
-        ]));
+      const parsedSearch = new URL(req.url, 'http://127.0.0.1');
+      const viewbox = parsedSearch.searchParams.get('viewbox') || '';
+      const qParam = (parsedSearch.searchParams.get('q') || '').toLowerCase();
+      if (viewbox) {
+        if (viewbox.includes('-80.32')) {
+          res.end(JSON.stringify([
+            { osm_type: 'node', osm_id: 880001, name: 'Car Repair', lat: '25.77', lon: '-80.19', address: { city: 'Miami', country_code: 'us' }, extratags: {} },
+            { osm_type: 'node', osm_id: 880002, name: "McDonald's", lat: '25.77', lon: '-80.20', address: { city: 'Miami', country_code: 'us' }, extratags: {} },
+            { osm_type: 'node', osm_id: 880003, name: 'AutoZone', lat: '25.78', lon: '-80.21', address: { city: 'Miami', country_code: 'us' }, extratags: { brand: 'AutoZone' } },
+            { osm_type: 'node', osm_id: 880004, name: 'WAF Protected Garage', lat: '25.78', lon: '-80.22', address: { city: 'Miami', country_code: 'us' }, extratags: { website: `${fixtureBaseUrl}/waf-site` } },
+            {
+              osm_type: 'node',
+              osm_id: 880005,
+              name: 'Brickell Family Auto',
+              lat: '25.76',
+              lon: '-80.19',
+              address: { road: 'SW 8th St', house_number: '120', city: 'Miami', country_code: 'us' },
+              extratags: { website: 'https://instagram.com/brickellfamilyauto', phone: '+1 305 555 0199' }
+            },
+            {
+              osm_type: 'node',
+              osm_id: 880006,
+              name: 'Coral Gables Classic Motors',
+              lat: '25.75',
+              lon: '-80.25',
+              address: { road: 'Miracle Mile', house_number: '45', city: 'Miami', country_code: 'us' },
+              extratags: { website: `${fixtureBaseUrl}/bad-site-contact` }
+            }
+          ]));
+        } else {
+          res.end(JSON.stringify([
+            {
+              osm_type: 'node',
+              osm_id: 991000,
+              name: 'Banco do Brasil',
+              type: 'bank',
+              lat: '-26.904',
+              lon: '-48.660',
+              address: { road: 'Av. Marcos Konder', city: 'Itajaí', country_code: 'br' },
+              extratags: { brand: 'Banco do Brasil' }
+            },
+            {
+              osm_type: 'node',
+              osm_id: 991001,
+              name: 'Auto Elétrica Xande',
+              lat: '-26.905',
+              lon: '-48.661',
+              address: { road: 'Rua Blumenau', house_number: '410', suburb: 'Barra do Rio', city: 'Itajaí', country_code: 'br' },
+              extratags: { phone: '+55 47 99997-5770' }
+            }
+          ]));
+        }
+      } else if (qParam.includes('miami') || qParam.includes('usa')) {
+        res.end(JSON.stringify([{ display_name: 'Miami, Florida, USA', boundingbox: ['25.70', '25.85', '-80.32', '-80.13'] }]));
       } else {
         res.end(JSON.stringify([{ display_name: 'Itajaí, SC, Brasil', boundingbox: ['-27.09', '-26.83', '-48.86', '-48.62'] }]));
       }
@@ -203,16 +256,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.7.0', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.8.0', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.7.0');
+  assert.equal(health.data.version, '0.8.0');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.7.0');
+  assert.equal(upd.data.currentVersion, '0.8.0');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
@@ -221,6 +274,7 @@ test('GET /api/health, /api/system/update-status, /api/system/connections e /api
   assert.equal(conn.data.codex.connected, true);
   assert.equal(conn.data.paperclip.connected, true);
   assert.equal(conn.data.paperclip.provisioned, false);
+  assert.equal(conn.data.profile.portfolioUrl, 'https://zhep-dev.vercel.app');
   assert.ok(Array.isArray(conn.data.setupChecklist) && conn.data.setupChecklist.length >= 5);
 
   const envSave = await api('/api/system/env', {
@@ -239,12 +293,25 @@ test('GET /api/health, /api/system/update-status, /api/system/connections e /api
   );
 });
 
-test('matchPortfolioCase associa corretamente todos os 5 segmentos', () => {
+test('matchPortfolioCase e filtros determinísticos de mercado e potenciais clientes funcionam corretamente', () => {
   assert.equal(matchPortfolioCase({ niche: 'Oficina mecânica diesel' }).caseName, 'Amaral Auto & Náutica');
   assert.equal(matchPortfolioCase({ niche: 'Engenharia industrial e obras' }).caseName, 'BIOVIA');
   assert.equal(matchPortfolioCase({ niche: 'Loja de roupas e comércio local' }).caseName, 'Tamarrado Shop');
   assert.equal(matchPortfolioCase({ niche: 'Evento acadêmico com check-in e credenciamento' }).caseName, 'PIBIC Check');
   assert.equal(matchPortfolioCase({ niche: 'Clínica com atendimento automatizado no WhatsApp' }).caseName, 'CEAG');
+
+  assert.deepEqual(detectMarketAndLanguage('Itajaí SC'), { market: 'br', lang: 'pt' });
+  assert.deepEqual(detectMarketAndLanguage('Miami, USA'), { market: 'intl', lang: 'en' });
+  assert.deepEqual(detectMarketAndLanguage('London, UK'), { market: 'intl', lang: 'en' });
+  assert.deepEqual(detectMarketAndLanguage('Lisboa, Portugal'), { market: 'intl', lang: 'pt' });
+
+  assert.equal(isNonProspectBrand('Car Repair').blocked, true);
+  assert.equal(isNonProspectBrand("McDonald's").blocked, true);
+  assert.equal(isNonProspectBrand('BMW Dealership Miami').blocked, true);
+  assert.equal(isNonProspectBrand('Brickell Family Auto').blocked, false);
+
+  assert.equal(isPotentialClient({ hasWebsite: true, reachable: true, https: true, mobileFriendly: true, hasWhatsAppCta: true, issueCount: 0, qualified: false, rejectReason: 'modern_site_already_optimized' }).qualified, false);
+  assert.equal(isPotentialClient({ hasWebsite: false, opportunityType: 'social_only', qualified: true, issueCount: 4 }).qualified, true);
 });
 
 test('POST /api/leads valida entrada e cria lead com pontuação e case automáticos', async () => {
@@ -328,17 +395,34 @@ test('Trava de idempotência impede alertas duplicados ao editar ou reaprovar le
   assert.equal((await api('/api/notifications')).data.length, beforeCount + 2);
 });
 
-test('POST /api/audit executa filtro técnico determinístico (HTTP/HTTPS, mobile, CTA)', async () => {
+test('POST /api/audit executa filtro técnico determinístico (HTTP/HTTPS, mobile, CTA, social-only, WAF e extração de contato)', async () => {
   const noSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: '' }) });
   assert.equal(noSite.status, 200);
   assert.equal(noSite.data.hasWebsite, false);
   assert.equal(noSite.data.opportunityLevel, 'alta');
 
-  const badSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: `${fixtureBaseUrl}/bad-site` }) });
+  const socialOnly = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: 'https://instagram.com/oficinalocal' }) });
+  assert.equal(socialOnly.status, 200);
+  assert.equal(socialOnly.data.hasWebsite, false);
+  assert.equal(socialOnly.data.opportunityType, 'social_only');
+  assert.equal(socialOnly.data.qualified, true);
+
+  const govSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: 'https://prefeitura.itajai.sc.gov.br' }) });
+  assert.equal(govSite.status, 200);
+  assert.equal(govSite.data.qualified, false);
+  assert.equal(govSite.data.rejectReason, 'public_domain');
+
+  const wafSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: `${fixtureBaseUrl}/waf-site` }) });
+  assert.equal(wafSite.status, 200);
+  assert.equal(wafSite.data.qualified, false);
+  assert.equal(wafSite.data.rejectReason, 'bot_protected_site');
+
+  const badSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: `${fixtureBaseUrl}/bad-site-contact` }) });
   assert.equal(badSite.status, 200);
   assert.equal(badSite.data.https, false);
   assert.equal(badSite.data.mobileFriendly, false);
-  assert.equal(badSite.data.hasWhatsAppCta, false);
+  assert.equal(badSite.data.detectedPhone, '+13055551234');
+  assert.equal(badSite.data.detectedEmail, 'owner@miamiautorepair.io');
   assert.equal(badSite.data.needsAiQualification, true);
 
   const goodSite = await api('/api/audit', { method: 'POST', body: JSON.stringify({ website: `${fixtureBaseUrl}/good-site` }) });
@@ -347,7 +431,7 @@ test('POST /api/audit executa filtro técnico determinístico (HTTP/HTTPS, mobil
   assert.equal(goodSite.data.hasWhatsAppCta, true);
 });
 
-test('POST /api/leads/intake qualifica empresa local com auditoria e vaga Workana em human-in-the-loop', async () => {
+test('POST /api/leads/intake mostra apenas o portfólio oficial ZHEP DEV (BR, Workana e Upwork em inglês)', async () => {
   const local = await api('/api/leads/intake', {
     method: 'POST',
     body: JSON.stringify({
@@ -359,10 +443,11 @@ test('POST /api/leads/intake qualifica empresa local com auditoria e vaga Workan
     })
   });
   assert.equal(local.status, 201);
-  assert.equal(local.data.portfolioCase, 'Tamarrado Shop');
   assert.equal(local.data.audit.mobileFriendly, false);
   assert.equal(local.data.status, 'Novo');
-  assert.ok(local.data.message.includes('Tamarrado Shop'));
+  assert.ok(local.data.message.includes('https://zhep-dev.vercel.app'));
+  assert.ok(!local.data.message.includes('Tamarrado Shop'));
+  assert.ok(local.data.googleMapsUrl.includes('google.com/maps/search'));
 
   const workana = await api('/api/leads/intake', {
     method: 'POST',
@@ -376,9 +461,27 @@ test('POST /api/leads/intake qualifica empresa local com auditoria e vaga Workan
   });
   assert.equal(workana.status, 201);
   assert.equal(workana.data.source, 'workana');
-  assert.equal(workana.data.portfolioCase, 'PIBIC Check');
   assert.equal(workana.data.status, 'Novo');
-  assert.ok(workana.data.message.includes('PIBIC Check'));
+  assert.ok(workana.data.message.includes('https://zhep-dev.vercel.app'));
+  assert.ok(!workana.data.message.includes('PIBIC Check'));
+  assert.ok(!workana.data.message.includes('human-in-the-loop'));
+
+  const upwork = await api('/api/leads/intake', {
+    method: 'POST',
+    body: JSON.stringify({
+      source: 'upwork',
+      title: 'Landing page + quote automation for dental clinic in Austin',
+      url: 'https://www.upwork.com/jobs/example-456',
+      budget: '$1,800',
+      description: 'Need a fast modern website with booking CTA for a US dental practice.'
+    })
+  });
+  assert.equal(upwork.status, 201);
+  assert.equal(upwork.data.market, 'intl');
+  assert.equal(upwork.data.lang, 'en');
+  assert.ok(upwork.data.message.includes('Hi! I reviewed "Landing page'));
+  assert.ok(upwork.data.message.includes('https://zhep-dev.vercel.app'));
+  assert.ok(!upwork.data.message.includes('human-in-the-loop'));
 });
 
 test('POST /api/capture/google-places exige GOOGLE_MAPS_API_KEY (sem scraping)', async () => {
@@ -436,7 +539,8 @@ test('Auto-cura repara caracteres corrompidos (U+FFFD e Windows-1252) preservand
   diesel.location = 'Itaja\uFFFD \uFFFD 5,8 km';
   diesel.status = 'Aprovado';
   diesel.alerta_enviado_em = '2026-12-01T10:00:00.000Z';
-  delete diesel.portfolioCase;
+  delete diesel.googleMapsUrl;
+  delete diesel.market;
 
   const garage = rawDb.leads.find(item => item.id === 'lead-garage-11');
   garage.message = 'Mensagem personalizada com pergunta válida?';
@@ -448,7 +552,8 @@ test('Auto-cura repara caracteres corrompidos (U+FFFD e Windows-1252) preservand
   const healedDiesel = leadsRes.data.find(item => item.id === 'lead-diesel-sul');
   assert.equal(healedDiesel.name, 'Mecânica Diesel Sul');
   assert.equal(healedDiesel.location, 'Itajaí · 5,8 km');
-  assert.equal(healedDiesel.portfolioCase, 'Amaral Auto & Náutica');
+  assert.equal(healedDiesel.market, 'br');
+  assert.ok(healedDiesel.googleMapsUrl.includes('google.com/maps/search'));
   assert.equal(healedDiesel.status, 'Aprovado');
   assert.equal(healedDiesel.alerta_enviado_em, '2026-12-01T10:00:00.000Z');
 
@@ -466,17 +571,21 @@ test('Auto-cura repara caracteres corrompidos (U+FFFD e Windows-1252) preservand
   assert.equal(restored.location, 'Itajaí · 5,8 km');
 });
 
-test('POST /api/capture/free capta empresas grátis (OpenStreetMap) e alerta grátis via ntfy funciona', async () => {
+test('POST /api/capture/free filtra apenas potenciais clientes (Brasil + Internacional), extrai contatos e envia alerta ntfy', async () => {
   const cap = await api('/api/capture/free', {
     method: 'POST',
-    body: JSON.stringify({ query: 'oficina mecânica', location: 'Itajaí SC', limit: 5 })
+    body: JSON.stringify({ query: 'oficina mecânica', location: 'Itajaí SC', limit: 5, onlyPotentials: true })
   });
   assert.equal(cap.status, 201);
   assert.equal(cap.data.provider, 'openstreetmap');
+  assert.equal(cap.data.market, 'br');
   assert.equal(cap.data.createdCount, 1);
+  assert.ok(cap.data.rejectedNonPotentialCount >= 1);
   assert.equal(cap.data.created[0].name, 'Auto Elétrica Xande');
   assert.equal(cap.data.created[0].phone, '+55 47 99997-5770');
-  assert.equal(cap.data.created[0].portfolioCase, 'Amaral Auto & Náutica');
+  assert.ok(cap.data.created[0].googleMapsUrl.includes('google.com/maps/search'));
+  assert.ok(cap.data.created[0].message.includes('https://zhep-dev.vercel.app'));
+  assert.ok(!cap.data.created[0].message.includes('Amaral Auto'));
 
   // Segunda chamada deduplica corretamente
   const cap2 = await api('/api/capture/free', {
@@ -487,12 +596,90 @@ test('POST /api/capture/free capta empresas grátis (OpenStreetMap) e alerta gr�
   assert.equal(cap2.data.createdCount, 0);
   assert.equal(cap2.data.skippedCount, 1);
 
+  // Captação Internacional (Miami, USA) com filtro rigoroso de 4 camadas + pitch em inglês + extração de WhatsApp/e-mail
+  const capIntl = await api('/api/capture/free', {
+    method: 'POST',
+    body: JSON.stringify({ query: 'auto repair', location: 'Miami, USA', market: 'intl', limit: 10, onlyPotentials: true })
+  });
+  assert.equal(capIntl.status, 201);
+  assert.equal(capIntl.data.market, 'intl');
+  assert.equal(capIntl.data.lang, 'en');
+  assert.equal(capIntl.data.createdCount, 2);
+  assert.ok(capIntl.data.rejectedNonPotentialCount >= 4);
+
+  const brickell = capIntl.data.created.find(l => l.name === 'Brickell Family Auto');
+  assert.ok(brickell);
+  assert.equal(brickell.market, 'intl');
+  assert.equal(brickell.lang, 'en');
+  assert.equal(brickell.audit.hasWebsite, false);
+  assert.equal(brickell.audit.opportunityType, 'social_only');
+  assert.ok(brickell.message.includes('Hi Brickell Family Auto team!'));
+  assert.ok(brickell.message.includes('https://zhep-dev.vercel.app'));
+  assert.ok(brickell.googleMapsUrl.includes('google.com/maps/search'));
+
+  const classic = capIntl.data.created.find(l => l.name === 'Coral Gables Classic Motors');
+  assert.ok(classic);
+  assert.equal(classic.phone, '+13055551234');
+  assert.equal(classic.email, 'owner@miamiautorepair.io');
+  assert.equal(classic.lang, 'en');
+
   // Alerta gratuito via ntfy.sh
   await api('/api/system/env', { method: 'POST', body: JSON.stringify({ NTFY_TOPIC: 'zhep-test-topic' }) });
   const alertRes = await api('/api/notifications/test', { method: 'POST' });
   assert.equal(alertRes.status, 200);
   assert.equal(alertRes.data.sent, true);
   assert.deepEqual(alertRes.data.channels, ['ntfy']);
+
+  // Remove leads de teste captados para o teste do Modo Noturno validar captação nova
+  for (const lead of [...cap.data.created, ...capIntl.data.created]) {
+    await api(`/api/leads/${lead.id}`, { method: 'DELETE' });
+  }
+});
+
+test('POST /api/overnight/start e GET /api/overnight/status executam Modo Noturno (BR + Intl + curadoria Codex + relatório + alerta único)', async () => {
+  const beforeNotifs = (await api('/api/notifications')).data.length;
+  const run = await api('/api/overnight/start', {
+    method: 'POST',
+    body: JSON.stringify({
+      async: false,
+      skipQa: true,
+      delayMs: 0,
+      includeBr: true,
+      includeIntl: true,
+      brCity: 'Itajaí SC',
+      intlCities: ['Miami, USA'],
+      nichesBr: ['oficina mecânica'],
+      nichesIntl: ['auto repair'],
+      useCodexCuration: true
+    })
+  });
+  assert.equal(run.status, 200);
+  assert.equal(run.data.ok, true);
+  assert.equal(run.data.status.phase, 'completed');
+  assert.equal(run.data.status.stats.brCaptured, 1);
+  assert.equal(run.data.status.stats.intlCaptured, 2);
+  assert.ok(run.data.status.stats.rejectedNonPotentials >= 5);
+  assert.equal(run.data.status.stats.codexUsed, true);
+  assert.ok(run.data.status.reportMarkdown.includes('https://zhep-dev.vercel.app'));
+  assert.ok(run.data.status.reportMarkdown.includes('MOCK_CODEX_REPLY'));
+  assert.match(run.data.status.reportFile, /^docs\/relatorio-noturno-\d{4}-\d{2}-\d{2}\.md$/);
+
+  const statusRes = await api('/api/overnight/status');
+  assert.equal(statusRes.status, 200);
+  assert.equal(statusRes.data.phase, 'completed');
+  assert.equal(statusRes.data.running, false);
+
+  const afterNotifs = (await api('/api/notifications')).data;
+  assert.equal(afterNotifs.length, beforeNotifs + 1);
+  assert.equal(afterNotifs[0].type, 'overnight_summary');
+
+  // Limpa arquivos temporários de tarefa e relatório noturno criados pelo teste
+  for (const tid of (run.data.status.taskIds || [])) {
+    if (tid) await rm(path.join(process.cwd(), 'tasks', `${tid}.json`), { force: true });
+  }
+  if (run.data.status.reportFile) {
+    await rm(path.join(process.cwd(), run.data.status.reportFile), { force: true });
+  }
 });
 
 test('POST /api/agents/run e /api/system/codex/test executam Codex via stdin sem quebra de argumentos e expõem resposta completa', async () => {
@@ -563,7 +750,8 @@ test('Perfil da agência, DELETE /api/leads/:id e POST /api/leads/clear-demo fun
     body: JSON.stringify({
       ZHEP_OWNER_NAME: 'Pedro',
       ZHEP_DEFAULT_CITY: 'Balneário Camboriú SC',
-      ZHEP_PORTFOLIO_URL: 'https://zhep-dev.vercel.app'
+      ZHEP_PORTFOLIO_URL: 'https://zhep-dev.vercel.app',
+      ZHEP_INTL_CITIES: 'Miami, USA; London, UK'
     })
   });
   assert.equal(prof.status, 200);

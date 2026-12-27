@@ -427,18 +427,19 @@
         paperclipPill.innerHTML = `<i class="dot ${connected ? 'ok' : 'warn'}"></i> Paperclip: ${connected ? 'conectado' : 'offline (modo híbrido local)'}`;
         document.getElementById('lastUpdate').textContent = `Atualizado ${new Date(data.updatedAt).toLocaleTimeString('pt-BR')}`;
 
+        const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[c]));
         const list = document.getElementById('agentList');
         list.innerHTML = (data.agents || []).map(agent => `
-          <div class="agent-row ${selectedAgentId === agent.id ? 'selected' : ''}" data-id="${agent.id}">
+          <div class="agent-row ${selectedAgentId === agent.id ? 'selected' : ''}" data-id="${esc(agent.id)}">
             <div class="agent-top">
               <div class="agent-id">
-                <span class="avatar-dot" style="background:${agent.color}"></span>
-                ${agent.name}
+                <span class="avatar-dot" style="background:${/^#[0-9a-f]{3,8}$/i.test(agent.color || '') ? agent.color : '#8c8792'}"></span>
+                ${esc(agent.name)}
               </div>
-              <span class="state-tag state-${agent.state}">${STATE_LABELS[agent.state] || agent.state}</span>
+              <span class="state-tag state-${esc(agent.state)}">${esc(STATE_LABELS[agent.state] || agent.state)}</span>
             </div>
-            <div class="agent-meta">${agent.role} · motor: ${agent.engine} · fonte: ${agent.source}</div>
-            <div class="agent-task">${agent.currentTask}</div>
+            <div class="agent-meta">${esc(agent.role)} · motor: ${esc(agent.engine)} · fonte: ${esc(agent.source)}</div>
+            <div class="agent-task">${esc(agent.currentTask)}</div>
           </div>
         `).join('');
 

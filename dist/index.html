@@ -848,7 +848,7 @@
         </button>
         <button class="rail-action" id="checkUpdateBtn">
           <span id="updateBtnLabel">Atualizações</span>
-          <span class="pill-mini" id="statusVersion">v0.7.0</span>
+          <span class="pill-mini" id="statusVersion">v0.8.0</span>
         </button>
       </div>
     </aside>
@@ -864,10 +864,11 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button class="btn" id="openOvernightBtn">Modo Noturno 🌙</button>
           <button class="btn" id="toggleGuideBtn">? Como usar</button>
           <button class="btn" id="openCubicleBtn" style="display:none;">Cubicle HD ↗</button>
-          <button class="btn" id="openCaptureBtn">Captar Empresas (Grátis)</button>
-          <button class="btn primary" id="newLeadBtn">Novo lead / Workana <span>↗</span></button>
+          <button class="btn" id="openCaptureBtn">Captar Clientes (Grátis)</button>
+          <button class="btn primary" id="newLeadBtn">Novo lead / Upwork <span>↗</span></button>
         </div>
       </header>
 
@@ -892,19 +893,19 @@
               </div>
               <div class="guide-grid">
                 <button type="button" class="guide-card" id="step1Capture">
-                  <span class="guide-step">Passo 1 · Grátis</span>
-                  <strong>Captar empresas reais</strong>
-                  <small>Busca oficinas, lojas ou clínicas na sua cidade e audita o site delas.</small>
+                  <span class="guide-step">Passo 1 · BR + Intl</span>
+                  <strong>Captar só potenciais</strong>
+                  <small>Busca empresas sem site ou com site fraco no Brasil e no exterior (100% grátis).</small>
                 </button>
                 <button type="button" class="guide-card" id="step2Radar">
-                  <span class="guide-step">Passo 2 · WhatsApp</span>
+                  <span class="guide-step">Passo 2 · Maps + Zap</span>
                   <strong>Aprovar e abordar</strong>
-                  <small>Revise o texto pronto com seu portfólio e clique em Abrir no WhatsApp.</small>
+                  <small>Veja no Google Maps grátis, cole o número se precisar e abra direto no WhatsApp.</small>
                 </button>
                 <button type="button" class="guide-card" id="step3Workana">
-                  <span class="guide-step">Passo 3 · Freelance</span>
-                  <strong>Vagas Workana / Upwork</strong>
-                  <small>Cole o texto de uma vaga e gere uma proposta sob medida para enviar.</small>
+                  <span class="guide-step">Passo 3 · Modo Noturno</span>
+                  <strong>Trabalhar dormindo 🌙</strong>
+                  <small>Agentes captam BR + Internacional, auditam o sistema e deixam tudo pronto pra manhã.</small>
                 </button>
                 <button type="button" class="guide-card" id="step4Dev">
                   <span class="guide-step">Passo 4 · Codex</span>
@@ -954,12 +955,12 @@
             <div class="dock-section">
               <div class="section-kicker" style="margin:0;">DAR ORDEM PARA A EQUIPE (IA REAL)</div>
               <form class="cmd-form" id="commandForm">
-                <input class="field-in" id="cmdPrompt" required placeholder="Ex.: Revise o código ou monte estratégia comercial..." />
+                <input class="field-in" id="cmdPrompt" required placeholder="Ex.: Revise o código ou monte abordagem em inglês..." />
                 <div class="cmd-row">
                   <select class="field-in" id="cmdOwner">
                     <option value="dev">Dev (código e arquivos via Codex)</option>
                     <option value="atlas">Atlas (gerente e diagnóstico via Codex)</option>
-                    <option value="hunter">Hunter (comercial e pitches via Codex)</option>
+                    <option value="hunter">Hunter (comercial BR + Intl via Codex)</option>
                     <option value="sentinel">Sentinel (revisão e QA via Codex)</option>
                     <option value="scribe">Scribe (docs e propostas via Codex)</option>
                   </select>
@@ -967,26 +968,26 @@
                 </div>
               </form>
               <div class="prompt-chips">
-                <button type="button" class="chip-btn" data-preset-owner="atlas" data-preset-text="Analise o estado atual do ZHEP Studio e me diga em 3 passos práticos o que priorizar hoje">Diagnosticar app</button>
-                <button type="button" class="chip-btn" data-preset-owner="dev" data-preset-text="Revise os arquivos principais do ZHEP Studio e sugira melhorias práticas">Revisar código</button>
-                <button type="button" class="chip-btn" data-preset-owner="hunter" data-preset-text="Crie 3 variações curtas de abordagem no WhatsApp para oficinas e clínicas">Roteiro WhatsApp</button>
+                <button type="button" class="chip-btn" data-preset-owner="atlas" data-preset-text="Leia docs/curadoria-sistema.md e me diga as 3 prioridades práticas para hoje">Curadoria do sistema</button>
+                <button type="button" class="chip-btn" data-preset-owner="dev" data-preset-text="Revise o código principal do ZHEP Studio e proponha melhorias enxutas">Revisar código</button>
+                <button type="button" class="chip-btn" data-preset-owner="hunter" data-preset-text="Crie 2 abordagens curtas (1 em PT-BR e 1 em inglês) divulgando apenas o portfólio da ZHEP DEV">Pitches BR + EN</button>
               </div>
             </div>
 
             <div class="dock-section">
               <div class="section-kicker" style="margin:0;">AÇÕES RÁPIDAS (1 CLIQUE)</div>
               <div class="quick-grid">
+                <button class="quick-btn" id="quickOvernightBtn">
+                  <strong>Modo Noturno 🌙</strong>
+                  <small id="quickOvernightSub">Trabalhar enquanto durmo</small>
+                </button>
                 <button class="quick-btn" id="runHunterBtn">
                   <strong>Qualificar leads</strong>
-                  <small>Hunter audita sites e cases</small>
+                  <small>Hunter audita sites da fila</small>
                 </button>
                 <button class="quick-btn" id="runSentinelBtn">
                   <strong>Rodar testes (QA)</strong>
                   <small>Sentinel valida toda a API</small>
-                </button>
-                <button class="quick-btn" id="runScribeBtn">
-                  <strong>Gerar resumo</strong>
-                  <small>Scribe cria relatório diário</small>
                 </button>
                 <button class="quick-btn" id="goRadarBtn">
                   <strong>Aprovar leads</strong>
@@ -1009,10 +1010,13 @@
 
             <div class="dock-section" style="padding:10px 18px 6px;border-bottom:0;display:flex;align-items:center;justify-content:space-between;">
               <div class="section-kicker" style="margin:0;">REGISTRO AO VIVO</div>
-              <button class="btn sm" id="resetErrorsBtn" style="display:none;padding:3px 8px;font-size:10px;">Limpar erros</button>
+              <div style="display:flex;gap:5px;">
+                <button class="btn sm" id="runScribeBtn" style="padding:3px 8px;font-size:10px;">Resumo diário</button>
+                <button class="btn sm" id="resetErrorsBtn" style="display:none;padding:3px 8px;font-size:10px;">Limpar erros</button>
+              </div>
             </div>
             <div class="log-feed" id="agentLogFeed">
-              <div class="log-entry">Pronto para operar. Use uma ação rápida acima ou digite uma tarefa para qualquer um dos 5 agentes.</div>
+              <div class="log-entry">Pronto para operar. Use uma ação rápida acima, ative o Modo Noturno 🌙 ou digite uma ordem para qualquer agente.</div>
             </div>
           </div>
         </div>
@@ -1022,26 +1026,26 @@
       <section class="view" id="viewRadar">
         <div class="radar-strip">
           <div class="kpi-inline">
-            <span><strong id="totalMetric">0</strong> leads</span>
-            <span><strong id="priorityMetric">0</strong> prioritários</span>
+            <span><strong id="totalMetric">0</strong> potenciais</span>
+            <span><strong id="priorityMetric">0</strong> alta chance</span>
             <span><strong class="warn" id="pendingMetric">0</strong> aguardando você</span>
             <span><strong class="ok" id="approvedMetric">0</strong> aprovados</span>
             <button class="btn sm" id="clearDemoBtn" style="display:none;">Limpar 3 exemplos</button>
           </div>
-          <div class="case-tabs" id="caseFilterBar">
-            <button class="case-tab active" data-case="">Todos</button>
-            <button class="case-tab" data-case="Amaral Auto & Náutica">Amaral</button>
-            <button class="case-tab" data-case="BIOVIA">BIOVIA</button>
-            <button class="case-tab" data-case="Tamarrado Shop">Tamarrado</button>
-            <button class="case-tab" data-case="PIBIC Check">PIBIC Check</button>
-            <button class="case-tab" data-case="CEAG">CEAG</button>
+          <div class="case-tabs" id="leadFilterBar">
+            <button class="case-tab active" data-filter="">Todos</button>
+            <button class="case-tab" data-filter="br">Brasil 🇧🇷</button>
+            <button class="case-tab" data-filter="intl">Internacional 🌎</button>
+            <button class="case-tab" data-filter="no_site">Sem site</button>
+            <button class="case-tab" data-filter="weak_site">Site fraco</button>
+            <button class="case-tab" data-filter="has_phone">Com WhatsApp</button>
           </div>
         </div>
 
         <div class="radar-split" id="radarSplit">
           <div class="lead-col">
             <div class="lead-search-wrap">
-              <input class="field-in" id="leadSearch" type="search" placeholder="Buscar empresa, cidade ou nicho..." />
+              <input class="field-in" id="leadSearch" type="search" placeholder="Buscar empresa, cidade, país ou nicho..." />
             </div>
             <div class="lead-stream" id="leadList"></div>
           </div>
@@ -1051,6 +1055,69 @@
           </div>
         </div>
       </section>
+    </div>
+  </div>
+
+  <!-- MODAL: MODO NOTURNO ("TRABALHEM ENQUANTO EU DURMO") -->
+  <div class="modal" id="overnightModal">
+    <div class="modal-card" style="width:min(620px, 100%);">
+      <div class="modal-head">
+        <div>
+          <div class="section-kicker" style="margin:0;">TURNO AUTÔNOMO DA MADRUGADA</div>
+          <h2>Modo Noturno 🌙 · Trabalhem enquanto eu durmo</h2>
+        </div>
+        <button class="btn sm" id="closeOvernightModal">Fechar</button>
+      </div>
+      <p>Seus agentes trabalham juntos enquanto você descansa: <strong>Hunter</strong> capta apenas potenciais clientes (Brasil + Internacional), <strong>Atlas</strong> faz a curadoria do sistema, <strong>Sentinel</strong> roda os testes e <strong>Scribe</strong> deixa o relatório pronto + 1 alerta no celular. <strong>Nenhuma mensagem é disparada sozinha.</strong></p>
+
+      <div class="conn-card" id="overnightLiveBox" style="margin-bottom:14px;">
+        <div class="conn-top">
+          <div>
+            <div class="conn-title"><span class="dot" id="dotOvernight" style="background:#8c8792"></span> <span id="overnightPhaseLabel">Pronto para iniciar o turno da madrugada.</span></div>
+            <div class="conn-desc" id="overnightStatsLine">BR: 0 · Internacional: 0 · Não-clientes descartados: 0</div>
+          </div>
+          <button class="btn sm" id="viewOvernightReportBtn" type="button" style="display:none;">Ver relatório</button>
+        </div>
+      </div>
+
+      <form id="overnightForm">
+        <div class="form-grid">
+          <div class="fg">
+            <label for="ovBrCity">Cidade no Brasil</label>
+            <input class="field-in" id="ovBrCity" value="Itajaí SC" />
+          </div>
+          <div class="fg">
+            <label for="ovMaxPerNiche">Leads por nicho/cidade</label>
+            <select class="field-in" id="ovMaxPerNiche">
+              <option value="3">3 por nicho (rápido)</option>
+              <option value="5" selected>5 por nicho (equilibrado)</option>
+              <option value="8">8 por nicho (intenso)</option>
+            </select>
+          </div>
+          <div class="fg wide">
+            <label for="ovIntlCities">Cidades Internacionais (USD / EUR — separadas por ponto e vírgula)</label>
+            <input class="field-in" id="ovIntlCities" value="Miami, USA; Austin, USA; London, UK" />
+          </div>
+          <div class="fg wide" style="display:grid;gap:7px;font-size:12px;color:#ded9e3;padding-top:4px;">
+            <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px;color:#ded9e3;margin:0;cursor:pointer;">
+              <input type="checkbox" id="ovIncludeBr" checked /> Captar potenciais clientes no Brasil (pt-BR)
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px;color:#ded9e3;margin:0;cursor:pointer;">
+              <input type="checkbox" id="ovIncludeIntl" checked /> Captar potenciais clientes Internacionais (EUA / UK / Canadá em Inglês)
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px;color:#ded9e3;margin:0;cursor:pointer;">
+              <input type="checkbox" id="ovOnlyPotentials" checked /> Filtro rigoroso: apenas potenciais clientes (descartar redes grandes e sites modernos)
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px;color:#ded9e3;margin:0;cursor:pointer;">
+              <input type="checkbox" id="ovUseCodex" checked /> Ativar curadoria com Codex (Hunter prioriza leads + Atlas revisa o sistema)
+            </label>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn danger" id="stopOvernightBtn" style="display:none;">Parar turno</button>
+          <button type="submit" class="btn primary" id="startOvernightBtn">Iniciar Turno da Madrugada 🌙</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1089,15 +1156,16 @@
         <div class="conn-card">
           <div class="conn-top">
             <div>
-              <div class="conn-title"><span class="dot" id="dotProfile" style="background:#57c88e"></span> Perfil da sua Agência (ZHEP DEV) <span class="pill-mini" id="lblProfile">padrão</span></div>
-              <div class="conn-desc">Sua cidade padrão preenche a captação grátis automaticamente e o link do portfólio entra pronto nas propostas.</div>
+              <div class="conn-title"><span class="dot" id="dotProfile" style="background:#57c88e"></span> Perfil &amp; Portfólio ZHEP DEV <span class="pill-mini" id="lblProfile">padrão</span></div>
+              <div class="conn-desc">Apenas o link oficial do seu portfólio entra nas abordagens BR e Internacionais (sem rótulos de cases individuais).</div>
             </div>
           </div>
           <form class="form-grid" id="profileForm">
             <div class="fg"><input class="field-in" id="profOwnerInput" placeholder="Seu nome (ex.: Pedro)" /></div>
-            <div class="fg"><input class="field-in" id="profCityInput" placeholder="Sua cidade (ex.: Itajaí SC)" /></div>
+            <div class="fg"><input class="field-in" id="profCityInput" placeholder="Cidade BR (ex.: Itajaí SC)" /></div>
+            <div class="fg wide"><input class="field-in" id="profIntlCitiesInput" placeholder="Cidades Internacionais (ex.: Miami, USA; Austin, USA; London, UK)" /></div>
             <div class="fg wide" style="display:flex;gap:8px;flex-wrap:wrap;">
-              <input class="field-in" style="flex:1;min-width:200px;" id="profPortfolioInput" placeholder="Link do seu portfólio (ex.: https://zhep-dev.vercel.app)" />
+              <input class="field-in" style="flex:1;min-width:200px;" id="profPortfolioInput" placeholder="Link do portfólio (ex.: https://zhep-dev.vercel.app)" />
               <button class="btn sm primary" type="submit">Salvar perfil</button>
             </div>
           </form>
@@ -1146,8 +1214,8 @@
         <div class="conn-card">
           <div class="conn-top">
             <div>
-              <div class="conn-title"><span class="dot" style="background:#57c88e"></span> Captação Local · OpenStreetMap <span class="pill-mini ok">grátis · ativo</span></div>
-              <div class="conn-desc">Busca empresas reais por cidade e nicho sem chave de API e sem cartão de crédito.</div>
+              <div class="conn-title"><span class="dot" style="background:#57c88e"></span> Captação Global Grátis (BR + Internacional) <span class="pill-mini ok">grátis · ativo</span></div>
+              <div class="conn-desc">Busca apenas potenciais clientes sem cartão, audita sites e gera link gratuito do Google Maps em cada lead.</div>
             </div>
             <button class="btn sm" id="modalOpenCaptureBtn">Captar agora ↗</button>
           </div>
@@ -1157,7 +1225,7 @@
           <div class="conn-top">
             <div>
               <div class="conn-title"><span class="dot" id="dotNtfy" style="background:#e4b04c"></span> Alertas Grátis no Celular (ntfy.sh) <span class="pill-mini" id="lblNtfy">opcional</span></div>
-              <div class="conn-desc">Sem conta e sem cartão: instale o app grátis <strong>ntfy</strong> no celular, assine o nome abaixo e receba alertas push ao aprovar leads.</div>
+              <div class="conn-desc">Sem conta e sem cartão: instale o app grátis <strong>ntfy</strong> no celular, assine o nome abaixo e receba alertas push.</div>
             </div>
             <button class="btn sm" id="testWhatsApp">Testar alerta</button>
           </div>
@@ -1182,7 +1250,7 @@
         </div>
 
         <details class="conn-card">
-          <summary style="cursor:pointer;font-size:12px;color:var(--muted);">Opções avançadas / pagas (Google Places e WhatsApp Cloud API)</summary>
+          <summary style="cursor:pointer;font-size:12px;color:var(--muted);">Opções avançadas / que pedem cartão (Google Places API e WhatsApp Cloud API)</summary>
           <div style="display:grid;gap:12px;margin-top:12px;">
             <div>
               <div class="conn-title" style="margin-bottom:6px;"><span class="dot" id="dotPlaces" style="background:#6f6a78"></span> Google Places API <span class="pill-mini" id="lblPlaces">opcional</span></div>
@@ -1210,34 +1278,34 @@
   <!-- MODAL: NOVO LEAD / WORKANA / UPWORK -->
   <div class="modal" id="leadModal">
     <div class="modal-card">
-      <div class="section-kicker" style="margin:0;">INTAKE INTELIGENTE</div>
-      <h2>Novo lead ou vaga Workana / Upwork</h2>
-      <p>Empresas locais passam pelo filtro técnico pré-IA. Vagas Workana/Upwork entram para você revisar e enviar manualmente.</p>
+      <div class="section-kicker" style="margin:0;">INTAKE INTELIGENTE (BR + INTERNACIONAL)</div>
+      <h2>Novo cliente potencial ou vaga Workana / Upwork</h2>
+      <p>Empresas (Brasil ou exterior) passam pela auditoria técnica pré-IA. Vagas Workana (PT) e Upwork (EN) geram proposta pronta com o seu portfólio.</p>
       <form id="leadForm">
         <div class="form-grid">
           <div class="fg">
             <label for="leadSource">Origem</label>
             <select class="field-in" id="leadSource">
-              <option value="manual">Empresa local (auditoria pré-IA)</option>
-              <option value="workana">Workana (human-in-the-loop)</option>
-              <option value="upwork">Upwork (human-in-the-loop)</option>
+              <option value="manual">Empresa local (BR ou Internacional)</option>
+              <option value="workana">Workana · PT-BR (human-in-the-loop)</option>
+              <option value="upwork">Upwork · Inglês (human-in-the-loop)</option>
             </select>
           </div>
           <div class="fg">
-            <label for="leadNiche">Segmento</label>
-            <input class="field-in" id="leadNiche" placeholder="Oficina, Engenharia, Loja, Evento" />
+            <label for="leadNiche">Segmento / Nicho</label>
+            <input class="field-in" id="leadNiche" placeholder="Oficina, Clínica, Roofing, SaaS..." />
           </div>
           <div class="fg wide">
             <label for="leadName">Empresa ou título da vaga *</label>
-            <input class="field-in" id="leadName" required placeholder="Ex.: Auto Center Costa Verde / Landing page comercial" />
+            <input class="field-in" id="leadName" required placeholder="Ex.: Miami Auto Repair / Next.js Landing Page" />
           </div>
           <div class="fg">
-            <label for="leadLocation">Cidade / Localidade</label>
-            <input class="field-in" id="leadLocation" placeholder="Itajaí · 4 km ou Remoto" />
+            <label for="leadLocation">Cidade / País</label>
+            <input class="field-in" id="leadLocation" placeholder="Ex.: Itajaí SC ou Miami, USA" />
           </div>
           <div class="fg">
             <label for="leadPhone">WhatsApp / Telefone (opcional)</label>
-            <input class="field-in" id="leadPhone" placeholder="Ex.: 47 99999-9999" />
+            <input class="field-in" id="leadPhone" placeholder="Ex.: 47 99999-9999 ou +1 305..." />
           </div>
           <div class="fg">
             <label for="leadWebsite">Site ou link da vaga</label>
@@ -1245,7 +1313,7 @@
           </div>
           <div class="fg">
             <label for="leadBudget">Orçamento estimado (opcional)</label>
-            <input class="field-in" id="leadBudget" placeholder="Ex.: R$ 2.500 - R$ 4.000" />
+            <input class="field-in" id="leadBudget" placeholder="Ex.: R$ 3.000 ou $2,500" />
           </div>
           <div class="fg wide">
             <label for="leadDescription">Contexto / texto da vaga</label>
@@ -1260,48 +1328,70 @@
     </div>
   </div>
 
-  <!-- MODAL: CAPTAÇÃO DE EMPRESAS (100% GRATUITA VIA OPENSTREETMAP) -->
+  <!-- MODAL: CAPTAÇÃO DE POTENCIAIS CLIENTES (100% GRATUITA · BRASIL + INTERNACIONAL) -->
   <div class="modal" id="captureModal">
     <div class="modal-card">
-      <div class="section-kicker" style="margin:0;">CAPTAÇÃO GRATUITA · OPENSTREETMAP</div>
-      <h2>Captar empresas reais por nicho e cidade</h2>
-      <p>Usa a base aberta do OpenStreetMap (<strong>100% grátis, sem cartão e sem chave</strong>), audita o site de cada empresa e associa seus cases automaticamente.</p>
-      <div class="prompt-chips" style="margin-bottom:14px;">
+      <div class="section-kicker" style="margin:0;">CAPTAÇÃO GRATUITA · APENAS POTENCIAIS CLIENTES</div>
+      <h2>Captar clientes no Brasil ou Internacional</h2>
+      <p>Busca empresas reais (<strong>100% grátis, sem cartão</strong>), descarta grandes redes e sites já modernos, e adiciona <strong>link gratuito do Google Maps</strong> + pitch em PT ou Inglês com o seu portfólio.</p>
+      <div class="prompt-chips" id="capNicheChips" style="margin-bottom:10px;">
         <button type="button" class="chip-btn" data-cap-niche="oficina mecânica">Oficinas</button>
-        <button type="button" class="chip-btn" data-cap-niche="engenharia e indústria">Engenharia</button>
-        <button type="button" class="chip-btn" data-cap-niche="loja de roupas e comércio">Lojas</button>
-        <button type="button" class="chip-btn" data-cap-niche="clínica e dentista">Clínicas</button>
-        <button type="button" class="chip-btn" data-cap-niche="restaurante e padaria">Restaurantes</button>
+        <button type="button" class="chip-btn" data-cap-niche="clínica e dentista">Odonto &amp; Clínicas</button>
+        <button type="button" class="chip-btn" data-cap-niche="marcenaria e marmoraria">Marcenaria / Móveis</button>
+        <button type="button" class="chip-btn" data-cap-niche="ar condicionado e elétrica">Solar &amp; Elétrica</button>
+        <button type="button" class="chip-btn" data-cap-niche="loja e comércio">Lojas</button>
+      </div>
+      <div class="prompt-chips" id="capIntlCityChips" style="margin-bottom:12px;display:none;">
+        <button type="button" class="chip-btn" data-cap-city="Miami, USA">Miami, USA</button>
+        <button type="button" class="chip-btn" data-cap-city="Austin, USA">Austin, USA</button>
+        <button type="button" class="chip-btn" data-cap-city="London, UK">London, UK</button>
+        <button type="button" class="chip-btn" data-cap-city="Toronto, Canada">Toronto, Canada</button>
+        <button type="button" class="chip-btn" data-cap-city="Lisboa, Portugal">Lisboa, PT</button>
       </div>
       <form id="captureForm">
         <div class="form-grid">
-          <div class="fg wide">
-            <label for="capProvider">Fonte de dados</label>
+          <div class="fg">
+            <label for="capMarket">Mercado &amp; Idioma</label>
+            <select class="field-in" id="capMarket">
+              <option value="br" selected>Brasil (Português · R$)</option>
+              <option value="intl">Internacional (Inglês · USD / EUR)</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label for="capProvider">Fonte</label>
             <select class="field-in" id="capProvider">
-              <option value="free" selected>OpenStreetMap (100% Grátis — sem chave)</option>
-              <option value="google">Google Places API (opcional — requer chave)</option>
+              <option value="free" selected>Mapa Aberto (100% Grátis)</option>
+              <option value="google">Google Places API (opcional)</option>
             </select>
           </div>
           <div class="fg wide">
             <label for="capQuery">Nicho / Termo de busca *</label>
-            <input class="field-in" id="capQuery" required value="oficina mecânica" placeholder="Ex.: oficina mecânica, clínica, loja..." />
+            <input class="field-in" id="capQuery" required value="oficina mecânica" placeholder="Ex.: oficina mecânica ou dentist / auto repair..." />
           </div>
           <div class="fg">
-            <label for="capLocation">Cidade *</label>
+            <label for="capLocation">Cidade / País *</label>
             <input class="field-in" id="capLocation" required value="Itajaí SC" />
           </div>
           <div class="fg">
-            <label for="capLimit">Limite de empresas</label>
+            <label for="capLimit">Limite de potenciais</label>
             <select class="field-in" id="capLimit">
-              <option value="5">5 empresas</option>
-              <option value="10" selected>10 empresas</option>
-              <option value="15">15 empresas</option>
+              <option value="5">5 potenciais</option>
+              <option value="10" selected>10 potenciais</option>
+              <option value="15">15 potenciais</option>
             </select>
           </div>
+          <div class="fg wide">
+            <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px;color:#ded9e3;margin:2px 0 0;cursor:pointer;">
+              <input type="checkbox" id="capOnlyPotentials" checked /> Apenas potenciais clientes (rejeitar grandes redes, bancos e sites já modernos)
+            </label>
+          </div>
         </div>
-        <div class="modal-foot">
-          <button type="button" class="btn" id="cancelCaptureModal">Cancelar</button>
-          <button type="submit" class="btn primary" id="captureSubmitBtn">Captar agora (Grátis) ↗</button>
+        <div class="modal-foot" style="justify-content:space-between;">
+          <button type="button" class="btn" id="openGoogleMapsSearchBtn">Explorar no Google Maps (Grátis) ↗</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn" id="cancelCaptureModal">Cancelar</button>
+            <button type="submit" class="btn primary" id="captureSubmitBtn">Captar potenciais (Grátis) ↗</button>
+          </div>
         </div>
       </form>
     </div>
@@ -1315,26 +1405,44 @@
     (() => {
       let allLeads = [];
       let activeNav = window.location.hash === '#radar' ? 'radar' : 'office';
-      let activeCaseFilter = '';
+      let activeLeadFilter = '';
       let searchTerm = '';
       let selectedLeadId = null;
       let selectedAgentId = 'atlas';
       let officeData = null;
       let connectionsData = null;
+      let overnightData = null;
       let latestUpdateInfo = null;
       let lastSeenOutputId = null;
       let cityUserEdited = false;
+      let waWarnedLeadId = null;
 
       const $ = s => document.querySelector(s);
       const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#039;', '"':'&quot;' }[c]));
+      const safeUrl = u => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
 
       const STATE_COLORS = { idle: '#8c8792', working: '#57c88e', reviewing: '#87a9ff', waiting_approval: '#e4b04c', error: '#e63850' };
       const STATE_LABELS = { idle: 'livre', working: 'trabalhando', reviewing: 'revisando', waiting_approval: 'aguardando Pedro', error: 'erro' };
       const AGENT_ROLES = { atlas: 'Gerente', hunter: 'Comercial', dev: 'Código', sentinel: 'QA & Testes', scribe: 'Documentação' };
 
+      const BR_NICHE_CHIPS = [
+        ['oficina mecânica', 'Oficinas'],
+        ['clínica e dentista', 'Odonto & Clínicas'],
+        ['marcenaria e marmoraria', 'Marcenaria / Móveis'],
+        ['ar condicionado e elétrica', 'Solar & Elétrica'],
+        ['loja e comércio', 'Lojas']
+      ];
+      const INTL_NICHE_CHIPS = [
+        ['auto repair', 'Auto Repair'],
+        ['dentist', 'Dentist & Clinics'],
+        ['plumber', 'Plumbing & HVAC'],
+        ['roofing', 'Roofing & Trades'],
+        ['lawyer', 'Law & Real Estate']
+      ];
+
       const api = async (path, options = {}) => {
         const res = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
         return data;
       };
@@ -1344,7 +1452,7 @@
         t.textContent = msg;
         t.classList.add('show');
         clearTimeout(window._t);
-        window._t = setTimeout(() => t.classList.remove('show'), 4200);
+        window._t = setTimeout(() => t.classList.remove('show'), 4600);
       }
 
       function toggleDrawer(open) {
@@ -1380,23 +1488,29 @@
         let list = [...allLeads];
         if (activeNav === 'approved') list = list.filter(l => l.status === 'Aprovado');
         if (activeNav === 'freelance') list = list.filter(l => l.source === 'workana' || l.source === 'upwork');
-        if (activeCaseFilter) list = list.filter(l => l.portfolioCase === activeCaseFilter);
+
+        if (activeLeadFilter === 'br') list = list.filter(l => (l.market || 'br') !== 'intl');
+        if (activeLeadFilter === 'intl') list = list.filter(l => l.market === 'intl' || l.source === 'upwork');
+        if (activeLeadFilter === 'no_site') list = list.filter(l => !l.website || (l.audit && !l.audit.hasWebsite));
+        if (activeLeadFilter === 'weak_site') list = list.filter(l => l.website && (!l.audit || l.audit.issueCount >= 1 || !l.audit.https || !l.audit.mobileFriendly));
+        if (activeLeadFilter === 'has_phone') list = list.filter(l => Boolean(l.phone && String(l.phone).replace(/\D/g, '').length >= 8));
+
         if (searchTerm) {
           const q = searchTerm.toLowerCase();
           list = list.filter(l =>
-            `${l.name} ${l.location} ${l.reason} ${l.portfolioCase || ''} ${l.tag || ''}`.toLowerCase().includes(q)
+            `${l.name} ${l.location} ${l.reason} ${l.tag || ''} ${l.market || ''}`.toLowerCase().includes(q)
           );
         }
         return list;
       }
 
-      function setView(navName, caseFilter = activeCaseFilter) {
+      function setView(navName, filterKey = activeLeadFilter) {
         activeNav = navName;
-        activeCaseFilter = caseFilter ?? '';
+        activeLeadFilter = filterKey ?? '';
         toggleDrawer(false);
 
         document.querySelectorAll('[data-nav]').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === navName));
-        document.querySelectorAll('.case-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.case === activeCaseFilter));
+        document.querySelectorAll('#leadFilterBar .case-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.filter === activeLeadFilter));
 
         const isOffice = navName === 'office';
         $('#viewOffice').classList.toggle('active', isOffice);
@@ -1404,16 +1518,16 @@
 
         if (isOffice) {
           $('#topbarTitle').textContent = 'Escritório & Agentes';
-          $('#topbarSub').textContent = 'Clique em um agente ou envie uma tarefa real para a equipe';
+          $('#topbarSub').textContent = 'Clique em um agente, dê uma ordem ou ative o Modo Noturno 🌙';
         } else if (navName === 'freelance') {
           $('#topbarTitle').textContent = 'Workana / Upwork';
-          $('#topbarSub').textContent = 'Propostas qualificadas para você revisar e enviar';
+          $('#topbarSub').textContent = 'Propostas em PT-BR e Inglês prontas com o portfólio ZHEP DEV';
         } else if (navName === 'approved') {
           $('#topbarTitle').textContent = 'Abordagens Aprovadas';
-          $('#topbarSub').textContent = 'Prontas para envio com trava anti-duplicidade';
+          $('#topbarSub').textContent = 'Prontas para envio direto com trava anti-duplicidade';
         } else {
-          $('#topbarTitle').textContent = 'Radar Comercial';
-          $('#topbarSub').textContent = 'Prospecção privada com auditoria pré-IA e cases ZHEP';
+          $('#topbarTitle').textContent = 'Radar Comercial (BR + Internacional)';
+          $('#topbarSub').textContent = 'Apenas potenciais clientes filtrados com auditoria técnica e portfólio ZHEP DEV';
         }
 
         if (!isOffice) {
@@ -1450,55 +1564,91 @@
       function renderLeads() {
         const list = visibleLeads();
         if (!list.length) {
-          $('#leadList').innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12px;">Nenhum lead encontrado neste filtro. Clique em <strong>Captar Empresas (Grátis)</strong> para buscar clientes reais na sua cidade!</div>';
+          $('#leadList').innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12px;">Nenhum potencial cliente neste filtro. Clique em <strong>Captar Clientes (Grátis)</strong> ou ligue o <strong>Modo Noturno 🌙</strong>!</div>';
           selectedLeadId = null;
           return;
         }
         if (!selectedLeadId || !list.some(l => l.id === selectedLeadId)) selectedLeadId = list[0].id;
 
-        $('#leadList').innerHTML = list.map(l => `
-          <button class="lead-card ${l.id === selectedLeadId ? 'selected' : ''}" data-lead="${esc(l.id)}">
-            <div class="lead-card-top">
-              <div class="lead-card-name">${esc(l.name)}</div>
-              <div class="lead-card-score">${esc(l.score)}</div>
-            </div>
-            <div class="lead-card-meta">
-              <span>${esc(l.location)}</span>
-              <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}">${esc(l.status)}</span>
-              ${l.portfolioCase ? `<span class="mini-pill">${esc(l.portfolioCase)}</span>` : ''}
-            </div>
-            <div class="lead-card-reason">${esc(l.reason)}</div>
-          </button>
-        `).join('');
+        $('#leadList').innerHTML = list.map(l => {
+          const isIntl = l.market === 'intl' || l.source === 'upwork';
+          const noSite = !l.website || (l.audit && !l.audit.hasWebsite);
+          return `
+            <button class="lead-card ${l.id === selectedLeadId ? 'selected' : ''}" data-lead="${esc(l.id)}">
+              <div class="lead-card-top">
+                <div class="lead-card-name">${esc(l.name)}</div>
+                <div class="lead-card-score">${esc(l.score)}</div>
+              </div>
+              <div class="lead-card-meta">
+                <span>${esc(l.location)}</span>
+                <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}">${esc(l.status)}</span>
+                <span class="mini-pill">${isIntl ? '🌎 Intl · EN' : '🇧🇷 Brasil'}</span>
+                ${noSite ? '<span class="mini-pill">Sem site</span>' : ''}
+                ${l.phone ? '<span class="mini-pill approved">WhatsApp/Tel</span>' : ''}
+              </div>
+              <div class="lead-card-reason">${esc(l.reason)}</div>
+            </button>
+          `;
+        }).join('');
       }
 
       function renderDetails() {
         const l = visibleLeads().find(item => item.id === selectedLeadId);
         if (!l) {
-          $('#details').innerHTML = '<div style="color:var(--muted);font-size:13px;">Selecione um lead na lista ou clique em <strong>Captar Empresas (Grátis)</strong> para adicionar clientes reais.</div>';
+          $('#details').innerHTML = '<div style="color:var(--muted);font-size:13px;">Selecione um potencial cliente na lista ou clique em <strong>Captar Clientes (Grátis)</strong> para buscar no Brasil ou no exterior.</div>';
           return;
         }
 
+        const isIntl = l.market === 'intl' || l.source === 'upwork';
+        const portfolioUrl = safeUrl(connectionsData?.profile?.portfolioUrl) || 'https://zhep-dev.vercel.app';
+        const mapsUrl = safeUrl(l.googleMapsUrl) || (l.source !== 'workana' && l.source !== 'upwork'
+          ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${l.location || ''}`)}`
+          : '');
+        const webHref = safeUrl(l.website);
+        const jobHref = safeUrl(l.url);
+
         const chips = [];
-        if (l.portfolioCase) chips.push(`<span class="tag-chip case">Case: ${esc(l.portfolioCase)}</span>`);
-        if (l.source) chips.push(`<span class="tag-chip">Origem: ${esc(l.source)}</span>`);
-        if (l.audit && l.audit.hasWebsite) {
+        chips.push(`<span class="tag-chip case">${isIntl ? '🌎 Internacional · EN' : '🇧🇷 Brasil · PT-BR'}</span>`);
+        if (l.audit && !l.audit.hasWebsite) {
+          chips.push(`<span class="tag-chip">${l.audit.socialOnlyUrl ? 'Só rede social (sem site)' : 'Sem site próprio'}</span>`);
+        } else if (l.audit && l.audit.hasWebsite) {
           chips.push(`<span class="tag-chip">${l.audit.https ? 'HTTPS OK' : 'Sem HTTPS'} · ${l.audit.responseTimeMs ?? '-'}ms · ${l.audit.mobileFriendly ? 'Mobile OK' : 'Sem mobile'}</span>`);
         }
+        chips.push(`<a class="tag-chip" href="${esc(portfolioUrl)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Portfólio ZHEP DEV ↗</a>`);
         if (l.alerta_enviado_em) chips.push('<span class="tag-chip">Alerta único enviado</span>');
 
         $('#details').innerHTML = `
           <div class="dossier-header">
             <div>
-              <div class="dossier-eyebrow">DOSSIÊ DO LEAD · ${esc(l.tag || 'OPORTUNIDADE')}</div>
+              <div class="dossier-eyebrow">POTENCIAL CLIENTE · ${esc(l.tag || 'OPORTUNIDADE')}</div>
               <h1 class="dossier-title">${esc(l.name)}</h1>
-              <div class="dossier-loc">${esc(l.location)}${l.phone ? ` · ${esc(l.phone)}` : ''}${l.website ? ` · <a href="${esc(l.website)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">${esc(l.website)}</a>` : ''}${l.url ? ` · <a href="${esc(l.url)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Ver mapa/link ↗</a>` : ''}</div>
+              <div class="dossier-loc">
+                ${esc(l.location)}
+                ${webHref ? ` · <a href="${esc(webHref)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">${esc(webHref)}</a>` : ''}
+                ${jobHref && jobHref !== mapsUrl ? ` · <a href="${esc(jobHref)}" target="_blank" rel="noreferrer" style="text-decoration:underline;">Abrir vaga/link ↗</a>` : ''}
+              </div>
               <div class="dossier-tags">${chips.join('')}</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              ${mapsUrl ? `<a class="btn sm" href="${esc(mapsUrl)}" target="_blank" rel="noreferrer">Ver no Google Maps ↗</a>` : ''}
               ${l.website ? '<button class="btn sm" id="reauditBtn">Reauditar site</button>' : ''}
               <button class="btn sm danger" id="deleteLeadBtn">Excluir</button>
               <span class="mini-pill ${l.status === 'Aprovado' ? 'approved' : 'new'}" style="padding:6px 10px;font-size:11px;">${esc(l.status)}</span>
+            </div>
+          </div>
+
+          <div class="conn-card" style="padding:11px 13px;">
+            <div class="conn-top" style="gap:8px;">
+              <div style="font-size:11px;color:var(--muted);">
+                ${l.phone
+                  ? `<strong style="color:var(--ok);">WhatsApp / Telefone pronto:</strong> ${esc(l.phone)}${l.email ? ` · E-mail: ${esc(l.email)}` : ''}`
+                  : `<strong style="color:var(--warn);">Sem telefone salvo ainda</strong> — clique em <em>Ver no Google Maps ↗</em>, copie o WhatsApp da empresa e cole aqui para abrir direto na conversa:`}
+              </div>
+            </div>
+            <div class="conn-inline-form">
+              <input class="field-in" id="dossierPhoneInput" value="${esc(l.phone || '')}" placeholder="${isIntl ? 'Ex.: +1 305 555-0199 ou +44 20...' : 'Ex.: 47 99999-9999'}" />
+              <button class="btn sm" type="button" id="savePhoneBtn">Salvar telefone</button>
+              ${l.email ? `<button class="btn sm" type="button" id="openEmailBtn">Enviar E-mail ↗</button>` : ''}
             </div>
           </div>
 
@@ -1519,11 +1669,11 @@
           </div>
 
           <div>
-            <div class="section-kicker">Abordagem / proposta (edite aqui antes de aprovar)</div>
+            <div class="section-kicker">Abordagem pronta (${isIntl ? 'Inglês · Portfólio ZHEP DEV' : 'Português · Portfólio ZHEP DEV'})</div>
             <textarea class="composer-box" id="composerBox">${esc(l.message || '')}</textarea>
             <div class="composer-actions">
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn" id="openWaDirectBtn">Abrir no WhatsApp ↗</button>
+                <button class="btn" id="openWaDirectBtn">${l.phone ? 'Abrir conversa no WhatsApp ↗' : 'Abrir no WhatsApp ↗'}</button>
                 <button class="btn" id="copyMsgBtn">Copiar texto</button>
                 <button class="btn" id="saveMsgBtn">Salvar edição</button>
               </div>
@@ -1531,6 +1681,30 @@
             </div>
           </div>
         `;
+      }
+
+      function renderOvernightUI(ov) {
+        if (!ov) return;
+        overnightData = ov;
+        const isRunning = Boolean(ov.running);
+        const topBtn = $('#openOvernightBtn');
+        const quickSub = $('#quickOvernightSub');
+        if (topBtn) {
+          topBtn.textContent = isRunning ? 'Modo Noturno ● ativo' : 'Modo Noturno 🌙';
+          topBtn.classList.toggle('primary', isRunning);
+        }
+        if (quickSub) {
+          quickSub.textContent = isRunning ? (ov.phaseLabel || 'Trabalhando agora...') : 'Trabalhar enquanto durmo';
+        }
+        const dot = $('#dotOvernight');
+        if (dot) dot.style.background = isRunning ? '#57c88e' : (ov.phase === 'error' ? '#e63850' : (ov.phase === 'completed' ? '#57c88e' : '#8c8792'));
+        if ($('#overnightPhaseLabel')) $('#overnightPhaseLabel').textContent = ov.phaseLabel || 'Pronto para iniciar.';
+        if ($('#overnightStatsLine') && ov.stats) {
+          $('#overnightStatsLine').textContent = `BR: +${ov.stats.brCaptured || 0} · Internacional: +${ov.stats.intlCaptured || 0} · Não-clientes descartados: ${ov.stats.rejectedNonPotentials || 0}`;
+        }
+        if ($('#startOvernightBtn')) $('#startOvernightBtn').style.display = isRunning ? 'none' : 'inline-flex';
+        if ($('#stopOvernightBtn')) $('#stopOvernightBtn').style.display = isRunning ? 'inline-flex' : 'none';
+        if ($('#viewOvernightReportBtn')) $('#viewOvernightReportBtn').style.display = ov.reportMarkdown ? 'inline-flex' : 'none';
       }
 
       function renderOfficeUI(data) {
@@ -1556,7 +1730,6 @@
 
         renderSpotlight();
 
-        // Notificação automática quando uma nova resposta de agente termina em segundo plano
         if (data.latestOutput?.id && data.latestOutput.id !== lastSeenOutputId) {
           lastSeenOutputId = data.latestOutput.id;
           if (window._zhepOfficeBooted) {
@@ -1596,6 +1769,7 @@
         try {
           const c = await api('/api/system/connections');
           connectionsData = c;
+          if (c.overnight) renderOvernightUI(c.overnight);
 
           const setBadge = (dotSel, lblSel, on, onText, offText) => {
             const dot = $(dotSel);
@@ -1606,7 +1780,6 @@
             el.className = on ? 'pill-mini ok' : 'pill-mini';
           };
 
-          // Checklist visual do que está pronto vs o que falta
           if (Array.isArray(c.setupChecklist)) {
             $('#setupChecklist').innerHTML = c.setupChecklist.map(item => `
               <div class="check-item ${item.done ? 'done' : ''}">
@@ -1616,7 +1789,6 @@
             `).join('');
           }
 
-          // Perfil da agência (sem sobrescrever se usuário estiver digitando)
           if (c.profile) {
             if (document.activeElement !== $('#profOwnerInput') && !$('#profOwnerInput').value) {
               $('#profOwnerInput').value = c.profile.ownerName || 'Pedro';
@@ -1624,10 +1796,19 @@
             if (document.activeElement !== $('#profCityInput') && !$('#profCityInput').value) {
               $('#profCityInput').value = c.profile.defaultCity || 'Itajaí SC';
             }
+            if (document.activeElement !== $('#profIntlCitiesInput') && !$('#profIntlCitiesInput').value) {
+              $('#profIntlCitiesInput').value = c.profile.intlCities || 'Miami, USA; Austin, USA; London, UK';
+            }
             if (document.activeElement !== $('#profPortfolioInput') && !$('#profPortfolioInput').value && c.profile.portfolioUrl) {
               $('#profPortfolioInput').value = c.profile.portfolioUrl;
             }
-            if (!cityUserEdited && c.profile.defaultCity && document.activeElement !== $('#capLocation')) {
+            if (document.activeElement !== $('#ovBrCity') && !$('#ovBrCity').dataset.touched) {
+              $('#ovBrCity').value = c.profile.defaultCity || 'Itajaí SC';
+            }
+            if (document.activeElement !== $('#ovIntlCities') && !$('#ovIntlCities').dataset.touched) {
+              $('#ovIntlCities').value = c.profile.intlCities || 'Miami, USA; Austin, USA; London, UK';
+            }
+            if (!cityUserEdited && $('#capMarket').value === 'br' && c.profile.defaultCity && document.activeElement !== $('#capLocation')) {
               $('#capLocation').value = c.profile.defaultCity;
             }
             setBadge('#dotProfile', '#lblProfile', Boolean(c.profile.portfolioUrl), `${c.profile.defaultCity} · ativo`, `${c.profile.defaultCity}`);
@@ -1640,7 +1821,6 @@
           setBadge('#dotPlaces', '#lblPlaces', c.googlePlaces.connected, 'chave ativa', 'opcional');
           setBadge('#dotWpp', '#lblWpp', c.whatsapp.connected, 'conectado', 'opcional');
 
-          // Paperclip: online + status de criação da empresa ZHEP DEV e dos 5 agentes
           const pcLabel = c.paperclip.connected
             ? (c.paperclip.provisioned
               ? `online · ${c.paperclip.agentCount} agentes`
@@ -1671,6 +1851,18 @@
         } catch {
           $('#officeSyncTime').textContent = 'Offline';
         }
+      }
+
+      async function pollOvernight() {
+        try {
+          const ov = await api('/api/overnight/status');
+          const wasRunning = Boolean(overnightData?.running);
+          renderOvernightUI(ov);
+          if (wasRunning && !ov.running) {
+            await syncAll();
+            toast(ov.phaseLabel || 'Modo Noturno concluído!');
+          }
+        } catch {}
       }
 
       async function checkUpdates(manual = false) {
@@ -1710,6 +1902,26 @@
         await Promise.all([pollOffice(), pollConnections()]);
       }
 
+      // ===== CAPTURA BR vs INTERNACIONAL =====
+      function renderCaptureMarketUI(market) {
+        const isIntl = market === 'intl';
+        const chips = isIntl ? INTL_NICHE_CHIPS : BR_NICHE_CHIPS;
+        $('#capNicheChips').innerHTML = chips
+          .map(([val, label]) => `<button type="button" class="chip-btn" data-cap-niche="${esc(val)}">${esc(label)}</button>`)
+          .join('');
+        $('#capIntlCityChips').style.display = isIntl ? 'flex' : 'none';
+        $('#capQuery').value = chips[0][0];
+        $('#capLocation').value = isIntl ? 'Miami, USA' : (connectionsData?.profile?.defaultCity || 'Itajaí SC');
+        cityUserEdited = false;
+      }
+
+      $('#capMarket').addEventListener('change', e => renderCaptureMarketUI(e.target.value));
+      $('#openGoogleMapsSearchBtn').addEventListener('click', () => {
+        const q = `${$('#capQuery').value.trim()} ${$('#capLocation').value.trim()}`.trim();
+        if (!q) return toast('Informe o nicho e a cidade primeiro.');
+        window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+      });
+
       // ===== NAVEGAÇÃO & DRAWER =====
       $('#openDrawerBtn').addEventListener('click', () => toggleDrawer(true));
       $('#closeDrawerBtn').addEventListener('click', () => toggleDrawer(false));
@@ -1722,6 +1934,60 @@
       });
       $('#backToListBtn').addEventListener('click', () => $('#radarSplit').classList.remove('mobile-detail'));
       $('#capLocation').addEventListener('input', () => { cityUserEdited = true; });
+      $('#ovBrCity').addEventListener('input', e => { e.target.dataset.touched = '1'; });
+      $('#ovIntlCities').addEventListener('input', e => { e.target.dataset.touched = '1'; });
+
+      // ===== MODO NOTURNO =====
+      const openOvernightModal = () => {
+        $('#overnightModal').classList.add('open');
+        pollOvernight();
+      };
+      $('#openOvernightBtn').addEventListener('click', openOvernightModal);
+      $('#quickOvernightBtn').addEventListener('click', openOvernightModal);
+      $('#closeOvernightModal').addEventListener('click', () => $('#overnightModal').classList.remove('open'));
+      $('#overnightModal').addEventListener('click', e => { if (e.target.id === 'overnightModal') $('#overnightModal').classList.remove('open'); });
+
+      $('#overnightForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const includeBr = $('#ovIncludeBr').checked;
+        const includeIntl = $('#ovIncludeIntl').checked;
+        if (!includeBr && !includeIntl) return toast('Marque Brasil e/ou Internacional para iniciar o turno.');
+        try {
+          const res = await api('/api/overnight/start', {
+            method: 'POST',
+            body: JSON.stringify({
+              async: true,
+              includeBr,
+              includeIntl,
+              brCity: $('#ovBrCity').value.trim(),
+              intlCities: $('#ovIntlCities').value.trim(),
+              maxPerNiche: Number($('#ovMaxPerNiche').value),
+              onlyPotentials: $('#ovOnlyPotentials').checked,
+              useCodexCuration: $('#ovUseCodex').checked
+            })
+          });
+          toast(res.message || 'Modo Noturno ativado!');
+          await pollOvernight();
+          await pollOffice();
+        } catch (err) { toast(err.message); }
+      });
+
+      $('#stopOvernightBtn').addEventListener('click', async () => {
+        try {
+          const res = await api('/api/overnight/stop', { method: 'POST' });
+          toast(res.message);
+          await pollOvernight();
+        } catch (err) { toast(err.message); }
+      });
+
+      $('#viewOvernightReportBtn').addEventListener('click', () => {
+        if (!overnightData?.reportMarkdown) return;
+        $('#overnightModal').classList.remove('open');
+        $('#outputModalAgent').textContent = 'MODO NOTURNO · RELATÓRIO DA MADRUGADA';
+        $('#outputModalTitle').textContent = overnightData.reportFile || 'Relatório da Madrugada';
+        $('#outputModalBody').textContent = overnightData.reportMarkdown;
+        $('#outputModal').classList.add('open');
+      });
 
       // ===== SPOTLIGHT, OUTPUT MODAL & PRESETS =====
       $('#spotAssignBtn').addEventListener('click', () => {
@@ -1770,7 +2036,7 @@
         });
       });
 
-      // ===== AÇÕES REAIS DOS AGENTES (TODOS OS 5 EXECUTAM VIA CODEX ASSÍNCRONO!) =====
+      // ===== AÇÕES REAIS DOS AGENTES =====
       $('#commandForm').addEventListener('submit', async e => {
         e.preventDefault();
         const prompt = $('#cmdPrompt').value.trim();
@@ -1799,7 +2065,7 @@
 
       $('#runHunterBtn').addEventListener('click', async () => {
         pixelOffice.dispatchTask('atlas', 'hunter');
-        toast('Hunter iniciado — auditando sites e qualificando leads...');
+        toast('Hunter iniciado — auditando sites da fila...');
         try {
           const res = await api('/api/agents/hunter/run', { method: 'POST' });
           await syncAll();
@@ -1882,7 +2148,6 @@
         }
       });
 
-      // Alternar entre ZHEP Pixel Agents embutido e Cubicle HD (:3200) dentro do mesmo quadro
       let showingCubicleEmbed = false;
       $('#switchCubicleViewBtn').addEventListener('click', () => {
         const frame = $('#cubicleIframe');
@@ -1900,7 +2165,7 @@
         }
       });
 
-      // Guia interativo de 4 passos (? Como usar)
+      // Guia interativo (? Como usar)
       const setGuideVisible = visible => {
         $('#guideStrip').classList.toggle('hidden', !visible);
         try { localStorage.setItem('zhep_guide_hidden', visible ? '0' : '1'); } catch {}
@@ -1915,10 +2180,7 @@
       });
       $('#step1Capture').addEventListener('click', () => $('#captureModal').classList.add('open'));
       $('#step2Radar').addEventListener('click', () => setView('radar', ''));
-      $('#step3Workana').addEventListener('click', () => {
-        $('#leadSource').value = 'workana';
-        $('#leadModal').classList.add('open');
-      });
+      $('#step3Workana').addEventListener('click', openOvernightModal);
       $('#step4Dev').addEventListener('click', () => {
         $('#cmdOwner').value = 'dev';
         $('#cmdPrompt').focus();
@@ -1952,17 +2214,11 @@
         $('#captureModal').classList.add('open');
       });
 
-      document.querySelectorAll('[data-cap-niche]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          $('#capQuery').value = btn.dataset.capNiche;
-          $('#capQuery').focus();
-        });
-      });
-
       $('#profileForm').addEventListener('submit', async e => {
         e.preventDefault();
         const ownerName = $('#profOwnerInput').value.trim() || 'Pedro';
         const defaultCity = $('#profCityInput').value.trim() || 'Itajaí SC';
+        const intlCities = $('#profIntlCitiesInput').value.trim() || 'Miami, USA; Austin, USA; London, UK';
         const portfolioUrl = $('#profPortfolioInput').value.trim();
         try {
           await api('/api/system/env', {
@@ -1970,12 +2226,13 @@
             body: JSON.stringify({
               ZHEP_OWNER_NAME: ownerName,
               ZHEP_DEFAULT_CITY: defaultCity,
+              ZHEP_INTL_CITIES: intlCities,
               ZHEP_PORTFOLIO_URL: portfolioUrl
             })
           });
           cityUserEdited = false;
-          $('#capLocation').value = defaultCity;
-          toast(`Perfil salvo! Cidade padrão: ${defaultCity}.`);
+          if ($('#capMarket').value === 'br') $('#capLocation').value = defaultCity;
+          toast(`Perfil salvo! Cidade BR: ${defaultCity}.`);
           await pollConnections();
         } catch (err) { toast(err.message); }
       });
@@ -2038,14 +2295,35 @@
 
       document.addEventListener('click', async event => {
         const nav = event.target.closest('[data-nav]');
-        if (nav) { setView(nav.dataset.nav, nav.dataset.nav === 'radar' ? activeCaseFilter : ''); return; }
+        if (nav) { setView(nav.dataset.nav, nav.dataset.nav === 'radar' ? activeLeadFilter : ''); return; }
 
-        const tab = event.target.closest('.case-tab');
-        if (tab) { setView('radar', tab.dataset.case); return; }
+        const filterTab = event.target.closest('#leadFilterBar .case-tab');
+        if (filterTab) {
+          activeLeadFilter = filterTab.dataset.filter || '';
+          document.querySelectorAll('#leadFilterBar .case-tab').forEach(b => b.classList.toggle('active', b === filterTab));
+          renderLeads();
+          renderDetails();
+          return;
+        }
+
+        const capNicheBtn = event.target.closest('[data-cap-niche]');
+        if (capNicheBtn) {
+          $('#capQuery').value = capNicheBtn.dataset.capNiche;
+          $('#capQuery').focus();
+          return;
+        }
+
+        const capCityBtn = event.target.closest('[data-cap-city]');
+        if (capCityBtn) {
+          $('#capLocation').value = capCityBtn.dataset.capCity;
+          cityUserEdited = true;
+          return;
+        }
 
         const card = event.target.closest('.lead-card');
         if (card) {
           selectedLeadId = card.dataset.lead;
+          waWarnedLeadId = null;
           renderLeads();
           renderDetails();
           if (window.innerWidth <= 860) $('#radarSplit').classList.add('mobile-detail');
@@ -2107,13 +2385,59 @@
           return;
         }
 
+        if (event.target.closest('#savePhoneBtn')) {
+          const l = allLeads.find(x => x.id === selectedLeadId);
+          if (!l) return;
+          const phoneVal = ($('#dossierPhoneInput')?.value || '').trim();
+          try {
+            await api(`/api/leads/${l.id}`, { method: 'PATCH', body: JSON.stringify({ phone: phoneVal }) });
+            await syncAll();
+            toast(phoneVal ? `WhatsApp/telefone salvo (${phoneVal})!` : 'Telefone removido.');
+          } catch (err) { toast(err.message); }
+          return;
+        }
+
+        if (event.target.closest('#openEmailBtn')) {
+          const l = allLeads.find(x => x.id === selectedLeadId);
+          if (!l?.email) return;
+          const text = $('#composerBox')?.value || l.message || '';
+          const subj = l.market === 'intl' ? `Quick website idea for ${l.name} — ZHEP DEV` : `Ideia rápida para ${l.name} — ZHEP DEV`;
+          window.open(`mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(text)}`, '_blank');
+          return;
+        }
+
         if (event.target.closest('#openWaDirectBtn')) {
           const l = allLeads.find(x => x.id === selectedLeadId);
           const text = $('#composerBox')?.value || l?.message || '';
-          const digits = String(l?.phone || '').replace(/\D/g, '');
-          const phonePath = digits.length >= 10 ? (digits.startsWith('55') ? digits : `55${digits}`) : '';
+          const typedPhone = ($('#dossierPhoneInput')?.value || l?.phone || '').trim();
+
+          // Se o usuário colou um número novo na caixinha, salva automaticamente antes de abrir!
+          if (l && typedPhone && typedPhone !== (l.phone || '')) {
+            await api(`/api/leads/${l.id}`, { method: 'PATCH', body: JSON.stringify({ phone: typedPhone }) }).catch(() => {});
+            l.phone = typedPhone;
+          }
+
+          const digits = typedPhone.replace(/\D/g, '');
+          const isIntl = l?.market === 'intl' || typedPhone.startsWith('+');
+          const isNorthAmerica = /\b(us|usa|united states|canada|fl|tx|ca|ny|wa|il|miami|austin|orlando|dallas|houston|new york|toronto|vancouver)\b/i.test(l?.location || '');
+          let phonePath = '';
+          if (digits.length >= 10) {
+            if (typedPhone.startsWith('+')) phonePath = digits;
+            else if (isIntl) phonePath = (digits.length === 10 && isNorthAmerica) ? `1${digits}` : digits;
+            else phonePath = digits.startsWith('55') ? digits : `55${digits}`;
+          }
+
+          if (!phonePath && waWarnedLeadId !== l?.id) {
+            waWarnedLeadId = l?.id || 'none';
+            await navigator.clipboard.writeText(text).catch(() => {});
+            $('#dossierPhoneInput')?.focus();
+            toast('Texto copiado! Este lead ainda está sem número — clique em "Ver no Google Maps ↗", cole o WhatsApp acima e clique de novo para abrir direto na conversa.');
+            return;
+          }
+
+          waWarnedLeadId = null;
           window.open(`https://wa.me/${phonePath}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-          toast(phonePath ? 'Abrindo conversa direta no WhatsApp...' : 'Abrindo WhatsApp com o texto pronto — escolha o contato!');
+          toast(phonePath ? `Abrindo conversa direta com ${typedPhone} no WhatsApp...` : 'Abrindo WhatsApp com o texto pronto.');
           return;
         }
 
@@ -2184,7 +2508,7 @@
           setView(isFree ? 'freelance' : 'radar', '');
           await syncAll();
           if (window.innerWidth <= 860) $('#radarSplit').classList.add('mobile-detail');
-          toast(`"${created.name}" qualificado com case ${created.portfolioCase}.`);
+          toast(`"${created.name}" adicionado (${created.market === 'intl' ? 'Internacional · EN' : 'Brasil · PT'})!`);
         } catch (err) { toast(err.message); }
       });
 
@@ -2192,9 +2516,11 @@
         e.preventDefault();
         const btn = $('#captureSubmitBtn');
         const provider = $('#capProvider')?.value || 'free';
+        const market = $('#capMarket')?.value || 'auto';
+        const onlyPotentials = $('#capOnlyPotentials')?.checked !== false;
         const endpoint = provider === 'google' ? '/api/capture/google-places' : '/api/capture/free';
         btn.disabled = true;
-        btn.textContent = 'Buscando e auditando sites...';
+        btn.textContent = 'Buscando e filtrando potenciais...';
         try {
           pixelOffice.dispatchTask('atlas', 'hunter');
           const res = await api(endpoint, {
@@ -2202,20 +2528,23 @@
             body: JSON.stringify({
               query: $('#capQuery').value.trim(),
               location: $('#capLocation').value.trim(),
-              limit: Number($('#capLimit').value)
+              limit: Number($('#capLimit').value),
+              market,
+              onlyPotentials
             })
           });
           $('#captureModal').classList.remove('open');
-          setView('radar', '');
+          setView('radar', market === 'intl' ? 'intl' : '');
           await syncAll();
+          const rej = res.rejectedNonPotentialCount || 0;
           toast(res.createdCount > 0
-            ? `Captação concluída: ${res.createdCount} empresa(s) real(is) adicionada(s)!`
-            : `Nenhuma empresa nova encontrada (${res.skippedCount || 0} já estavam no Radar).`);
+            ? `+${res.createdCount} potencial(is) ${res.market === 'intl' ? '(Internacional · EN)' : '(Brasil)'}! ${rej} rede(s)/site(s) moderno(s) descartados.`
+            : `Nenhum potencial novo (${rej} descartados como não-clientes, ${res.skippedCount || 0} já no Radar).`);
         } catch (err) {
           toast(err.message);
         } finally {
           btn.disabled = false;
-          btn.textContent = 'Captar agora (Grátis) ↗';
+          btn.textContent = 'Captar potenciais (Grátis) ↗';
         }
       });
 
@@ -2223,8 +2552,8 @@
         setView(activeNav, '');
         syncAll().catch(() => toast('Inicie o servidor com "npm start".'));
         checkUpdates(false);
-        setInterval(pollOffice, 2500);
-        setInterval(pollConnections, 6000);
+        setInterval(() => { if (!document.hidden) pollOffice(); }, 2500);
+        setInterval(() => { if (!document.hidden) { pollConnections(); pollOvernight(); } }, 6000);
       });
     })();
   </script>

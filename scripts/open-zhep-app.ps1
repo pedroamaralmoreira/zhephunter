@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
   Launcher estilo Steam do ZHEP Studio (:5050), Paperclip (:3100) e Cubicle (:3200).
   - Mostra janela nativa (dark ZHEP DEV) verificando e baixando atualizacoes do GitHub
@@ -255,7 +255,7 @@ if (-not $SkipUpdate) {
         Expand-Archive -Path $tmpZip -DestinationPath $tmpExt -Force
         $srcDir = Join-Path $tmpExt 'zhephunter-main'
         if (Test-Path $srcDir) {
-          & robocopy $srcDir $repoDir /E /XD .git data node_modules /XF .env /NFL /NDL /NJH /NJS | Out-Null
+          & robocopy $srcDir $repoDir /E /XD .git data node_modules docs tasks /XF .env /NFL /NDL /NJH /NJS | Out-Null
           if ($LASTEXITCODE -lt 8) { $syncDone = $true }
         }
         Remove-Item $tmpZip -Force -ErrorAction SilentlyContinue
@@ -345,6 +345,19 @@ if ($hasPc -and (Test-Path "$env:PAPERCLIP_HOME\instances")) {
   }
 }
 
+# ZHEP Studio (:5050) — sobe ANTES do Cubicle para que /api/office/cubicle-feed ja responda no boot
+if (-not $hunterUp) {
+  Set-Splash 90 "Iniciando ZHEP Studio v$pkgVersion..." 'Aguardando resposta do servidor local...'
+  Start-Process -FilePath 'node' -ArgumentList '--env-file-if-exists=.env', 'server.mjs' -WorkingDirectory $repoDir -WindowStyle Hidden
+  for ($i = 0; $i -lt 30; $i++) {
+    Wait-Ui 180
+    try {
+      $h = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/health" -TimeoutSec 1
+      if ($h.ok) { break }
+    } catch {}
+  }
+}
+
 # Cubicle Pixel Office (:3200) conectado aos 5 agentes ZHEP + Paperclip + Codex
 $cubicleEntry = 'E:\dev\zhep\.tools\npm-global\node_modules\@caglarutkuguler\cubicle\bin\cubicle.js'
 if ((Test-Path $cubicleEntry) -or (Get-Command cubicle -ErrorAction SilentlyContinue)) {
@@ -360,19 +373,6 @@ if ((Test-Path $cubicleEntry) -or (Get-Command cubicle -ErrorAction SilentlyCont
   }
 }
 
-# ZHEP Studio (:5050)
-if (-not $hunterUp) {
-  Set-Splash 92 "Iniciando ZHEP Studio v$pkgVersion..." 'Aguardando resposta do servidor local...'
-  Start-Process -FilePath 'node' -ArgumentList '--env-file-if-exists=.env', 'server.mjs' -WorkingDirectory $repoDir -WindowStyle Hidden
-  for ($i = 0; $i -lt 30; $i++) {
-    Wait-Ui 180
-    try {
-      $h = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/health" -TimeoutSec 1
-      if ($h.ok) { break }
-    } catch {}
-  }
-}
-
 # ===== 4. ABRIR JANELA DESKTOP =====
 Set-Splash 100 "Pronto! Abrindo ZHEP Studio v$pkgVersion..." 'Bom trabalho, Pedro.'
 
@@ -385,7 +385,7 @@ $targetUrl = if ($CubicleOnly) {
 }
 
 $candidates = @(
-  "$env:ProgramFiles (x86)\Microsoft\Edge\Application\msedge.exe",
+  "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
   "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
   "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
   "$env:LocalAppData\Google\Chrome\Application\chrome.exe"

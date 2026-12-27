@@ -6,4 +6,4 @@ data/
 .openai/
 .zhep-commit
 docs/relatorio-*.md
-
+docs/relatorio-noturno-*.md
