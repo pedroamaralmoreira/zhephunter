@@ -92,7 +92,7 @@
       </div>
 
       <div class="rail-foot">
-        <span class="version-tag" id="versionTag">v0.9.1</span>
+        <span class="version-tag" id="versionTag">v0.9.2</span>
         <button class="btn sm ghost" id="quickUpdateBtn" title="Verificar atualizações">Atualizar</button>
       </div>
     </aside>
@@ -563,7 +563,7 @@
                     <button class="btn sm danger" id="mobileLogoutBtn" style="display:none;">Sair do celular</button>
                   </div>
                 </div>
-                <div class="conn-desc">Versão instalada: <strong id="cfgVersionText">v0.9.1</strong> · Atualização automática pelo GitHub.</div>
+                <div class="conn-desc">Versão instalada: <strong id="cfgVersionText">v0.9.2</strong> · Atualização automática pelo GitHub.</div>
               </div>
             </div>
           </div>
@@ -597,32 +597,21 @@
     </button>
   </nav>
 
-  <!-- MODAL: CAPTAR CLIENTES (GRÁTIS) -->
+  <!-- MODAL: CAPTAR CLIENTES (POR PAÍS · GOOGLE MAPS + GRÁTIS) -->
   <div class="modal" id="captureModal" role="dialog" aria-modal="true">
-    <form class="modal-card" id="captureForm">
+    <form class="modal-card wide" id="captureForm">
       <div class="modal-head">
-        <h2>Captar Potenciais Clientes (Google Maps + Grátis)</h2>
+        <h2>Captar Potenciais Clientes</h2>
         <button type="button" class="btn sm ghost" id="closeCaptureModal">✕</button>
       </div>
-      <div class="field">
-        <label class="field-label" for="capProvider">Fonte de busca</label>
-        <select class="select" id="capProvider">
-          <option value="auto" selected>Automático (Google Maps → Serper → Mapa Aberto)</option>
-          <option value="google">Google Maps (Demo Key / Places API)</option>
-          <option value="serper">Serper.dev (Google Maps · 2.500 grátis)</option>
-          <option value="free">Mapa Aberto (OpenStreetMap · ilimitado)</option>
-        </select>
-      </div>
-      <div class="field-row">
+
+      <div class="country-row">
         <div class="field">
-          <label class="field-label" for="capMarket">Mercado</label>
-          <select class="select" id="capMarket">
-            <option value="br">Brasil (PT-BR)</option>
-            <option value="intl">Internacional (Inglês · USD/EUR)</option>
-          </select>
+          <label class="field-label" for="capCountry">País alvo</label>
+          <select class="select" id="capCountry"></select>
         </div>
         <div class="field">
-          <label class="field-label" for="capLimit">Quantidade máxima</label>
+          <label class="field-label" for="capLimit">Quantidade</label>
           <select class="select" id="capLimit">
             <option value="5">5 potenciais</option>
             <option value="10" selected>10 potenciais</option>
@@ -631,22 +620,40 @@
         </div>
       </div>
 
-      <div class="field">
-        <label class="field-label" for="capQuery">Nicho / tipo de empresa</label>
-        <input class="input" id="capQuery" value="oficina mecânica" required />
-        <div class="chip-bar" id="capNicheChips"></div>
+      <div class="country-context-bar" id="capCountryContext">
+        <div class="country-context-left">
+          <span class="pill" id="capLangPill">Abordagem: Português (BR)</span>
+          <span id="capChannelHint">WhatsApp e orçamentos</span>
+        </div>
+        <span class="pill" id="capDialPill">DDI +55</span>
       </div>
 
       <div class="field">
-        <label class="field-label" for="capLocation">Cidade e estado/país</label>
-        <input class="input" id="capLocation" value="Itajaí SC" required />
-        <div class="chip-bar" id="capIntlCityChips" style="display:none;">
-          <button type="button" class="chip" data-cap-city="Miami, USA">Miami, USA</button>
-          <button type="button" class="chip" data-cap-city="Austin, USA">Austin, USA</button>
-          <button type="button" class="chip" data-cap-city="London, UK">London, UK</button>
-          <button type="button" class="chip" data-cap-city="Toronto, Canada">Toronto</button>
-          <button type="button" class="chip" data-cap-city="Lisboa, Portugal">Lisboa</button>
+        <div class="field-label-row">
+          <label class="field-label" for="capLocation" id="capCityLabel">Cidade no Brasil</label>
+          <span class="field-hint">Não precisa escrever o país</span>
         </div>
+        <input class="input" id="capLocation" value="Itajaí SC" placeholder="Digite ou clique em uma cidade abaixo..." required />
+        <div class="chip-wrap" id="capCityChips"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <label class="field-label" for="capQuery">Nicho / tipo de empresa</label>
+          <span class="field-hint" id="capNicheHint">Termos em Português (BR)</span>
+        </div>
+        <input class="input" id="capQuery" value="oficina mecânica" required />
+        <div class="chip-wrap" id="capNicheChips"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="capProvider">Fonte de busca</label>
+        <select class="select" id="capProvider">
+          <option value="auto" selected>Automático (Google → Serper → Grátis)</option>
+          <option value="google">Google Maps (Demo Key / Places)</option>
+          <option value="serper">Serper.dev (Google Maps · 2.500 grátis)</option>
+          <option value="free">Mapa Aberto (OpenStreetMap · ilimitado)</option>
+        </select>
       </div>
 
       <label class="check-row">
@@ -675,14 +682,14 @@
         <div class="field">
           <label class="field-label" for="leadSource">Origem</label>
           <select class="select" id="leadSource">
-            <option value="manual">Empresa local (BR ou Internacional)</option>
-            <option value="workana">Vaga Workana (PT-BR)</option>
-            <option value="upwork">Vaga Upwork (Inglês)</option>
+            <option value="manual">Empresa local</option>
+            <option value="workana">Vaga Workana (PT)</option>
+            <option value="upwork">Vaga Upwork (EN)</option>
           </select>
         </div>
         <div class="field">
-          <label class="field-label" for="leadPhone">WhatsApp / Telefone (opcional)</label>
-          <input class="input" id="leadPhone" placeholder="+55 47 99999-9999" />
+          <label class="field-label" for="leadCountry">País (idioma da abordagem)</label>
+          <select class="select" id="leadCountry"></select>
         </div>
       </div>
       <div class="field">
@@ -691,17 +698,23 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label class="field-label" for="leadLocation">Cidade / País</label>
-          <input class="input" id="leadLocation" placeholder="Ex.: Itajaí SC ou Miami, USA" />
+          <label class="field-label" for="leadLocation">Cidade</label>
+          <input class="input" id="leadLocation" placeholder="Ex.: Itajaí SC, Lisboa, Miami..." />
+        </div>
+        <div class="field">
+          <label class="field-label" for="leadPhone">WhatsApp / Telefone (opcional)</label>
+          <input class="input" id="leadPhone" placeholder="+55 47 99999-9999" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="leadWebsite">Site da empresa ou link da vaga</label>
+          <input class="input" id="leadWebsite" placeholder="https://..." />
         </div>
         <div class="field">
           <label class="field-label" for="leadBudget">Orçamento (opcional)</label>
           <input class="input" id="leadBudget" placeholder="Ex.: R$ 3.000 ou $1,500" />
         </div>
-      </div>
-      <div class="field">
-        <label class="field-label" for="leadWebsite">Site da empresa ou link da vaga</label>
-        <input class="input" id="leadWebsite" placeholder="https://..." />
       </div>
       <div class="field">
         <label class="field-label" for="leadDescription">Descrição ou notas</label>
@@ -744,20 +757,62 @@
       const STATE_LABELS = { idle: 'livre', working: 'ativo', reviewing: 'revisando', waiting_approval: 'aguardando', error: 'erro' };
       const AGENT_ROLES = { atlas: 'Gerente', hunter: 'Comercial', dev: 'Código', sentinel: 'QA', scribe: 'Docs' };
 
-      const BR_CHIPS = [
-        ['oficina mecânica', 'Oficinas'],
-        ['clínica e dentista', 'Clínicas'],
-        ['marcenaria e marmoraria', 'Marcenaria'],
-        ['ar condicionado e elétrica', 'Elétrica / Solar'],
-        ['loja e comércio', 'Lojas']
+      const DEFAULT_COUNTRIES = [
+        { code: 'BR', flag: '🇧🇷', name: 'Brasil', shortName: 'Brasil', inPhrase: 'no Brasil', queryCountry: 'Brasil', market: 'br', lang: 'pt', locale: 'pt-BR', langLabel: 'Português (BR)', shortLang: 'PT-BR', dialCode: '55', phoneExample: '47 99999-9999', channelHint: 'WhatsApp e orçamentos', cities: ['Itajaí SC', 'Balneário Camboriú SC', 'Florianópolis SC', 'Joinville SC', 'Curitiba PR', 'São Paulo SP'], niches: [['oficina mecânica', 'Oficinas'], ['clínica e dentista', 'Clínicas / Dentistas'], ['marcenaria e marmoraria', 'Marcenaria / Obras'], ['ar condicionado e energia solar', 'Ar / Solar'], ['estética e salão', 'Estética'], ['loja e comércio', 'Lojas']] },
+        { code: 'US', flag: '🇺🇸', name: 'Estados Unidos', shortName: 'EUA', inPhrase: 'nos Estados Unidos', queryCountry: 'USA', market: 'intl', lang: 'en', locale: 'en-US', langLabel: 'Inglês (US)', shortLang: 'EN-US', dialCode: '1', phoneExample: '+1 305 555-0199', channelHint: 'Quote requests & calls', cities: ['Miami, FL', 'Austin, TX', 'Orlando, FL', 'Dallas, TX', 'Tampa, FL', 'New York, NY'], niches: [['auto repair', 'Auto Repair'], ['dentist', 'Dentists'], ['plumber', 'Plumbing'], ['hvac', 'HVAC / AC'], ['roofing contractor', 'Roofing'], ['med spa', 'Med Spa / Clinics']] },
+        { code: 'PT', flag: '🇵🇹', name: 'Portugal', shortName: 'Portugal', inPhrase: 'em Portugal', queryCountry: 'Portugal', market: 'intl', lang: 'pt', locale: 'pt-PT', langLabel: 'Português (PT)', shortLang: 'PT-PT', dialCode: '351', phoneExample: '+351 912 345 678', channelHint: 'Orçamentos e WhatsApp (PT-PT)', cities: ['Lisboa', 'Porto', 'Braga', 'Coimbra', 'Faro', 'Setúbal'], niches: [['oficina automóvel', 'Oficinas'], ['clínica dentária', 'Clínicas Dentárias'], ['remodelações e obras', 'Remodelações'], ['canalizador e eletricista', 'Técnicos'], ['clínica estética', 'Estética'], ['restaurante', 'Restaurantes']] },
+        { code: 'GB', flag: '🇬🇧', name: 'Reino Unido', shortName: 'UK', inPhrase: 'no Reino Unido', queryCountry: 'UK', market: 'intl', lang: 'en', locale: 'en-GB', langLabel: 'Inglês (UK)', shortLang: 'EN-UK', dialCode: '44', phoneExample: '+44 7700 900123', channelHint: 'Enquiries & bookings (UK)', cities: ['London', 'Manchester', 'Birmingham', 'Bristol', 'Leeds', 'Edinburgh'], niches: [['car garage', 'Car Garages'], ['dental clinic', 'Dentists'], ['plumber', 'Plumbers'], ['roofing', 'Roofing'], ['builder', 'Builders'], ['beauty clinic', 'Clinics']] },
+        { code: 'CA', flag: '🇨🇦', name: 'Canadá', shortName: 'Canadá', inPhrase: 'no Canadá', queryCountry: 'Canada', market: 'intl', lang: 'en', locale: 'en-CA', langLabel: 'Inglês (CA)', shortLang: 'EN-CA', dialCode: '1', phoneExample: '+1 416 555-0199', channelHint: 'Quotes & bookings (CA)', cities: ['Toronto, ON', 'Vancouver, BC', 'Calgary, AB', 'Ottawa, ON', 'Montreal, QC'], niches: [['auto repair', 'Auto Repair'], ['dentist', 'Dentists'], ['hvac', 'HVAC / Heating'], ['roofing', 'Roofing'], ['landscaping', 'Landscaping'], ['chiropractor', 'Clinics']] },
+        { code: 'ES', flag: '🇪🇸', name: 'Espanha', shortName: 'Espanha', inPhrase: 'na Espanha', queryCountry: 'Spain', market: 'intl', lang: 'es', locale: 'es-ES', langLabel: 'Espanhol (ES)', shortLang: 'ES', dialCode: '34', phoneExample: '+34 612 345 678', channelHint: 'Presupuestos y WhatsApp (ES)', cities: ['Madrid', 'Barcelona', 'Valencia', 'Málaga', 'Sevilla', 'Bilbao'], niches: [['taller mecánico', 'Talleres'], ['clínica dental', 'Clínicas Dentales'], ['reformas integrales', 'Reformas'], ['fontanero', 'Fontanería / Clima'], ['clínica estética', 'Estética'], ['abogado', 'Despachos']] },
+        { code: 'AU', flag: '🇦🇺', name: 'Austrália', shortName: 'Austrália', inPhrase: 'na Austrália', queryCountry: 'Australia', market: 'intl', lang: 'en', locale: 'en-AU', langLabel: 'Inglês (AU)', shortLang: 'EN-AU', dialCode: '61', phoneExample: '+61 412 345 678', channelHint: 'Enquiries & quotes (AU)', cities: ['Sydney, NSW', 'Melbourne, VIC', 'Brisbane, QLD', 'Perth, WA', 'Gold Coast, QLD'], niches: [['mechanic', 'Mechanics'], ['dentist', 'Dentists'], ['plumber', 'Plumbers'], ['roofing', 'Roofing'], ['electrician', 'Electricians'], ['physio clinic', 'Clinics']] },
+        { code: 'IE', flag: '🇮🇪', name: 'Irlanda', shortName: 'Irlanda', inPhrase: 'na Irlanda', queryCountry: 'Ireland', market: 'intl', lang: 'en', locale: 'en-IE', langLabel: 'Inglês (IE)', shortLang: 'EN-IE', dialCode: '353', phoneExample: '+353 85 123 4567', channelHint: 'Enquiries & bookings (IE)', cities: ['Dublin', 'Cork', 'Galway', 'Limerick'], niches: [['car mechanic', 'Mechanics'], ['dentist', 'Dentists'], ['plumber', 'Plumbers'], ['builder', 'Builders'], ['beauty clinic', 'Clinics']] },
+        { code: 'FR', flag: '🇫🇷', name: 'França', shortName: 'França', inPhrase: 'na França', queryCountry: 'France', market: 'intl', lang: 'fr', locale: 'fr-FR', langLabel: 'Francês (FR)', shortLang: 'FR', dialCode: '33', phoneExample: '+33 6 12 34 56 78', channelHint: 'Demandes de devis (FR)', cities: ['Paris', 'Lyon', 'Marseille', 'Bordeaux', 'Toulouse', 'Nice'], niches: [['garage automobile', 'Garages'], ['dentiste', 'Dentistes'], ['plombier', 'Plomberie'], ['couvreur', 'Toiture / Travaux'], ['institut de beauté', 'Beauté']] },
+        { code: 'DE', flag: '🇩🇪', name: 'Alemanha', shortName: 'Alemanha', inPhrase: 'na Alemanha', queryCountry: 'Germany', market: 'intl', lang: 'de', locale: 'de-DE', langLabel: 'Alemão (DE)', shortLang: 'DE', dialCode: '49', phoneExample: '+49 170 1234567', channelHint: 'Anfragen & Termine (DE)', cities: ['Berlin', 'München', 'Hamburg', 'Frankfurt', 'Köln'], niches: [['KFZ Werkstatt', 'Werkstätten'], ['Zahnarzt', 'Zahnärzte'], ['Sanitär Heizung', 'Handwerk'], ['Dachdecker', 'Bau / Dach'], ['Kosmetikstudio', 'Studios']] },
+        { code: 'IT', flag: '🇮🇹', name: 'Itália', shortName: 'Itália', inPhrase: 'na Itália', queryCountry: 'Italy', market: 'intl', lang: 'it', locale: 'it-IT', langLabel: 'Italiano (IT)', shortLang: 'IT', dialCode: '39', phoneExample: '+39 347 123 4567', channelHint: 'Preventivi e WhatsApp (IT)', cities: ['Milano', 'Roma', 'Torino', 'Bologna', 'Firenze'], niches: [['autofficina', 'Officine'], ['dentista', 'Dentisti'], ['idraulico', 'Impianti'], ['ristrutturazioni', 'Edilizia'], ['centro estetico', 'Estetica']] },
+        { code: 'MX', flag: '🇲🇽', name: 'México', shortName: 'México', inPhrase: 'no México', queryCountry: 'Mexico', market: 'intl', lang: 'es', locale: 'es-MX', langLabel: 'Espanhol (MX)', shortLang: 'ES-MX', dialCode: '52', phoneExample: '+52 55 1234 5678', channelHint: 'Cotizaciones por WhatsApp (MX)', cities: ['Ciudad de México', 'Monterrey', 'Guadalajara', 'Cancún', 'Querétaro'], niches: [['taller mecánico', 'Talleres'], ['clínica dental', 'Dentistas'], ['arquitectura y construcción', 'Construcción'], ['aire acondicionado', 'Clima'], ['clínica estética', 'Estética']] },
+        { code: 'AE', flag: '🇦🇪', name: 'Emirados Árabes (Dubai)', shortName: 'Dubai / UAE', inPhrase: 'nos Emirados Árabes', queryCountry: 'UAE', market: 'intl', lang: 'en', locale: 'en-AE', langLabel: 'Inglês (Dubai · WhatsApp)', shortLang: 'EN-UAE', dialCode: '971', phoneExample: '+971 50 123 4567', channelHint: 'WhatsApp & enquiries (Dubai)', cities: ['Dubai', 'Abu Dhabi', 'Sharjah'], niches: [['auto repair', 'Auto Repair'], ['dental clinic', 'Dental Clinics'], ['interior design', 'Interior / Fit-out'], ['ac maintenance', 'AC / Maintenance'], ['aesthetic clinic', 'Aesthetics']] }
       ];
-      const INTL_CHIPS = [
-        ['auto repair', 'Auto Repair'],
-        ['dentist', 'Dentists'],
-        ['plumber', 'Plumbing / HVAC'],
-        ['roofing', 'Roofing'],
-        ['lawyer', 'Law / Real Estate']
-      ];
+
+      let countryCatalog = [...DEFAULT_COUNTRIES];
+
+      function getCountryByCode(code) {
+        const key = String(code || '').trim().toUpperCase();
+        return countryCatalog.find(c => c.code === key) || countryCatalog[0];
+      }
+
+      function getLeadCountryMeta(lead) {
+        if (lead?.country) {
+          const found = countryCatalog.find(c => c.code === String(lead.country).toUpperCase());
+          if (found) return found;
+        }
+        if (lead?.source === 'upwork') return getCountryByCode('US');
+        if (lead?.market === 'intl') {
+          const loc = String(lead.location || '').toLowerCase();
+          if (lead.locale === 'pt-PT' || /\b(portugal|lisboa|lisbon|porto)\b/.test(loc)) return getCountryByCode('PT');
+          if (lead.lang === 'es' || /\b(spain|espanha|madrid|barcelona)\b/.test(loc)) return getCountryByCode('ES');
+          if (lead.lang === 'fr' || /\b(france|franca|paris|lyon)\b/.test(loc)) return getCountryByCode('FR');
+          if (lead.lang === 'de' || /\b(germany|alemanha|berlin|munich)\b/.test(loc)) return getCountryByCode('DE');
+          if (lead.lang === 'it' || /\b(italy|italia|milano|roma)\b/.test(loc)) return getCountryByCode('IT');
+          if (/\b(uk|united kingdom|london|manchester)\b/.test(loc)) return getCountryByCode('GB');
+          if (/\b(canada|toronto|vancouver)\b/.test(loc)) return getCountryByCode('CA');
+          if (/\b(australia|sydney|melbourne)\b/.test(loc)) return getCountryByCode('AU');
+          if (/\b(ireland|dublin)\b/.test(loc)) return getCountryByCode('IE');
+          if (/\b(dubai|uae)\b/.test(loc)) return getCountryByCode('AE');
+          return getCountryByCode('US');
+        }
+        return getCountryByCode('BR');
+      }
+
+      function getLocalizedEmailSubject(lead) {
+        const meta = getLeadCountryMeta(lead);
+        const lang = lead?.lang || meta.lang;
+        if (lang === 'en') return `Quick website idea for ${lead.name}`;
+        if (lang === 'es') return `Idea breve para la web de ${lead.name}`;
+        if (lang === 'fr') return `Une courte idée web pour ${lead.name}`;
+        if (lang === 'de') return `Kurze Website-Idee für ${lead.name}`;
+        if (lang === 'it') return `Una breve idea web per ${lead.name}`;
+        return `Ideia rápida para ${lead.name}`;
+      }
 
       let allLeads = [];
       let knownLeadIds = new Set();
@@ -833,9 +888,10 @@
 
         if (searchTerm) {
           const q = searchTerm.toLowerCase();
-          list = list.filter(l =>
-            `${l.name} ${l.location} ${l.reason} ${l.phone || ''} ${l.market || ''} ${l.source || ''}`.toLowerCase().includes(q)
-          );
+          list = list.filter(l => {
+            const c = getLeadCountryMeta(l);
+            return `${l.name} ${l.location} ${l.reason} ${l.phone || ''} ${l.market || ''} ${l.source || ''} ${c.code} ${c.name} ${c.langLabel}`.toLowerCase().includes(q);
+          });
         }
 
         if (activeSort === 'score') {
@@ -945,7 +1001,7 @@
         }
 
         container.innerHTML = list.map(l => {
-          const isIntl = l.market === 'intl' || l.source === 'upwork';
+          const meta = getLeadCountryMeta(l);
           const scoreCls = (l.score || 0) >= 85 ? 'high' : ((l.score || 0) >= 65 ? 'mid' : '');
           const noSite = !l.website || (l.audit && !l.audit.hasWebsite);
           const statusDot = l.status === 'Aprovado' ? 'var(--ok)' : 'var(--warn)';
@@ -959,7 +1015,7 @@
                 <span class="dot" style="background:${statusDot};"></span>
                 <span class="lead-item-loc">${esc(l.location || 'Sem local')}</span>
                 <span>·</span>
-                <span>${isIntl ? 'INTL · EN' : 'BR'}</span>
+                <span>${meta.flag} ${esc(meta.shortName)} · ${esc(meta.shortLang)}</span>
                 ${l.phone ? '<span style="color:var(--ok);">· WhatsApp</span>' : (noSite ? '<span>· Sem site</span>' : '')}
               </div>
               <div class="lead-item-reason">${esc(l.reason || '')}</div>
@@ -983,7 +1039,8 @@
           return;
         }
 
-        const isIntl = l.market === 'intl' || l.source === 'upwork';
+        const meta = getLeadCountryMeta(l);
+        const isIntl = meta.market === 'intl' || l.source === 'upwork';
         const portfolioUrl = safeUrl(connectionsData?.profile?.portfolioUrl) || 'https://zhep-dev.vercel.app';
         const mapsUrl = safeUrl(l.googleMapsUrl) || (l.source !== 'workana' && l.source !== 'upwork'
           ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${l.location || ''}`)}`
@@ -1008,7 +1065,7 @@
             <div style="min-width:0;flex:1;">
               <div class="dossier-eyebrow">
                 <span class="pill ${l.status === 'Aprovado' ? 'ok' : 'warn'}">${esc(l.status)}</span>
-                <span class="pill ${isIntl ? 'info' : ''}">${isIntl ? 'Internacional · EN' : 'Brasil · PT-BR'}</span>
+                <span class="pill ${isIntl ? 'info' : ''}">${meta.flag} ${esc(meta.name)} · ${esc(meta.shortLang)}</span>
                 ${l.rating ? `<span class="pill">★ ${esc(l.rating)}${l.reviewCount ? ` (${esc(l.reviewCount)})` : ''}</span>` : ''}
                 ${siteBadge}
                 ${l.capturedBy === 'overnight' ? '<span class="pill accent">Modo Noturno</span>' : ''}
@@ -1039,7 +1096,7 @@
                 : 'Este lead veio sem telefone no mapa. Abra no <strong>Google Maps ↗</strong>, copie o número e cole abaixo para abrir direto na conversa do WhatsApp.'}
             </div>
             <div class="contact-row">
-              <input class="input" id="dossierPhoneInput" value="${esc(l.phone || '')}" placeholder="${isIntl ? '+1 305 555-0199 ou +44...' : '47 99999-9999'}" />
+              <input class="input" id="dossierPhoneInput" value="${esc(l.phone || '')}" placeholder="${esc(meta.phoneExample)}" />
               <button class="btn sm" id="savePhoneBtn">Salvar</button>
               ${l.email ? '<button class="btn sm" id="openEmailBtn">E-mail ↗</button>' : ''}
             </div>
@@ -1063,7 +1120,7 @@
 
           <div class="panel">
             <div class="panel-head">
-              <span class="panel-title">Abordagem pronta (${isIntl ? 'Inglês' : 'Português'})</span>
+              <span class="panel-title">Abordagem pronta (${esc(meta.langLabel)})</span>
               ${l.alerta_enviado_em ? '<span class="pill ok">Alerta único enviado</span>' : ''}
             </div>
             <textarea class="textarea" id="composerBox">${esc(l.message || '')}</textarea>
@@ -1088,15 +1145,18 @@
           box.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:8px 2px;">Nenhum lead captado ainda.</div>';
           return;
         }
-        box.innerHTML = recent.map(l => `
-          <button class="mini-lead" data-jump-lead="${esc(l.id)}">
-            <div class="mini-lead-l">
-              <span class="mini-lead-name">${esc(l.name)}</span>
-              <span class="mini-lead-sub">${l.market === 'intl' ? 'INTL · EN' : 'BR'} · ${esc(l.location || '')}</span>
-            </div>
-            <span class="score-badge ${(l.score || 0) >= 85 ? 'high' : 'mid'}">${esc(l.score ?? 0)}</span>
-          </button>
-        `).join('');
+        box.innerHTML = recent.map(l => {
+          const meta = getLeadCountryMeta(l);
+          return `
+            <button class="mini-lead" data-jump-lead="${esc(l.id)}">
+              <div class="mini-lead-l">
+                <span class="mini-lead-name">${esc(l.name)}</span>
+                <span class="mini-lead-sub">${meta.flag} ${esc(meta.shortLang)} · ${esc(l.location || '')}</span>
+              </div>
+              <span class="score-badge ${(l.score || 0) >= 85 ? 'high' : 'mid'}">${esc(l.score ?? 0)}</span>
+            </button>
+          `;
+        }).join('');
       }
 
       function renderOfficePanel() {
@@ -1185,15 +1245,18 @@
         const list = (ov.capturedLeads && ov.capturedLeads.length) ? ov.capturedLeads : (ov.highlights || []);
         $('#ovCapCount').textContent = list.length;
         $('#ovCapturedList').innerHTML = list.length
-          ? list.map(l => `
-              <button class="mini-lead" data-jump-lead="${esc(l.id)}">
-                <div class="mini-lead-l">
-                  <span class="mini-lead-name">${esc(l.name)}</span>
-                  <span class="mini-lead-sub">${l.market === 'intl' ? 'INTL · EN' : 'BR'} · ${esc(l.location || '')}</span>
-                </div>
-                <span class="score-badge ${(l.score || 0) >= 85 ? 'high' : 'mid'}">${esc(l.score ?? 0)}</span>
-              </button>
-            `).join('')
+          ? list.map(l => {
+              const meta = getLeadCountryMeta(l);
+              return `
+                <button class="mini-lead" data-jump-lead="${esc(l.id)}">
+                  <div class="mini-lead-l">
+                    <span class="mini-lead-name">${esc(l.name)}</span>
+                    <span class="mini-lead-sub">${meta.flag} ${esc(meta.shortLang)} · ${esc(l.location || '')}</span>
+                  </div>
+                  <span class="score-badge ${(l.score || 0) >= 85 ? 'high' : 'mid'}">${esc(l.score ?? 0)}</span>
+                </button>
+              `;
+            }).join('')
           : '<div class="empty-state" style="padding:24px 12px;"><p>Os leads captados durante o turno aparecem aqui em tempo real para você clicar e abrir no WhatsApp.</p></div>';
 
         if (ov.reportMarkdown) {
@@ -1345,7 +1408,10 @@
             if (document.activeElement !== $('#profPortfolio') && !$('#profPortfolio').value) $('#profPortfolio').value = c.profile.portfolioUrl || 'https://zhep-dev.vercel.app';
             if (document.activeElement !== $('#ovBrCity') && !$('#ovBrCity').dataset.touched) $('#ovBrCity').value = c.profile.defaultCity || 'Itajaí SC';
             if (document.activeElement !== $('#ovIntlCities') && !$('#ovIntlCities').dataset.touched) $('#ovIntlCities').value = c.profile.intlCities || 'Miami, USA; Austin, USA; London, UK';
-            if (!capLocationTouched && $('#capMarket').value === 'br' && c.profile.defaultCity) $('#capLocation').value = c.profile.defaultCity;
+            if (!capLocationTouched && $('#capCountry').value === 'BR' && c.profile.defaultCity) {
+              $('#capLocation').value = c.profile.defaultCity;
+              renderCaptureCountry('BR', { keepInput: true });
+            }
           }
           if (c.ntfy?.topic && document.activeElement !== $('#ntfyTopicInput') && !$('#ntfyTopicInput').value) {
             $('#ntfyTopicInput').value = c.ntfy.topic;
@@ -1373,14 +1439,66 @@
         }
       }
 
-      function renderCaptureChips(market) {
-        const isIntl = market === 'intl';
-        const chips = isIntl ? INTL_CHIPS : BR_CHIPS;
-        $('#capNicheChips').innerHTML = chips.map(([v, l]) => `<button type="button" class="chip" data-cap-niche="${esc(v)}">${esc(l)}</button>`).join('');
-        $('#capIntlCityChips').style.display = isIntl ? 'flex' : 'none';
-        $('#capQuery').value = chips[0][0];
-        $('#capLocation').value = isIntl ? 'Miami, USA' : (connectionsData?.profile?.defaultCity || 'Itajaí SC');
-        capLocationTouched = false;
+      function populateCountrySelects() {
+        const capSel = $('#capCountry');
+        const leadSel = $('#leadCountry');
+        const prevCap = capSel?.value || 'BR';
+        const prevLead = leadSel?.value || 'BR';
+        const optionsHtml = countryCatalog
+          .map(c => `<option value="${esc(c.code)}">${c.flag} ${esc(c.name)} (${esc(c.shortLang)})</option>`)
+          .join('');
+        if (capSel) {
+          capSel.innerHTML = optionsHtml;
+          capSel.value = countryCatalog.some(c => c.code === prevCap) ? prevCap : 'BR';
+        }
+        if (leadSel) {
+          leadSel.innerHTML = optionsHtml;
+          leadSel.value = countryCatalog.some(c => c.code === prevLead) ? prevLead : 'BR';
+        }
+      }
+
+      function syncCaptureChipHighlights() {
+        const curCity = ($('#capLocation')?.value || '').trim().toLowerCase();
+        const curNiche = ($('#capQuery')?.value || '').trim().toLowerCase();
+        $$('#capCityChips .chip').forEach(b => b.classList.toggle('active', b.dataset.capCity.toLowerCase() === curCity));
+        $$('#capNicheChips .chip').forEach(b => b.classList.toggle('active', b.dataset.capNiche.toLowerCase() === curNiche));
+      }
+
+      function renderCaptureCountry(code, { keepInput = false } = {}) {
+        const c = getCountryByCode(code);
+        if ($('#capCountry').value !== c.code) $('#capCountry').value = c.code;
+
+        const langPill = $('#capLangPill');
+        langPill.textContent = `Abordagem: ${c.langLabel}`;
+        langPill.className = c.market === 'intl' ? 'pill info' : 'pill';
+        $('#capChannelHint').textContent = c.channelHint;
+        $('#capDialPill').textContent = `DDI +${c.dialCode}`;
+        $('#capCityLabel').textContent = `Cidade ${c.inPhrase}`;
+        $('#capNicheHint').textContent = `Termos em ${c.langLabel}`;
+
+        let cities = [...(c.cities || [])];
+        if (c.code === 'BR' && connectionsData?.profile?.defaultCity) {
+          const defCity = connectionsData.profile.defaultCity.trim();
+          if (defCity && !cities.some(x => x.toLowerCase() === defCity.toLowerCase())) {
+            cities = [defCity, ...cities.slice(0, 5)];
+          }
+        }
+        const niches = c.niches || [];
+
+        $('#capCityChips').innerHTML = cities
+          .map(city => `<button type="button" class="chip" data-cap-city="${esc(city)}">${esc(city)}</button>`)
+          .join('');
+        $('#capNicheChips').innerHTML = niches
+          .map(([val, label]) => `<button type="button" class="chip" data-cap-niche="${esc(val)}">${esc(label)}</button>`)
+          .join('');
+
+        if (!keepInput) {
+          $('#capLocation').value = cities[0] || '';
+          $('#capQuery').value = niches[0]?.[0] || '';
+          capLocationTouched = false;
+        }
+        $('#capLocation').placeholder = `Digite ou clique abaixo (ex.: ${cities[0] || ''})`;
+        syncCaptureChipHighlights();
       }
 
       // ===== EVENTOS GLOBAIS =====
@@ -1455,12 +1573,16 @@
         }
 
         const capNiche = e.target.closest('[data-cap-niche]');
-        if (capNiche) { $('#capQuery').value = capNiche.dataset.capNiche; return; }
+        if (capNiche) { $('#capQuery').value = capNiche.dataset.capNiche; syncCaptureChipHighlights(); return; }
         const capCity = e.target.closest('[data-cap-city]');
-        if (capCity) { $('#capLocation').value = capCity.dataset.capCity; capLocationTouched = true; return; }
+        if (capCity) { $('#capLocation').value = capCity.dataset.capCity; capLocationTouched = true; syncCaptureChipHighlights(); return; }
 
         if (e.target.closest('#mobileBackBtn')) { setMobileDetail(false); return; }
-        if (e.target.closest('#emptyCaptureTrigger')) { $('#captureModal').classList.add('open'); return; }
+        if (e.target.closest('#emptyCaptureTrigger')) {
+          renderCaptureCountry($('#capCountry').value || 'BR', { keepInput: false });
+          $('#captureModal').classList.add('open');
+          return;
+        }
 
         // Ações do Dossiê do Lead
         const curLead = allLeads.find(x => x.id === selectedLeadId);
@@ -1478,7 +1600,7 @@
         }
 
         if (e.target.closest('#openEmailBtn') && curLead?.email) {
-          const subj = curLead.lang === 'en' ? `Quick website idea for ${curLead.name}` : `Ideia rápida para ${curLead.name}`;
+          const subj = getLocalizedEmailSubject(curLead);
           const text = $('#composerBox')?.value || curLead.message || '';
           window.open(`mailto:${encodeURIComponent(curLead.email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(text)}`, '_blank');
           return;
@@ -1491,14 +1613,22 @@
             await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify({ phone: typedPhone }) }).catch(() => {});
             curLead.phone = typedPhone;
           }
+          const meta = getLeadCountryMeta(curLead);
           const digits = typedPhone.replace(/\D/g, '');
-          const isIntl = curLead.market === 'intl' || typedPhone.startsWith('+');
-          const isNA = /\b(us|usa|united states|canada|fl|tx|ca|ny|wa|il|miami|austin|orlando|dallas|houston|new york|toronto|vancouver)\b/i.test(curLead.location || '');
           let phonePath = '';
-          if (digits.length >= 10) {
-            if (typedPhone.startsWith('+')) phonePath = digits;
-            else if (isIntl) phonePath = (digits.length === 10 && isNA) ? `1${digits}` : digits;
-            else phonePath = digits.startsWith('55') ? digits : `55${digits}`;
+          if (digits.length >= 8) {
+            if (typedPhone.startsWith('+')) {
+              phonePath = digits;
+            } else if (digits.startsWith('00') && digits.length >= 10) {
+              phonePath = digits.slice(2);
+            } else if (meta.dialCode && digits.startsWith(meta.dialCode) && digits.length >= meta.dialCode.length + 8) {
+              phonePath = digits;
+            } else if (meta.dialCode) {
+              const localDigits = digits.startsWith('0') ? digits.slice(1) : digits;
+              phonePath = `${meta.dialCode}${localDigits}`;
+            } else {
+              phonePath = digits;
+            }
           }
           if (!phonePath && waWarnedLeadId !== curLead.id) {
             waWarnedLeadId = curLead.id;
@@ -1853,21 +1983,29 @@
       });
 
       // Modais Captar & Novo Lead
-      $('#openCaptureBtn').addEventListener('click', () => { renderCaptureChips($('#capMarket').value); $('#captureModal').classList.add('open'); });
+      $('#openCaptureBtn').addEventListener('click', () => {
+        renderCaptureCountry($('#capCountry').value || 'BR', { keepInput: true });
+        $('#captureModal').classList.add('open');
+      });
       $('#closeCaptureModal').addEventListener('click', () => $('#captureModal').classList.remove('open'));
       $('#cancelCaptureBtn').addEventListener('click', () => $('#captureModal').classList.remove('open'));
       $('#captureModal').addEventListener('click', e => { if (e.target.id === 'captureModal') $('#captureModal').classList.remove('open'); });
-      $('#capMarket').addEventListener('change', e => renderCaptureChips(e.target.value));
-      $('#capLocation').addEventListener('input', () => { capLocationTouched = true; });
+      $('#capCountry').addEventListener('change', e => renderCaptureCountry(e.target.value, { keepInput: false }));
+      $('#capLocation').addEventListener('input', () => { capLocationTouched = true; syncCaptureChipHighlights(); });
+      $('#capQuery').addEventListener('input', () => syncCaptureChipHighlights());
       $('#openMapsExplorerBtn').addEventListener('click', () => {
-        const q = `${$('#capQuery').value.trim()} ${$('#capLocation').value.trim()}`.trim();
+        const c = getCountryByCode($('#capCountry').value || 'BR');
+        const loc = $('#capLocation').value.trim();
+        const locWithCountry = loc && !loc.toLowerCase().includes(c.queryCountry.toLowerCase()) ? `${loc}, ${c.queryCountry}` : (loc || c.queryCountry);
+        const q = `${$('#capQuery').value.trim()} ${locWithCountry}`.trim();
         if (q) window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
       });
 
       $('#captureForm').addEventListener('submit', async e => {
         e.preventDefault();
         const btn = $('#captureSubmitBtn');
-        const market = $('#capMarket').value;
+        const countryCode = $('#capCountry').value || 'BR';
+        const countryMeta = getCountryByCode(countryCode);
         const provider = $('#capProvider').value;
         btn.disabled = true;
         btn.textContent = 'Buscando potenciais...';
@@ -1877,21 +2015,22 @@
             method: 'POST',
             body: JSON.stringify({
               provider,
+              country: countryMeta.code,
+              market: countryMeta.market,
               query: $('#capQuery').value.trim(),
               location: $('#capLocation').value.trim(),
               limit: Number($('#capLimit').value),
-              market,
               onlyPotentials: $('#capOnlyPotentials').checked
             })
           });
           $('#captureModal').classList.remove('open');
-          setView('leads', { filter: market === 'intl' ? 'intl' : 'all' });
+          setView('leads', { filter: countryMeta.market === 'intl' ? 'intl' : 'all' });
           await pollLeads(true);
           const rej = res.rejectedNonPotentialCount || 0;
           const srcName = res.provider === 'google_places' ? 'Google Maps' : (res.provider === 'serper_maps' ? 'Serper Maps' : 'Mapa Aberto');
           toast(res.createdCount > 0
-            ? `+${res.createdCount} potencial(is) via ${srcName}! (${rej} não-clientes filtrados)`
-            : `Nenhum potencial novo via ${srcName} (${rej} descartados, ${res.skippedCount || 0} já na lista).`);
+            ? `+${res.createdCount} potencial(is) ${countryMeta.flag} via ${srcName}! (${rej} não-clientes filtrados)`
+            : `Nenhum potencial novo em ${countryMeta.name} via ${srcName} (${rej} descartados, ${res.skippedCount || 0} já na lista).`);
         } catch (err) {
           toast(err.message);
         } finally {
@@ -1900,14 +2039,27 @@
         }
       });
 
-      $('#openNewLeadBtn').addEventListener('click', () => $('#leadModal').classList.add('open'));
+      $('#openNewLeadBtn').addEventListener('click', () => {
+        if (!$('#leadCountry').options.length) populateCountrySelects();
+        $('#leadModal').classList.add('open');
+      });
       $('#closeLeadModal').addEventListener('click', () => $('#leadModal').classList.remove('open'));
       $('#cancelLeadBtn').addEventListener('click', () => $('#leadModal').classList.remove('open'));
       $('#leadModal').addEventListener('click', e => { if (e.target.id === 'leadModal') $('#leadModal').classList.remove('open'); });
+      $('#leadSource').addEventListener('change', e => {
+        if (e.target.value === 'upwork') $('#leadCountry').value = 'US';
+        else if (e.target.value === 'workana') $('#leadCountry').value = 'BR';
+      });
+      $('#leadCountry').addEventListener('change', e => {
+        const meta = getCountryByCode(e.target.value);
+        $('#leadPhone').placeholder = meta.phoneExample;
+      });
 
       $('#leadForm').addEventListener('submit', async e => {
         e.preventDefault();
         const source = $('#leadSource').value;
+        const country = $('#leadCountry').value || 'BR';
+        const countryMeta = getCountryByCode(country);
         const isFree = source === 'workana' || source === 'upwork';
         const siteVal = $('#leadWebsite').value.trim();
         try {
@@ -1915,6 +2067,8 @@
             method: 'POST',
             body: JSON.stringify({
               source,
+              country: countryMeta.code,
+              market: countryMeta.market,
               name: $('#leadName').value.trim(),
               location: $('#leadLocation').value.trim(),
               phone: $('#leadPhone').value.trim(),
@@ -1926,19 +2080,33 @@
           });
           $('#leadModal').classList.remove('open');
           e.target.reset();
+          $('#leadCountry').value = countryMeta.code;
           setView('leads', { filter: isFree ? 'freelance' : 'all', leadId: created.id });
           await pollLeads(true);
-          toast(`"${created.name}" adicionado!`);
+          toast(`"${created.name}" (${countryMeta.flag} ${countryMeta.shortLang}) adicionado!`);
         } catch (err) { toast(err.message); }
       });
 
+      async function loadCountryCatalog() {
+        try {
+          const remote = await api('/api/system/countries');
+          if (Array.isArray(remote) && remote.length) {
+            countryCatalog = remote;
+            const curCode = $('#capCountry').value || 'BR';
+            populateCountrySelects();
+            renderCaptureCountry(curCode, { keepInput: true });
+          }
+        } catch {}
+      }
+
       async function bootAuthenticated() {
-        await Promise.all([pollLeads(true), pollOffice(), pollConnections(), pollOvernight(), pollMobileStatus()]);
+        await Promise.all([loadCountryCatalog(), pollLeads(true), pollOffice(), pollConnections(), pollOvernight(), pollMobileStatus()]);
         checkUpdates(false);
       }
 
       window.addEventListener('load', async () => {
-        renderCaptureChips('br');
+        populateCountrySelects();
+        renderCaptureCountry('BR');
         setView('leads');
         try {
           const st = await fetch('/api/mobile/auth-status', { credentials: 'same-origin' }).then(r => r.json());

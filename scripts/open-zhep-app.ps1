@@ -10,7 +10,8 @@ param(
   [switch]$CubicleOnly,
   [switch]$OfficeOnly,
   [switch]$SkipUpdate,
-  [switch]$ForceUpdate
+  [switch]$ForceUpdate,
+  [switch]$JustUpdated
 )
 
 $ErrorActionPreference = 'Continue'
@@ -271,6 +272,16 @@ if (-not $SkipUpdate) {
       $localVersion = Get-LocalPkgVersion
       if ($null -ne $lblVersion) { try { $lblVersion.Text = "v$localVersion" } catch {} }
       Set-Splash 70 "Atualizado para v$localVersion!" 'Aplicando ajustes finais...'
+      # Reinicia com o novo open-zhep-app.ps1 ja atualizado para aplicar melhorias do launcher imediatamente
+      $selfScript = Join-Path $PSScriptRoot 'open-zhep-app.ps1'
+      if (Test-Path $selfScript) {
+        $relaunchArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', $selfScript, '-SkipUpdate', '-JustUpdated')
+        if ($OfficeOnly) { $relaunchArgs += '-OfficeOnly' }
+        if ($CubicleOnly) { $relaunchArgs += '-CubicleOnly' }
+        Close-Splash
+        Start-Process -FilePath 'powershell.exe' -ArgumentList $relaunchArgs -WindowStyle Hidden
+        exit 0
+      }
     } else {
       Set-Splash 65 'Não foi possível concluir o download agora.' 'Iniciando com a versão local instalada...'
     }
@@ -281,7 +292,8 @@ if (-not $SkipUpdate) {
     Set-Splash 65 "Tudo atualizado (v$localVersion)!" 'Preparando serviços locais...'
   }
 } else {
-  Set-Splash 55 "Iniciando ZHEP Studio v$localVersion..." 'Verificação de atualização pulada.'
+  if ($JustUpdated) { $updated = $true }
+  Set-Splash 55 "Iniciando ZHEP Studio v$localVersion..." $(if ($JustUpdated) { 'Aplicando atualização recém-baixada...' } else { 'Verificação de atualização pulada.' })
 }
 
 # ===== 2. LIMPAR ICONES EXTRAS DA AREA DE TRABALHO =====
@@ -373,8 +385,8 @@ if ((Test-Path $cubicleEntry) -or (Get-Command cubicle -ErrorAction SilentlyCont
   }
 }
 
-# ===== 4. ABRIR JANELA DESKTOP =====
-Set-Splash 100 "Pronto! Abrindo ZHEP Studio v$pkgVersion..." 'Bom trabalho, Pedro.'
+# ===== 4. ABRIR JANELA DESKTOP (GOOGLE CHROME EM 1o LUGAR) =====
+Set-Splash 100 "Pronto! Abrindo ZHEP Studio v$pkgVersion no Chrome..." 'Bom trabalho, Pedro.'
 
 $targetUrl = if ($CubicleOnly) {
   'http://127.0.0.1:3200/'
@@ -384,13 +396,41 @@ $targetUrl = if ($CubicleOnly) {
   "http://127.0.0.1:$port/?v=$pkgVersion"
 }
 
-$candidates = @(
-  "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-  "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
-  "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-  "$env:LocalAppData\Google\Chrome\Application\chrome.exe"
-)
-$browser = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+function Find-PreferredBrowser {
+  $chromePaths = @(
+    "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+    "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+    "$env:LocalAppData\Google\Chrome\Application\chrome.exe"
+  )
+  foreach ($regKey in @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe',
+    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe'
+  )) {
+    try {
+      $regVal = (Get-ItemProperty -Path $regKey -ErrorAction SilentlyContinue).'(default)'
+      if ($regVal) { $chromePaths += $regVal.Trim('"') }
+    } catch {}
+  }
+  $chromeCmd = Get-Command chrome.exe -ErrorAction SilentlyContinue
+  if ($chromeCmd -and $chromeCmd.Source) { $chromePaths += $chromeCmd.Source }
+
+  foreach ($p in ($chromePaths | Where-Object { $_ } | Select-Object -Unique)) {
+    if (Test-Path $p) { return $p }
+  }
+
+  $fallbacks = @(
+    "$env:ProgramFiles\BraveSoftware\Brave-Browser\Application\brave.exe",
+    "$env:LocalAppData\BraveSoftware\Brave-Browser\Application\brave.exe",
+    "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+    "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
+  )
+  foreach ($p in $fallbacks) {
+    if (Test-Path $p) { return $p }
+  }
+  return $null
+}
+
+$browser = Find-PreferredBrowser
 
 if ($browser) {
   Start-Process -FilePath $browser -ArgumentList "--app=$targetUrl", '--window-size=1400,880'

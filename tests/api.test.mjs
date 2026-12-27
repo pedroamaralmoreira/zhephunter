@@ -5,8 +5,9 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm, readFile, writeFile, chmod } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { matchPortfolioCase } from '../lib/portfolio.mjs';
+import { matchPortfolioCase, buildDraftMessage } from '../lib/portfolio.mjs';
 import { detectMarketAndLanguage, isNonProspectBrand, isPotentialClient } from '../lib/capture.mjs';
+import { resolveCountryProfile, formatSearchLocation } from '../lib/countries.mjs';
 
 let tmpDir;
 let dbPath;
@@ -182,6 +183,35 @@ console.log(replyText);
         return;
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
+      const tq = String(jsonBody.textQuery || '').toLowerCase();
+      if (tq.includes('lisboa') || tq.includes('portugal')) {
+        res.end(JSON.stringify({
+          places: [{
+            id: 'gp-lisboa-1',
+            displayName: { text: 'Oficina Tejo Auto' },
+            formattedAddress: 'Av. Almirante Reis 80, Lisboa, Portugal',
+            internationalPhoneNumber: '+351 912 345 678',
+            rating: 4.8,
+            userRatingCount: 61,
+            googleMapsUri: 'https://maps.google.com/?cid=351000111'
+          }]
+        }));
+        return;
+      }
+      if (tq.includes('madrid') || tq.includes('spain')) {
+        res.end(JSON.stringify({
+          places: [{
+            id: 'gp-madrid-1',
+            displayName: { text: 'Talleres Chamberí Motor' },
+            formattedAddress: 'Calle de Bravo Murillo 55, Madrid, Spain',
+            internationalPhoneNumber: '+34 612 345 678',
+            rating: 4.7,
+            userRatingCount: 83,
+            googleMapsUri: 'https://maps.google.com/?cid=340000222'
+          }]
+        }));
+        return;
+      }
       res.end(JSON.stringify({
         places: [
           { id: 'gp-mc', displayName: { text: "McDonald's" }, formattedAddress: 'Av. Brasil, Itajaí', rating: 4.1, userRatingCount: 500 },
@@ -200,6 +230,21 @@ console.log(replyText);
     }
     if (req.method === 'POST' && req.url === '/mock-serper-maps') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
+      const qLower = String(jsonBody.q || '').toLowerCase();
+      if (qLower.includes('paris') || jsonBody.gl === 'fr') {
+        res.end(JSON.stringify({
+          places: [{
+            cid: '3300998877',
+            title: 'Garage Montmartre Auto',
+            address: '18 Rue Ordener, Paris, France',
+            phoneNumber: '+33 1 42 55 01 99',
+            rating: 4.6,
+            ratingCount: 74,
+            type: 'Garage automobile'
+          }]
+        }));
+        return;
+      }
       res.end(JSON.stringify({
         places: [
           {
@@ -312,16 +357,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.1', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.2', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.9.1');
+  assert.equal(health.data.version, '0.9.2');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.9.1');
+  assert.equal(upd.data.currentVersion, '0.9.2');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
@@ -1014,4 +1059,85 @@ test('Google Maps Demo Key + Serper.dev (/maps) + fallback automático (/api/cap
   assert.equal(sunset.lang, 'en');
   assert.ok(sunset.googleMapsUrl.includes('cid=9988776655'));
   assert.ok(sunset.message.includes('https://zhep-dev.vercel.app'));
+});
+
+test('Catálogo de países, abordagem nativa por país (PT-BR, PT-PT, ES, MX, FR, DE, IT, UK, UAE, US) e launcher Chrome-first', async () => {
+  // 1) Endpoint /api/system/countries retorna os 13 países prontos para o seletor
+  const countriesRes = await api('/api/system/countries');
+  assert.equal(countriesRes.status, 200);
+  assert.ok(Array.isArray(countriesRes.data) && countriesRes.data.length >= 13);
+  const codes = countriesRes.data.map(c => c.code);
+  for (const code of ['BR', 'US', 'PT', 'GB', 'ES', 'FR', 'DE', 'IT', 'MX', 'AE']) {
+    assert.ok(codes.includes(code), `País ${code} deve existir no catálogo`);
+  }
+
+  // 2) Resolução de país sem falsos positivos (ex.: Porto Alegre continua sendo BR, Lisboa é PT)
+  assert.equal(resolveCountryProfile({ location: 'Porto Alegre RS' }).code, 'BR');
+  assert.equal(resolveCountryProfile({ location: 'Lisboa' }).code, 'PT');
+  assert.equal(resolveCountryProfile({ location: 'Madrid' }).code, 'ES');
+  assert.equal(resolveCountryProfile({ location: 'Paris' }).code, 'FR');
+  assert.equal(resolveCountryProfile({ location: 'Berlin' }).code, 'DE');
+  assert.equal(resolveCountryProfile({ location: 'Milano' }).code, 'IT');
+  assert.equal(formatSearchLocation('Aveiro', resolveCountryProfile({ country: 'PT' })), 'Aveiro, Portugal');
+  assert.equal(formatSearchLocation('Lisboa, Portugal', resolveCountryProfile({ country: 'PT' })), 'Lisboa, Portugal');
+
+  // 3) Abordagem culturalmente adaptada ao país (sempre apenas portfólio oficial ZHEP DEV)
+  const samples = [
+    ['BR', 'Oficina Sul', /Olá, equipe da Oficina Sul!/],
+    ['PT', 'Oficina Tejo', /Olá, equipa da Oficina Tejo!.*telemóvel e WhatsApp/],
+    ['ES', 'Taller Chamberí', /¡Hola, equipo de Taller Chamberí!.*presupuesto/],
+    ['MX', 'Taller Norte', /¡Hola, equipo de Taller Norte!.*cotizaciones/],
+    ['FR', 'Garage Montmartre', /Bonjour à l'équipe de Garage Montmartre.*demandes de devis/],
+    ['DE', 'Meisterwerkstatt Berlin', /Hallo Team von Meisterwerkstatt Berlin.*Kundenanfragen und Termine/],
+    ['IT', 'Autofficina Milano', /Ciao team di Autofficina Milano!.*preventivo/],
+    ['GB', 'Thames Garage', /Hi Thames Garage team!.*enquiries and bookings/],
+    ['AE', 'Marina Auto Dubai', /Hello Marina Auto Dubai team!.*WhatsApp and online enquiries/],
+    ['US', 'Brickell Auto', /Hi Brickell Auto team!.*booking\/quote/]
+  ];
+  for (const [countryCode, bizName, pattern] of samples) {
+    const msg = buildDraftMessage({ name: bizName, country: countryCode });
+    assert.match(msg, pattern, `Abordagem de ${countryCode} deve respeitar idioma e estilo local`);
+    assert.ok(msg.includes('https://zhep-dev.vercel.app'), `Abordagem de ${countryCode} deve incluir portfólio ZHEP DEV`);
+    assert.ok(!/Amaral Auto|BIOVIA|Tamarrado|PIBIC|CEAG/i.test(msg), `Abordagem de ${countryCode} não deve citar cases individuais`);
+  }
+
+  // 4) Captação localizada por país selecionado (sem precisar digitar o país na cidade!)
+  await api('/api/system/env', { method: 'POST', body: JSON.stringify({ GOOGLE_MAPS_API_KEY: 'demo-key-ok' }) });
+  const capPt = await api('/api/capture/smart', {
+    method: 'POST',
+    body: JSON.stringify({ provider: 'google', country: 'PT', query: 'oficina automóvel', location: 'Lisboa', limit: 5 })
+  });
+  assert.equal(capPt.status, 201);
+  assert.equal(capPt.data.country, 'PT');
+  assert.equal(capPt.data.locale, 'pt-PT');
+  assert.equal(capPt.data.createdCount, 1);
+  assert.equal(capPt.data.created[0].country, 'PT');
+  assert.match(capPt.data.created[0].message, /Olá, equipa da Oficina Tejo Auto!/);
+
+  const capEs = await api('/api/capture/smart', {
+    method: 'POST',
+    body: JSON.stringify({ provider: 'google', country: 'ES', query: 'taller mecánico', location: 'Madrid', limit: 5 })
+  });
+  assert.equal(capEs.status, 201);
+  assert.equal(capEs.data.country, 'ES');
+  assert.equal(capEs.data.lang, 'es');
+  assert.equal(capEs.data.createdCount, 1);
+  assert.match(capEs.data.created[0].message, /¡Hola, equipo de Talleres Chamberí Motor!/);
+  assert.match(capEs.data.created[0].message, /No se encontró un sitio web propio/);
+
+  const capFr = await api('/api/capture/smart', {
+    method: 'POST',
+    body: JSON.stringify({ provider: 'serper', country: 'FR', query: 'garage automobile', location: 'Paris', limit: 5 })
+  });
+  assert.equal(capFr.status, 201);
+  assert.equal(capFr.data.country, 'FR');
+  assert.equal(capFr.data.lang, 'fr');
+  assert.equal(capFr.data.createdCount, 1);
+  assert.match(capFr.data.created[0].message, /Bonjour à l'équipe de Garage Montmartre Auto/);
+
+  // 5) Launcher Windows prioriza Google Chrome antes do Microsoft Edge
+  const launcherPs1 = await readFile(path.join(process.cwd(), 'scripts', 'open-zhep-app.ps1'), 'utf8');
+  const chromeIdx = launcherPs1.indexOf('chrome.exe');
+  const edgeIdx = launcherPs1.indexOf('msedge.exe');
+  assert.ok(chromeIdx > 0 && edgeIdx > 0 && chromeIdx < edgeIdx, 'open-zhep-app.ps1 deve priorizar Google Chrome antes do Edge');
 });

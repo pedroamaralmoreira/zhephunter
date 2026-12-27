@@ -12,8 +12,10 @@ import {
   captureFromSerperMaps,
   captureBestProvider,
   detectMarketAndLanguage,
-  buildGoogleMapsSearchUrl
+  buildGoogleMapsSearchUrl,
+  getCaptureCopy
 } from './lib/capture.mjs';
+import { getPublicCountryCatalog, resolveCountryProfile } from './lib/countries.mjs';
 import { buildOfficeState } from './lib/office-state.mjs';
 import {
   dispatchAtlasTask,
@@ -154,7 +156,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.9.1';
+const APP_VERSION = '0.9.2';
 const DEMO_LEAD_IDS = new Set(['lead-auto-prime', 'lead-diesel-sul', 'lead-garage-11']);
 const MAX_BODY_BYTES = 1_048_576;
 
@@ -186,16 +188,15 @@ function healCorruptedSeed(db) {
       if (!lead.googleMapsUrl && clean.googleMapsUrl) { lead.googleMapsUrl = clean.googleMapsUrl; dirty = true; }
     }
 
-    // Auto-migração v0.9.0 para leads legados (mercado, link Google Maps, redes sociais e textos antigos com cases forçados)
-    if (!lead.market) {
-      const det = lead.source === 'upwork' ? { market: 'intl', lang: 'en' } : detectMarketAndLanguage(lead.location || '');
-      lead.market = det.market;
-      if (!lead.lang) lead.lang = det.lang;
-      dirty = true;
-    }
-    if (!lead.lang) {
-      lead.lang = lead.market === 'intl' ? 'en' : 'pt';
-      dirty = true;
+    // Auto-migração v0.9.2 para leads legados (país/locale, mercado, link Google Maps, redes sociais e textos antigos com cases forçados)
+    if (!lead.country || !lead.locale || !lead.market || !lead.lang) {
+      const profile = lead.source === 'upwork'
+        ? resolveCountryProfile({ country: lead.country || 'US', market: 'intl' })
+        : resolveCountryProfile({ country: lead.country || '', location: lead.location || '', market: lead.market || 'auto' });
+      if (!lead.country) { lead.country = profile.code; dirty = true; }
+      if (!lead.locale) { lead.locale = profile.locale; dirty = true; }
+      if (!lead.market) { lead.market = profile.market; dirty = true; }
+      if (!lead.lang) { lead.lang = profile.lang; dirty = true; }
     }
     if (!lead.googleMapsUrl && lead.source !== 'workana' && lead.source !== 'upwork') {
       lead.googleMapsUrl = buildGoogleMapsSearchUrl(lead.name, lead.location);
@@ -203,6 +204,8 @@ function healCorruptedSeed(db) {
     }
     if (lead.website && LEGACY_SOCIAL_HOST_RE.test(lead.website)) {
       const socialUrl = lead.website;
+      const profile = resolveCountryProfile({ country: lead.country, location: lead.location, market: lead.market });
+      const copy = getCaptureCopy(profile);
       lead.website = '';
       lead.audit = {
         ...(lead.audit || {}),
@@ -212,9 +215,7 @@ function healCorruptedSeed(db) {
         qualified: true,
         opportunityLevel: 'alta'
       };
-      lead.reason = lead.lang === 'en'
-        ? 'Only uses a social link — no standalone website.'
-        : 'Usa apenas link de rede social, sem site próprio.';
+      lead.reason = copy.socialOsm;
       dirty = true;
     }
     if (
@@ -229,6 +230,9 @@ function healCorruptedSeed(db) {
         evidence: lead.evidence || [],
         budget: lead.budget || '',
         lang: lead.lang || 'pt',
+        locale: lead.locale || '',
+        country: lead.country || '',
+        location: lead.location || '',
         market: lead.market || 'br'
       });
       dirty = true;
@@ -800,6 +804,9 @@ const server = createServer(async (req, res) => {
       }
       return reply(res, 200, { ok: true, message: 'Atualizador Steam disponível no app desktop Windows.' });
     }
+    if (req.method === 'GET' && url.pathname === '/api/system/countries') {
+      return reply(res, 200, getPublicCountryCatalog());
+    }
     if (req.method === 'GET' && url.pathname === '/api/portfolio') {
       return reply(res, 200, PORTFOLIO_CASES);
     }
@@ -938,7 +945,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/audit') {
       const input = await body(req);
-      const audit = await auditWebsite(input.website ?? input.url ?? null, { timeoutMs: input.timeoutMs, lang: input.lang });
+      const audit = await auditWebsite(input.website ?? input.url ?? null, { timeoutMs: input.timeoutMs, lang: input.lang, locale: input.locale });
       return reply(res, 200, audit);
     }
     if (req.method === 'POST' && ['/api/capture/free', '/api/capture/google-places', '/api/capture/serper', '/api/capture/smart'].includes(url.pathname)) {
@@ -949,6 +956,7 @@ const server = createServer(async (req, res) => {
       const baseParams = {
         query: input.query || campaign?.niche || '',
         location: input.location || campaign?.location || '',
+        country: input.country || '',
         niche: input.niche || campaign?.niche || '',
         limit: input.limit || 10,
         campaignId,
@@ -1005,17 +1013,21 @@ const server = createServer(async (req, res) => {
       const budget = typeof input.budget === 'string' ? input.budget.trim() : '';
       const niche = typeof input.niche === 'string' ? input.niche.trim() : '';
       const rawLocation = typeof input.location === 'string' ? input.location.trim() : '';
+      const rawCountry = typeof input.country === 'string' ? input.country.trim().toUpperCase() : '';
 
-      const detected = source === 'upwork'
-        ? { market: 'intl', lang: 'en' }
-        : detectMarketAndLanguage(rawLocation, input.market || 'auto');
-      const market = detected.market;
-      const lang = input.lang ? String(input.lang).toLowerCase() : detected.lang;
+      const profile = source === 'upwork'
+        ? resolveCountryProfile({ country: rawCountry || 'US', location: rawLocation, market: 'intl' })
+        : resolveCountryProfile({ country: rawCountry, location: rawLocation, market: input.market || 'auto' });
+      const market = profile.market;
+      const country = profile.code;
+      const locale = profile.locale;
+      const lang = input.lang ? String(input.lang).toLowerCase() : (source === 'upwork' ? 'en' : profile.lang);
       const isEn = lang === 'en';
+      const copy = getCaptureCopy({ ...profile, lang, locale });
 
       let audit = null;
       if (!isFreelance && input.runAudit !== false) {
-        audit = await auditWebsite(website || null, { timeoutMs: input.timeoutMs, lang });
+        audit = await auditWebsite(website || null, { timeoutMs: input.timeoutMs, lang, locale });
       }
 
       const customEvidence = parseEvidence(input.evidence);
@@ -1040,10 +1052,10 @@ const server = createServer(async (req, res) => {
         : isFreelance
           ? (description ? description.slice(0, 140) : (isEn ? 'Freelance opportunity awaiting proposal review.' : `Oportunidade ${source} aguardando revisão de proposta.`))
           : (!audit || !audit.hasWebsite
-            ? (isEn ? 'Business without its own standalone website.' : 'Empresa sem site próprio identificado.')
+            ? (audit?.socialOnlyUrl ? copy.socialOsm : copy.noSiteOsm)
             : audit.opportunityLevel === 'alta'
-              ? (isEn ? 'Current website has technical/mobile issues.' : 'Site atual com gargalos técnicos/mobile.')
-              : (isEn ? 'Website with clear room for conversion improvements.' : 'Site avaliado com espaço para melhoria de conversão.'));
+              ? copy.highGaps
+              : copy.mediumGaps);
 
       const portfolioMatch = matchPortfolioCase({ name, niche, reason, description, evidence });
       const scored = scoreLeadWithSignals({ reason, evidence, audit, source, description });
@@ -1057,6 +1069,9 @@ const server = createServer(async (req, res) => {
             budget,
             jobTitle: typeof input.title === 'string' ? input.title.trim() : name,
             lang,
+            locale,
+            country,
+            location: rawLocation,
             market
           });
 
@@ -1064,13 +1079,15 @@ const server = createServer(async (req, res) => {
         const db = await database();
         const campaignId = resolveCampaignId(db, input.campaignId);
         const now = new Date().toISOString();
-        const location = rawLocation || (isFreelance ? `Remoto · ${source === 'workana' ? 'Workana' : 'Upwork'}` : 'Não informada');
-        const googleMapsUrl = !isFreelance ? buildGoogleMapsSearchUrl(name, rawLocation) : '';
+        const location = rawLocation || (isFreelance ? `Remoto · ${source === 'workana' ? 'Workana' : 'Upwork'}` : profile.name);
+        const googleMapsUrl = !isFreelance ? buildGoogleMapsSearchUrl(name, rawLocation || profile.queryCountry) : '';
         const created = {
           id: crypto.randomUUID(),
           campaignId,
           name,
           location,
+          country,
+          locale,
           market,
           lang,
           source,
@@ -1116,6 +1133,7 @@ const server = createServer(async (req, res) => {
         const db = await database();
         const campaignId = resolveCampaignId(db, input.campaignId);
         const location = typeof input.location === 'string' && input.location.trim() ? input.location.trim() : 'Não informada';
+        const profile = resolveCountryProfile({ country: input.country || '', location, market: input.market || 'auto' });
         const reason = typeof input.reason === 'string' && input.reason.trim() ? input.reason.trim() : 'Oportunidade cadastrada via API.';
         const evidence = parseEvidence(input.evidence);
         const status = typeof input.status === 'string' && input.status.trim() ? input.status.trim() : 'Novo';
@@ -1137,6 +1155,10 @@ const server = createServer(async (req, res) => {
           campaignId,
           name,
           location,
+          country: profile.code,
+          locale: profile.locale,
+          market: profile.market,
+          lang: profile.lang,
           source,
           portfolioCase,
           tag,
@@ -1219,6 +1241,13 @@ const server = createServer(async (req, res) => {
           if (typeof input.reason === 'string') lead.reason = input.reason.trim();
           if (typeof input.tag === 'string' && input.tag.trim()) lead.tag = input.tag.trim();
           if (input.evidence !== undefined) lead.evidence = parseEvidence(input.evidence);
+          if (typeof input.country === 'string' && input.country.trim()) {
+            const prof = resolveCountryProfile({ country: input.country, location: lead.location });
+            lead.country = prof.code;
+            lead.locale = prof.locale;
+            lead.market = prof.market;
+            lead.lang = prof.lang;
+          }
           for (const field of ['source', 'website', 'url', 'phone', 'email', 'portfolioCase', 'budget', 'description']) {
             if (typeof input[field] === 'string') lead[field] = input[field].trim();
           }
@@ -1235,16 +1264,19 @@ const server = createServer(async (req, res) => {
         const existing = snapDb.leads.find(item => item.id === leadMatch[1]);
         if (!existing) return reply(res, 404, { error: 'Lead não encontrado.' });
 
+        const existingProfile = resolveCountryProfile({ country: existing.country, location: existing.location, market: existing.market });
         const targetUrl = existing.website || existing.audit?.socialOnlyUrl || null;
         let freshAudit = null;
         if (existing.source !== 'workana' && existing.source !== 'upwork') {
-          freshAudit = await auditWebsite(targetUrl, { lang: existing.lang || 'pt' });
+          freshAudit = await auditWebsite(targetUrl, { lang: existing.lang || existingProfile.lang, locale: existing.locale || existingProfile.locale });
         }
 
         const analyzed = await withDbLock(async () => {
           const db = await database();
           const lead = db.leads.find(item => item.id === leadMatch[1]);
           if (!lead) throw httpError(404, 'Lead não encontrado.');
+          const profile = resolveCountryProfile({ country: lead.country, location: lead.location, market: lead.market });
+          const copy = getCaptureCopy(profile);
           if (freshAudit) {
             lead.audit = freshAudit;
             if (freshAudit.socialOnlyUrl) lead.website = '';
@@ -1253,14 +1285,11 @@ const server = createServer(async (req, res) => {
             if (Array.isArray(freshAudit.evidence) && freshAudit.evidence.length) {
               lead.evidence = [...freshAudit.evidence];
             }
-            const isEn = lead.lang === 'en';
             lead.reason = !freshAudit.hasWebsite
-              ? (isEn
-                ? (freshAudit.socialOnlyUrl ? 'Only uses a social link — no standalone website.' : 'Local business listed with no own website.')
-                : (freshAudit.socialOnlyUrl ? 'Usa apenas link de rede social, sem site próprio.' : 'Empresa local sem site próprio identificado.'))
+              ? (freshAudit.socialOnlyUrl ? copy.socialOsm : copy.noSiteOsm)
               : freshAudit.opportunityLevel === 'alta'
-                ? (isEn ? 'Current website has critical technical/mobile gaps.' : 'Site atual apresenta gargalos técnicos/mobile com alto potencial.')
-                : (isEn ? 'Website has clear room to improve conversion & lead capture.' : 'Site com espaço claro para melhorar conversão e orçamento.');
+                ? copy.highGaps
+                : copy.mediumGaps;
             if (lead.status === 'Novo') {
               lead.message = buildDraftMessage({
                 name: lead.name,
@@ -1268,8 +1297,11 @@ const server = createServer(async (req, res) => {
                 reason: lead.reason,
                 evidence: lead.evidence,
                 budget: lead.budget || '',
-                lang: lead.lang || 'pt',
-                market: lead.market || 'br'
+                lang: lead.lang || profile.lang,
+                locale: lead.locale || profile.locale,
+                country: lead.country || profile.code,
+                location: lead.location || '',
+                market: lead.market || profile.market
               });
             }
           }
