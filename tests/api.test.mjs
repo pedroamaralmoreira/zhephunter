@@ -8,6 +8,7 @@ import path from 'node:path';
 import { matchPortfolioCase, buildDraftMessage } from '../lib/portfolio.mjs';
 import { detectMarketAndLanguage, isNonProspectBrand, isPotentialClient } from '../lib/capture.mjs';
 import { resolveCountryProfile, formatSearchLocation } from '../lib/countries.mjs';
+import { classifyPhoneNumber, getRecommendedChannel, buildChannelCopy } from '../lib/outreach-channels.mjs';
 
 let tmpDir;
 let dbPath;
@@ -284,6 +285,29 @@ console.log(replyText);
       }));
       return;
     }
+    if (req.method === 'POST' && req.url === '/mock-serper-search') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        organic: [
+          {
+            title: 'Maxxial Engenharia (@maxxialengenharia) · Instagram',
+            link: 'https://www.instagram.com/maxxialengenharia/',
+            snippet: 'Construção e reformas em Feira de Santana. Orçamentos: contato@maxxialengenharia.com.br'
+          },
+          {
+            title: 'Maxxial Engenharia - Facebook',
+            link: 'https://www.facebook.com/maxxialengenharia',
+            snippet: 'Fale conosco no WhatsApp wa.me/5575998887766'
+          },
+          {
+            title: 'Maxxial Engenharia | LinkedIn',
+            link: 'https://www.linkedin.com/company/maxxial-engenharia',
+            snippet: 'Engenharia e reformas.'
+          }
+        ]
+      }));
+      return;
+    }
     if (req.method === 'POST' && req.url === '/zhep-test-topic') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ id: 'ntfy-ok' }));
@@ -351,6 +375,7 @@ console.log(replyText);
       SERPER_API_KEY: '',
       GOOGLE_PLACES_API_URL: `${fixtureBaseUrl}/mock-google-places`,
       SERPER_API_URL: `${fixtureBaseUrl}/mock-serper-maps`,
+      SERPER_SEARCH_API_URL: `${fixtureBaseUrl}/mock-serper-search`,
       ZHEP_PORTFOLIO_URL: '',
       PAPERCLIP_URL: fixtureBaseUrl,
       CODEX_HOME: tmpDir,
@@ -380,16 +405,16 @@ test.after(async () => {
   if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
 });
 
-test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.3', async () => {
+test('GET /api/health, /api/system/update-status, /api/system/connections e /api/portfolio retornam versão 0.9.4', async () => {
   const health = await api('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
-  assert.equal(health.data.version, '0.9.3');
+  assert.equal(health.data.version, '0.9.4');
 
   const upd = await api('/api/system/update-status');
   assert.equal(upd.status, 200);
   assert.equal(upd.data.ok, true);
-  assert.equal(upd.data.currentVersion, '0.9.3');
+  assert.equal(upd.data.currentVersion, '0.9.4');
 
   const conn = await api('/api/system/connections');
   assert.equal(conn.status, 200);
@@ -1243,4 +1268,75 @@ test('Catálogo de países, abordagem nativa por país (PT-BR, PT-PT, ES, MX, FR
   const chromeIdx = launcherPs1.indexOf('chrome.exe');
   const edgeIdx = launcherPs1.indexOf('msedge.exe');
   assert.ok(chromeIdx > 0 && edgeIdx > 0 && chromeIdx < edgeIdx, 'open-zhep-app.ps1 deve priorizar Google Chrome antes do Edge');
+});
+
+test('Classificação real de telefone (Fixo vs Celular/WA vs EUA), abordagem multicanal (E-mail/IG/LI) e enriquecimento automático via Serper', async () => {
+  // 1) Classificação honesta por país: fixo NUNCA é marcado como WhatsApp
+  assert.equal(classifyPhoneNumber('+55 75 3622-9879', 'BR').kind, 'landline');
+  assert.equal(classifyPhoneNumber('+55 75 3622-9879', 'BR').whatsappLikely, false);
+  assert.equal(classifyPhoneNumber('+55 47 99997-5770', 'BR').kind, 'mobile');
+  assert.equal(classifyPhoneNumber('+55 47 99997-5770', 'BR').whatsappLikely, true);
+  assert.equal(classifyPhoneNumber('+351 21 242 8080', 'PT').kind, 'landline');
+  assert.equal(classifyPhoneNumber('+351 21 242 8080', 'PT').whatsappLikely, false);
+  assert.equal(classifyPhoneNumber('+351 912 345 678', 'PT').kind, 'mobile');
+  assert.equal(classifyPhoneNumber('+351 912 345 678', 'PT').whatsappLikely, true);
+  assert.equal(classifyPhoneNumber('+1 305 555-0199', 'US').whatsappLikely, false);
+  assert.equal(classifyPhoneNumber('+44 20 7946 0958', 'GB').kind, 'landline');
+  assert.equal(classifyPhoneNumber('+44 7700 900123', 'GB').kind, 'mobile');
+  assert.equal(classifyPhoneNumber('+34 612 345 678', 'ES').whatsappLikely, true);
+  assert.equal(classifyPhoneNumber('+971 50 123 4567', 'AE').whatsappLikely, true);
+
+  // 2) Canal recomendado adapta ao país + tipo de telefone
+  assert.equal(getRecommendedChannel({ country: 'US', phone: '+1 305 555-0199' }), 'email');
+  assert.equal(getRecommendedChannel({ country: 'BR', phone: '+55 75 3622-9879', instagramUrl: 'https://instagram.com/maxxial' }), 'instagram');
+  assert.equal(getRecommendedChannel({ country: 'BR', phone: '+55 47 99997-5770' }), 'whatsapp');
+
+  // 3) Copy nativa por canal (Cold Email com assunto, DM curta de Instagram, LinkedIn B2B)
+  const usEmail = buildChannelCopy({ name: 'Austin Dental Care', country: 'US' }, 'email');
+  assert.match(usEmail.subject, /Quick website idea for Austin Dental Care/);
+  assert.ok(usEmail.body.includes('https://zhep-dev.vercel.app'));
+  const esIg = buildChannelCopy({ name: 'Taller Chamberí', country: 'ES' }, 'instagram');
+  assert.match(esIg.body, /¡Hola, equipo de Taller Chamberí!/);
+  assert.ok(esIg.body.length < 320, 'DM de Instagram deve ser curta e direta');
+  const deLi = buildChannelCopy({ name: 'Meisterwerkstatt Berlin', country: 'DE' }, 'linkedin');
+  assert.match(deLi.body, /Meisterwerkstatt Berlin/);
+
+  // 4) Cria lead com telefone FIXO brasileiro -> intake classifica phoneType='landline', whatsappLikely=false
+  const created = await api('/api/leads/intake', {
+    method: 'POST',
+    body: JSON.stringify({
+      source: 'manual',
+      country: 'BR',
+      name: 'Maxxial Engenharia',
+      location: 'Feira de Santana - BA',
+      phone: '+55 75 3622-9879',
+      runAudit: false
+    })
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.phoneType, 'landline');
+  assert.equal(created.data.whatsappLikely, false);
+
+  // 5) Enriquecimento automático via Serper Google Search encontra E-mail, Instagram, Facebook, LinkedIn e WhatsApp real!
+  const enriched = await api(`/api/leads/${created.data.id}/enrich-channels`, { method: 'POST' });
+  assert.equal(enriched.status, 200);
+  assert.equal(enriched.data.usedSerper, true);
+  assert.ok(enriched.data.foundCount >= 4);
+  assert.equal(enriched.data.lead.email, 'contato@maxxialengenharia.com.br');
+  assert.equal(enriched.data.lead.instagramUrl, 'https://www.instagram.com/maxxialengenharia/');
+  assert.equal(enriched.data.lead.facebookUrl, 'https://www.facebook.com/maxxialengenharia');
+  assert.equal(enriched.data.lead.linkedinUrl, 'https://www.linkedin.com/company/maxxial-engenharia');
+  assert.equal(enriched.data.lead.phone, '+5575998887766');
+  assert.equal(enriched.data.lead.phoneType, 'mobile');
+  assert.equal(enriched.data.lead.whatsappLikely, true);
+
+  // 6) Endpoint regenerate-message aceita channel='email' sem sobrescrever quando save=false
+  const emailPreview = await api(`/api/leads/${created.data.id}/regenerate-message`, {
+    method: 'POST',
+    body: JSON.stringify({ channel: 'email', save: false })
+  });
+  assert.equal(emailPreview.status, 200);
+  assert.equal(emailPreview.data.channelCopy.channel, 'email');
+  assert.match(emailPreview.data.channelCopy.subject, /Maxxial Engenharia/);
+  assert.ok(emailPreview.data.channelCopy.body.includes('https://zhep-dev.vercel.app'));
 });

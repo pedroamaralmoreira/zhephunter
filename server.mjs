@@ -16,6 +16,13 @@ import {
   getCaptureCopy
 } from './lib/capture.mjs';
 import { getPublicCountryCatalog, resolveCountryProfile, detectExplicitAddressCountry } from './lib/countries.mjs';
+import {
+  classifyPhoneNumber,
+  extractSocialChannelsFromUrl,
+  buildChannelCopy,
+  enrichLeadChannels,
+  getRecommendedChannel
+} from './lib/outreach-channels.mjs';
 import { buildOfficeState } from './lib/office-state.mjs';
 import {
   dispatchAtlasTask,
@@ -156,7 +163,7 @@ function httpError(statusCode, message) {
   error.statusCode = statusCode;
   return error;
 }
-const APP_VERSION = '0.9.3';
+const APP_VERSION = '0.9.4';
 const DEMO_LEAD_IDS = new Set(['lead-auto-prime', 'lead-diesel-sul', 'lead-garage-11']);
 const MAX_BODY_BYTES = 1_048_576;
 
@@ -188,7 +195,7 @@ function healCorruptedSeed(db) {
       if (!lead.googleMapsUrl && clean.googleMapsUrl) { lead.googleMapsUrl = clean.googleMapsUrl; dirty = true; }
     }
 
-    // Auto-migração v0.9.3 para leads legados (corrige endereços BR marcados como US, país/locale, link Google Maps, redes sociais e textos antigos)
+    // Auto-migração v0.9.4 para leads legados (endereço/país, classificação real Fixo vs Celular/WA, redes sociais e textos antigos)
     const explicitAddrCountry = lead.source !== 'upwork' ? detectExplicitAddressCountry(lead.location || '') : null;
     if (explicitAddrCountry && lead.country !== explicitAddrCountry) {
       const fixedProf = resolveCountryProfile({ country: explicitAddrCountry });
@@ -226,6 +233,21 @@ function healCorruptedSeed(db) {
       lead.reason = copy.socialOsm;
       dirty = true;
     }
+
+    // Extrai Instagram/Facebook/LinkedIn já presentes em audit.socialOnlyUrl para virarem canais clicáveis diretos
+    const extractedSocial = extractSocialChannelsFromUrl(lead.audit?.socialOnlyUrl || lead.url || '');
+    if (extractedSocial.instagramUrl && !lead.instagramUrl) { lead.instagramUrl = extractedSocial.instagramUrl; dirty = true; }
+    if (extractedSocial.facebookUrl && !lead.facebookUrl) { lead.facebookUrl = extractedSocial.facebookUrl; dirty = true; }
+    if (extractedSocial.linkedinUrl && !lead.linkedinUrl) { lead.linkedinUrl = extractedSocial.linkedinUrl; dirty = true; }
+
+    // Classifica telefone de forma honesta (Fixo vs Celular/WA vs EUA/CA)
+    const phoneMeta = classifyPhoneNumber(lead.phone || '', lead.country || 'BR');
+    if (lead.phoneType !== phoneMeta.kind || lead.whatsappLikely !== phoneMeta.whatsappLikely) {
+      lead.phoneType = phoneMeta.kind;
+      lead.whatsappLikely = phoneMeta.whatsappLikely;
+      dirty = true;
+    }
+
     const isOldAutoMsg = typeof lead.message === 'string' && (
       /\(como o case /i.test(lead.message) ||
       /notei um ponto objetivo:\s*(Contato público identificado|Perfil no Google Maps)/i.test(lead.message) ||
@@ -788,12 +810,23 @@ const server = createServer(async (req, res) => {
         clearTimeout(timer);
         const remotePkg = pkgRes?.ok ? await pkgRes.json().catch(() => null) : null;
         const remoteCommit = commitRes?.ok ? await commitRes.json().catch(() => null) : null;
+        const parseSemver = v => String(v || '').replace(/^v/i, '').split('.').map(n => Number.parseInt(n, 10) || 0);
+        const compareSemver = (a, b) => {
+          const pa = parseSemver(a);
+          const pb = parseSemver(b);
+          for (let i = 0; i < Math.max(pa.length, pb.length, 3); i++) {
+            const diff = (pa[i] || 0) - (pb[i] || 0);
+            if (diff !== 0) return diff;
+          }
+          return 0;
+        };
         const latestVersion = remotePkg?.version || APP_VERSION;
         const latestSha = remoteCommit?.sha || '';
         const offline = !remotePkg && !remoteCommit;
+        const versionCmp = remotePkg?.version ? compareSemver(remotePkg.version, APP_VERSION) : 0;
         const updateAvailable = !offline && (
-          (remotePkg?.version && remotePkg.version !== APP_VERSION) ||
-          Boolean(currentSha && latestSha && currentSha !== latestSha)
+          versionCmp > 0 ||
+          (versionCmp === 0 && Boolean(currentSha && latestSha && currentSha !== latestSha))
         );
         return reply(res, 200, { ok: true, offline, currentVersion: APP_VERSION, latestVersion, currentSha, latestSha, updateAvailable, checkedAt });
       } catch {
@@ -1124,8 +1157,18 @@ const server = createServer(async (req, res) => {
         if (audit) created.audit = audit;
         const phoneVal = (typeof input.phone === 'string' && input.phone.trim()) || audit?.detectedPhone || '';
         const emailVal = (typeof input.email === 'string' && input.email.trim()) || audit?.detectedEmail || '';
+        const phoneMeta = classifyPhoneNumber(phoneVal, country);
+        created.phoneType = phoneMeta.kind;
+        created.whatsappLikely = phoneMeta.whatsappLikely;
         if (phoneVal) created.phone = phoneVal;
         if (emailVal) created.email = emailVal;
+        const social = extractSocialChannelsFromUrl(audit?.socialOnlyUrl || website || '');
+        const igVal = (typeof input.instagramUrl === 'string' && input.instagramUrl.trim()) || social.instagramUrl;
+        const fbVal = (typeof input.facebookUrl === 'string' && input.facebookUrl.trim()) || social.facebookUrl;
+        const liVal = (typeof input.linkedinUrl === 'string' && input.linkedinUrl.trim()) || social.linkedinUrl;
+        if (igVal) created.instagramUrl = igVal;
+        if (fbVal) created.facebookUrl = fbVal;
+        if (liVal) created.linkedinUrl = liVal;
 
         db.leads.unshift(created);
         await save(db);
@@ -1233,10 +1276,51 @@ const server = createServer(async (req, res) => {
       });
       return reply(res, 200, result);
     }
-    const leadMatch = url.pathname.match(/^\/api\/leads\/([^/]+)(?:\/(analyze|regenerate-message))?$/);
+    const leadMatch = url.pathname.match(/^\/api\/leads\/([^/]+)(?:\/(analyze|regenerate-message|enrich-channels))?$/);
     if (leadMatch) {
+      if (req.method === 'POST' && leadMatch[2] === 'enrich-channels') {
+        const snapDb = await database();
+        const existing = snapDb.leads.find(item => item.id === leadMatch[1]);
+        if (!existing) return reply(res, 404, { error: 'Lead não encontrado.' });
+
+        const enrichRes = await enrichLeadChannels(existing);
+        const updatedLead = await withDbLock(async () => {
+          const db = await database();
+          const lead = db.leads.find(item => item.id === leadMatch[1]);
+          if (!lead) throw httpError(404, 'Lead não encontrado.');
+          const d = enrichRes.discovered;
+          let changed = false;
+          if (d.email && !lead.email) { lead.email = d.email; changed = true; }
+          if (d.instagramUrl && !lead.instagramUrl) { lead.instagramUrl = d.instagramUrl; changed = true; }
+          if (d.facebookUrl && !lead.facebookUrl) { lead.facebookUrl = d.facebookUrl; changed = true; }
+          if (d.linkedinUrl && !lead.linkedinUrl) { lead.linkedinUrl = d.linkedinUrl; changed = true; }
+          if (d.mobilePhone && (!lead.phone || !lead.whatsappLikely)) {
+            lead.phone = d.mobilePhone;
+            changed = true;
+          }
+          const phoneMeta = classifyPhoneNumber(lead.phone || '', lead.country || 'BR');
+          lead.phoneType = phoneMeta.kind;
+          lead.whatsappLikely = phoneMeta.whatsappLikely;
+          if (changed) {
+            lead.updatedAt = new Date().toISOString();
+            await save(db);
+          }
+          return lead;
+        });
+        return reply(res, 200, {
+          ok: true,
+          usedSerper: enrichRes.usedSerper,
+          foundCount: enrichRes.foundCount,
+          notes: enrichRes.notes,
+          recommendedChannel: getRecommendedChannel(updatedLead),
+          lead: updatedLead
+        });
+      }
       if (req.method === 'POST' && leadMatch[2] === 'regenerate-message') {
-        const regenerated = await withDbLock(async () => {
+        const input = await body(req);
+        const requestedChannel = typeof input.channel === 'string' && input.channel.trim() ? input.channel.trim().toLowerCase() : 'whatsapp';
+        const shouldSave = input.save !== false;
+        const result = await withDbLock(async () => {
           const db = await database();
           const lead = db.leads.find(item => item.id === leadMatch[1]);
           if (!lead) throw httpError(404, 'Lead não encontrado.');
@@ -1245,23 +1329,17 @@ const server = createServer(async (req, res) => {
           lead.locale = profile.locale;
           lead.market = profile.market;
           lead.lang = lead.source === 'upwork' ? 'en' : profile.lang;
-          lead.message = buildDraftMessage({
-            name: lead.name,
-            source: lead.source || 'manual',
-            reason: lead.reason || '',
-            evidence: lead.evidence || [],
-            budget: lead.budget || '',
-            lang: lead.lang,
-            locale: lead.locale,
-            country: lead.country,
-            location: lead.location || '',
-            market: lead.market
-          });
-          lead.updatedAt = new Date().toISOString();
-          await save(db);
-          return lead;
+          const activeChannel = requestedChannel === 'auto' ? getRecommendedChannel(lead) : requestedChannel;
+          const copyObj = buildChannelCopy(lead, activeChannel);
+          if (shouldSave) {
+            lead.message = copyObj.body;
+            if (copyObj.subject) lead.emailSubject = copyObj.subject;
+            lead.updatedAt = new Date().toISOString();
+            await save(db);
+          }
+          return { ...lead, channelCopy: copyObj };
         });
-        return reply(res, 200, regenerated);
+        return reply(res, 200, result);
       }
       if (req.method === 'GET' && !leadMatch[2]) {
         const db = await database();
@@ -1290,6 +1368,7 @@ const server = createServer(async (req, res) => {
           const previousStatus = lead.status;
           if (typeof input.status === 'string' && input.status.trim()) lead.status = input.status.trim();
           if (typeof input.message === 'string') lead.message = input.message;
+          if (typeof input.emailSubject === 'string') lead.emailSubject = input.emailSubject.trim();
           if (typeof input.name === 'string' && input.name.trim()) lead.name = input.name.trim();
           if (typeof input.location === 'string' && input.location.trim()) lead.location = input.location.trim();
           if (typeof input.reason === 'string') lead.reason = input.reason.trim();
@@ -1302,9 +1381,12 @@ const server = createServer(async (req, res) => {
             lead.market = prof.market;
             lead.lang = prof.lang;
           }
-          for (const field of ['source', 'website', 'url', 'phone', 'email', 'portfolioCase', 'budget', 'description']) {
+          for (const field of ['source', 'website', 'url', 'phone', 'email', 'instagramUrl', 'facebookUrl', 'linkedinUrl', 'portfolioCase', 'budget', 'description']) {
             if (typeof input[field] === 'string') lead[field] = input[field].trim();
           }
+          const phoneMeta = classifyPhoneNumber(lead.phone || '', lead.country || 'BR');
+          lead.phoneType = phoneMeta.kind;
+          lead.whatsappLikely = phoneMeta.whatsappLikely;
           lead.updatedAt = new Date().toISOString();
 
           const notified = await notifyLeadApprovalIfNeeded(db, lead, previousStatus);

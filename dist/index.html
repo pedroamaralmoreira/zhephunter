@@ -92,7 +92,7 @@
       </div>
 
       <div class="rail-foot">
-        <span class="version-tag" id="versionTag">v0.9.3</span>
+        <span class="version-tag" id="versionTag">v0.9.4</span>
         <button class="btn sm ghost" id="quickUpdateBtn" title="Verificar atualizações">Atualizar</button>
       </div>
     </aside>
@@ -121,7 +121,7 @@
             <div class="leads-bar-top">
               <div class="search-wrap">
                 <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input class="input" id="leadSearch" type="search" placeholder="Buscar empresa, cidade, país ou telefone..." />
+                <input class="input" id="leadSearch" type="search" placeholder="Buscar empresa, cidade, país, e-mail ou telefone..." />
               </div>
 
               <div class="leads-stats">
@@ -144,11 +144,13 @@
             <div class="chip-bar" id="leadFilterBar">
               <button class="chip active" data-filter="all">Todos</button>
               <button class="chip" data-filter="new">Novos</button>
-              <button class="chip" data-filter="agents">Captados pela Equipe</button>
+              <button class="chip" data-filter="agents">Da Equipe</button>
               <button class="chip" data-filter="br">Brasil</button>
               <button class="chip" data-filter="intl">Internacional</button>
               <button class="chip" data-filter="no_site">Sem site</button>
-              <button class="chip" data-filter="has_phone">Com WhatsApp</button>
+              <button class="chip" data-filter="has_wa">Celular / WA</button>
+              <button class="chip" data-filter="has_email">Com E-mail</button>
+              <button class="chip" data-filter="has_social">Com Redes</button>
               <button class="chip" data-filter="freelance">Workana / Upwork</button>
               <button class="chip" data-filter="approved">Aprovados</button>
             </div>
@@ -568,7 +570,7 @@
                     <button class="btn sm danger" id="mobileLogoutBtn" style="display:none;">Sair do celular</button>
                   </div>
                 </div>
-                <div class="conn-desc">Versão instalada: <strong id="cfgVersionText">v0.9.3</strong> · Atualização automática pelo GitHub.</div>
+                <div class="conn-desc">Versão instalada: <strong id="cfgVersionText">v0.9.4</strong> · Atualização automática pelo GitHub.</div>
               </div>
             </div>
           </div>
@@ -880,9 +882,142 @@
         if (open) setTimeout(() => $('#pinCodeInput')?.focus(), 60);
       }
 
+      const activeChannelByLead = new Map();
+      const channelDraftCache = new Map();
+
+      const WA_ADOPTION = { BR: 'high', PT: 'high', ES: 'high', MX: 'high', IT: 'high', AE: 'high', GB: 'medium', IE: 'medium', DE: 'medium', FR: 'medium', AU: 'medium', US: 'low', CA: 'low' };
+
+      function getRecommendedChannelClient(lead) {
+        const meta = getLeadCountryMeta(lead);
+        const adoption = WA_ADOPTION[meta.code] || 'medium';
+        if (adoption === 'low' || adoption === 'medium') {
+          if (lead.email) return 'email';
+          if (lead.instagramUrl || lead.facebookUrl) return 'instagram';
+          if (lead.linkedinUrl) return 'linkedin';
+          if (adoption === 'medium' && lead.whatsappLikely) return 'whatsapp';
+          return 'email';
+        }
+        if (lead.whatsappLikely) return 'whatsapp';
+        if (lead.instagramUrl || lead.facebookUrl) return 'instagram';
+        if (lead.email) return 'email';
+        if (lead.linkedinUrl) return 'linkedin';
+        return 'instagram';
+      }
+
+      function getLeadChannelBadgeHtml(l, noSite) {
+        if (l.whatsappLikely) return '<span style="color:var(--ok);">· Celular/WA</span>';
+        if (l.email) return '<span style="color:var(--info);">· E-mail</span>';
+        if (l.instagramUrl) return '<span style="color:#f472b6;">· Instagram</span>';
+        if (l.facebookUrl) return '<span style="color:var(--info);">· Facebook</span>';
+        if (l.linkedinUrl) return '<span style="color:var(--info);">· LinkedIn</span>';
+        if (l.phone) {
+          const meta = getLeadCountryMeta(l);
+          const lbl = l.phoneType === 'landline' ? 'Tel. fixo' : (l.phoneType === 'toll_free' ? 'Central' : `Tel. ${meta.shortName}`);
+          return `<span style="color:var(--text-3);">· ${esc(lbl)}</span>`;
+        }
+        return noSite ? '<span>· Sem site</span>' : '';
+      }
+
+      function getPhoneStatusMeta(l, countryMeta) {
+        if (!l.phone) return { pillCls: '', label: 'Sem telefone', hint: 'Clique em Buscar E-mail e Redes ou abra no Google Maps para descobrir o melhor canal.', isWarning: false };
+        if (l.whatsappLikely) {
+          const isMedium = WA_ADOPTION[countryMeta.code] === 'medium';
+          return {
+            pillCls: 'ok',
+            label: isMedium ? 'Celular · SMS / WhatsApp' : 'Celular · provável WhatsApp',
+            hint: isMedium
+              ? `Celular em ${countryMeta.name} — E-mail, Instagram DM e SMS também convertem muito bem.`
+              : 'Número celular válido — bom para abordagem direta no WhatsApp.',
+            isWarning: false
+          };
+        }
+        if (l.phoneType === 'landline') {
+          return {
+            pillCls: 'warn',
+            label: 'Telefone fixo',
+            hint: 'Número fixo (muitos não têm WhatsApp). Use Buscar E-mail e Redes para abordar por E-mail, Instagram DM ou Facebook!',
+            isWarning: true
+          };
+        }
+        if (l.phoneType === 'toll_free') {
+          return {
+            pillCls: 'warn',
+            label: 'Central / 0800',
+            hint: 'Número de central telefônica (sem WhatsApp). Aborde por E-mail, Instagram DM ou LinkedIn.',
+            isWarning: true
+          };
+        }
+        if (countryMeta.code === 'US' || countryMeta.code === 'CA') {
+          return {
+            pillCls: 'info',
+            label: `Telefone ${countryMeta.shortName} · WhatsApp raro`,
+            hint: `Empresas em ${countryMeta.name} quase não usam WhatsApp comercial. Priorize E-mail (Gmail), Instagram DM, Facebook ou LinkedIn!`,
+            isWarning: true
+          };
+        }
+        return {
+          pillCls: '',
+          label: 'Telefone comercial',
+          hint: 'Confirme se o número tem WhatsApp ou aborde por E-mail / Instagram DM.',
+          isWarning: false
+        };
+      }
+
+      function buildSmartSearchUrl(lead, target) {
+        const meta = getLeadCountryMeta(lead);
+        const loc = (lead.location || meta.queryCountry).split(/[,·]/).slice(0, 2).join(' ').trim();
+        const name = lead.name || '';
+        const queries = {
+          instagram: `site:instagram.com "${name}" ${loc}`,
+          facebook: `site:facebook.com "${name}" ${loc}`,
+          linkedin: `site:linkedin.com "${name}" ${loc}`,
+          email: `"${name}" ${loc} ("@" OR email OR contato OR contact)`
+        };
+        return `https://www.google.com/search?q=${encodeURIComponent((queries[target] || `"${name}" ${loc}`).trim())}`;
+      }
+
+      function formatDialDigits(typedPhone, meta) {
+        const digits = String(typedPhone || '').replace(/\D/g, '');
+        if (digits.length < 8) return '';
+        if (String(typedPhone || '').trim().startsWith('+')) return digits;
+        if (digits.startsWith('00') && digits.length >= 10) return digits.slice(2);
+        if (meta.dialCode && digits.startsWith(meta.dialCode) && digits.length >= meta.dialCode.length + 8) return digits;
+        if (meta.dialCode) {
+          const localDigits = digits.startsWith('0') ? digits.slice(1) : digits;
+          return `${meta.dialCode}${localDigits}`;
+        }
+        return digits;
+      }
+
+      async function switchLeadChannel(lead, channel) {
+        activeChannelByLead.set(lead.id, channel);
+        const cacheKey = `${lead.id}:${channel}`;
+        const cached = channelDraftCache.get(cacheKey);
+        if (cached) {
+          renderDossier(true);
+          return;
+        }
+        renderDossier(true);
+        try {
+          const res = await api(`/api/leads/${lead.id}/regenerate-message`, {
+            method: 'POST',
+            body: JSON.stringify({ channel, save: false })
+          });
+          if (res.channelCopy) {
+            channelDraftCache.set(cacheKey, res.channelCopy);
+            if (selectedLeadId === lead.id && activeChannelByLead.get(lead.id) === channel) {
+              const box = $('#composerBox');
+              if (box && document.activeElement !== box) box.value = res.channelCopy.body || '';
+              const subjEl = $('#emailSubjectInput');
+              if (subjEl && res.channelCopy.subject && document.activeElement !== subjEl) subjEl.value = res.channelCopy.subject;
+            }
+          }
+        } catch {}
+      }
+
       function isUserEditingLead() {
         const active = document.activeElement;
-        return active && (active.id === 'composerBox' || active.id === 'dossierPhoneInput');
+        return active && ['composerBox', 'dossierPhoneInput', 'dossierEmailInput', 'dossierSocialInput', 'emailSubjectInput'].includes(active.id);
       }
 
       function filteredLeads() {
@@ -892,7 +1027,9 @@
         else if (activeFilter === 'br') list = list.filter(l => (l.market || 'br') !== 'intl' && l.source !== 'upwork');
         else if (activeFilter === 'intl') list = list.filter(l => l.market === 'intl' || l.source === 'upwork');
         else if (activeFilter === 'no_site') list = list.filter(l => !l.website || (l.audit && !l.audit.hasWebsite));
-        else if (activeFilter === 'has_phone') list = list.filter(l => Boolean(l.phone && String(l.phone).replace(/\D/g, '').length >= 8));
+        else if (activeFilter === 'has_wa') list = list.filter(l => Boolean(l.whatsappLikely));
+        else if (activeFilter === 'has_email') list = list.filter(l => Boolean(l.email && String(l.email).includes('@')));
+        else if (activeFilter === 'has_social') list = list.filter(l => Boolean(l.instagramUrl || l.facebookUrl || l.linkedinUrl || l.audit?.socialOnlyUrl));
         else if (activeFilter === 'freelance') list = list.filter(l => l.source === 'workana' || l.source === 'upwork');
         else if (activeFilter === 'approved') list = list.filter(l => l.status === 'Aprovado');
 
@@ -900,7 +1037,7 @@
           const q = searchTerm.toLowerCase();
           list = list.filter(l => {
             const c = getLeadCountryMeta(l);
-            return `${l.name} ${l.location} ${l.reason} ${l.phone || ''} ${l.market || ''} ${l.source || ''} ${c.code} ${c.name} ${c.langLabel}`.toLowerCase().includes(q);
+            return `${l.name} ${l.location} ${l.reason} ${l.phone || ''} ${l.email || ''} ${l.market || ''} ${l.source || ''} ${c.code} ${c.name} ${c.langLabel}`.toLowerCase().includes(q);
           });
         }
 
@@ -942,7 +1079,7 @@
 
         const isMob = window.innerWidth <= 900;
         const titles = {
-          leads: [isMob ? 'Leads' : 'Potenciais Clientes', 'Atualização ao vivo · Brasil + Internacional · Portfólio ZHEP DEV'],
+          leads: [isMob ? 'Leads' : 'Potenciais Clientes', 'Atualização ao vivo · Multicanal (E-mail, Instagram, LinkedIn, WhatsApp) · Portfólio ZHEP DEV'],
           office: [isMob ? 'Equipe' : 'Escritório & Equipe', 'Acompanhe os 5 agentes, veja leads recém-captados e envie ordens via Codex'],
           overnight: [isMob ? 'Noturno' : 'Modo Noturno', 'Captação BR + Internacional, curadoria IA e relatório pronto para a manhã'],
           mobile: [isMob ? 'Celular' : 'Controle pelo Celular', 'Escaneie o QR Code ou ligue o acesso 4G/5G grátis para controlar tudo pelo celular'],
@@ -1037,7 +1174,7 @@
                 <span class="lead-item-loc">${esc(l.location || 'Sem local')}</span>
                 <span>·</span>
                 <span>${meta.flag} ${esc(meta.shortName)} · ${esc(meta.shortLang)}</span>
-                ${l.phone ? '<span style="color:var(--ok);">· WhatsApp</span>' : (noSite ? '<span>· Sem site</span>' : '')}
+                ${getLeadChannelBadgeHtml(l, noSite)}
               </div>
               <div class="lead-item-reason">${esc(l.reason || '')}</div>
             </button>
@@ -1068,13 +1205,58 @@
           : '');
         const webHref = safeUrl(l.website);
         const socialHref = safeUrl(l.audit?.socialOnlyUrl);
+        const igHref = safeUrl(l.instagramUrl);
+        const fbHref = safeUrl(l.facebookUrl);
+        const liHref = safeUrl(l.linkedinUrl);
         const jobHref = safeUrl(l.url);
+        const phoneStatus = getPhoneStatusMeta(l, meta);
+        const recChannel = getRecommendedChannelClient(l);
+        const activeChannel = activeChannelByLead.get(l.id) || recChannel;
+        const cachedCopy = channelDraftCache.get(`${l.id}:${activeChannel}`);
+        const composerValue = cachedCopy?.body ?? l.message ?? '';
+        const emailSubjectVal = cachedCopy?.subject ?? l.emailSubject ?? getLocalizedEmailSubject(l);
+        const currentSocialVal = igHref || fbHref || liHref || socialHref || '';
+
+        // Se o canal recomendado não for WhatsApp e ainda não buscamos a cópia adaptada do canal, busca em background
+        if (activeChannel !== 'whatsapp' && !cachedCopy) {
+          api(`/api/leads/${l.id}/regenerate-message`, {
+            method: 'POST',
+            body: JSON.stringify({ channel: activeChannel, save: false })
+          }).then(res => {
+            if (res.channelCopy) {
+              channelDraftCache.set(`${l.id}:${activeChannel}`, res.channelCopy);
+              if (selectedLeadId === l.id && (activeChannelByLead.get(l.id) || recChannel) === activeChannel) {
+                const box = $('#composerBox');
+                if (box && document.activeElement !== box) box.value = res.channelCopy.body || '';
+                const subj = $('#emailSubjectInput');
+                if (subj && res.channelCopy.subject && document.activeElement !== subj) subj.value = res.channelCopy.subject;
+              }
+            }
+          }).catch(() => {});
+        }
 
         const siteBadge = (l.audit && !l.audit.hasWebsite)
           ? (socialHref ? '<span class="pill warn">Só rede social (sem site)</span>' : '<span class="pill warn">Sem site próprio</span>')
           : (l.audit && l.audit.hasWebsite
             ? `<span class="pill">${l.audit.https ? 'HTTPS OK' : 'Sem HTTPS'} · ${l.audit.mobileFriendly ? 'Mobile OK' : 'Sem mobile'}</span>`
             : '');
+
+        const channelPrimaryActionHtml = activeChannel === 'email'
+          ? `
+              <button class="btn primary" id="openGmailBtn">Abrir no Gmail ↗</button>
+              <button class="btn" id="openEmailBtn">App E-mail ↗</button>
+            `
+          : activeChannel === 'instagram'
+            ? `
+                <button class="btn primary" id="openIgDmBtn">${igHref ? 'Copiar DM e abrir Instagram ↗' : 'Copiar DM e achar Instagram ↗'}</button>
+                <button class="btn" id="openFbDmBtn">${fbHref ? 'Facebook ↗' : 'Achar Facebook ↗'}</button>
+              `
+            : activeChannel === 'linkedin'
+              ? `<button class="btn primary" id="openLiBtn">${liHref ? 'Copiar e abrir LinkedIn ↗' : 'Copiar e achar LinkedIn ↗'}</button>`
+              : `
+                  <button class="btn ${l.whatsappLikely ? 'success' : ''}" id="openWaBtn">${l.whatsappLikely ? 'Abrir WhatsApp ↗' : 'Tentar WhatsApp ↗'}</button>
+                  ${l.phone ? '<button class="btn" id="openSmsBtn">SMS ↗</button>' : ''}
+                `;
 
         pane.innerHTML = `
           <div class="mobile-back-bar">
@@ -1095,7 +1277,6 @@
               <div class="dossier-sub">
                 ${esc(l.location || 'Local não informado')}
                 ${webHref ? ` · <a href="${esc(webHref)}" target="_blank" rel="noreferrer">${esc(webHref)}</a>` : ''}
-                ${socialHref ? ` · <a href="${esc(socialHref)}" target="_blank" rel="noreferrer">Rede social ↗</a>` : ''}
                 ${jobHref && jobHref !== mapsUrl && jobHref !== webHref ? ` · <a href="${esc(jobHref)}" target="_blank" rel="noreferrer">Link original ↗</a>` : ''}
               </div>
             </div>
@@ -1108,18 +1289,51 @@
 
           <div class="panel">
             <div class="panel-head">
-              <span class="panel-title">${l.phone ? 'Contato pronto para abordagem' : 'Adicionar WhatsApp / Telefone'}</span>
-              <a class="pill" href="${esc(portfolioUrl)}" target="_blank" rel="noreferrer">Portfólio ZHEP DEV ↗</a>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="panel-title">Canais de contato</span>
+                <span class="pill ${phoneStatus.pillCls}">${esc(phoneStatus.label)}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button class="btn sm primary" id="enrichChannelsBtn" title="Busca automática grátis de E-mail, Instagram, Facebook e LinkedIn no Google">Buscar E-mail e Redes</button>
+                <a class="pill" href="${esc(portfolioUrl)}" target="_blank" rel="noreferrer">Portfólio ZHEP DEV ↗</a>
+              </div>
             </div>
-            <div class="panel-sub">
-              ${l.phone
-                ? `Número salvo: <strong style="color:var(--ok);">${esc(l.phone)}</strong>${l.email ? ` · E-mail: <strong>${esc(l.email)}</strong>` : ''}`
-                : 'Este lead veio sem telefone no mapa. Abra no <strong>Google Maps ↗</strong>, copie o número e cole abaixo para abrir direto na conversa do WhatsApp.'}
+
+            <div class="channel-notice ${phoneStatus.isWarning ? 'warn' : ''}">
+              <span>${esc(phoneStatus.hint)}</span>
             </div>
-            <div class="contact-row">
-              <input class="input" id="dossierPhoneInput" value="${esc(l.phone || '')}" placeholder="${esc(meta.phoneExample)}" />
-              <button class="btn sm" id="savePhoneBtn">Salvar</button>
-              ${l.email ? '<button class="btn sm" id="openEmailBtn">E-mail ↗</button>' : ''}
+
+            <div class="contact-grid">
+              <div class="field">
+                <label class="field-label" for="dossierPhoneInput">Telefone</label>
+                <input class="input" id="dossierPhoneInput" value="${esc(l.phone || '')}" placeholder="${esc(meta.phoneExample)}" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="dossierEmailInput">E-mail comercial</label>
+                <input class="input" id="dossierEmailInput" type="email" value="${esc(l.email || '')}" placeholder="contato@empresa.com" />
+              </div>
+              <div class="field contact-grid-full">
+                <label class="field-label" for="dossierSocialInput">Instagram, Facebook ou LinkedIn (link ou @usuario)</label>
+                <div class="contact-row">
+                  <input class="input" id="dossierSocialInput" value="${esc(currentSocialVal)}" placeholder="https://instagram.com/empresa ou @empresa" />
+                  <button class="btn sm" id="saveContactsBtn">Salvar contatos</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="chip-wrap">
+              ${igHref
+                ? `<a class="chip active" href="${esc(igHref)}" target="_blank" rel="noreferrer">Instagram pronto ↗</a>`
+                : '<button type="button" class="chip" data-find-channel="instagram">Achar Instagram ↗</button>'}
+              ${fbHref
+                ? `<a class="chip active" href="${esc(fbHref)}" target="_blank" rel="noreferrer">Facebook pronto ↗</a>`
+                : '<button type="button" class="chip" data-find-channel="facebook">Achar Facebook ↗</button>'}
+              ${liHref
+                ? `<a class="chip active" href="${esc(liHref)}" target="_blank" rel="noreferrer">LinkedIn pronto ↗</a>`
+                : '<button type="button" class="chip" data-find-channel="linkedin">Achar LinkedIn ↗</button>'}
+              ${l.email
+                ? `<span class="pill ok">E-mail: ${esc(l.email)}</span>`
+                : '<button type="button" class="chip" data-find-channel="email">Achar E-mail ↗</button>'}
             </div>
           </div>
 
@@ -1141,20 +1355,42 @@
 
           <div class="panel">
             <div class="panel-head">
-              <span class="panel-title">Abordagem pronta (${esc(meta.langLabel)})</span>
+              <span class="panel-title">Abordagem multicanal (${esc(meta.langLabel)})</span>
               <div style="display:flex;align-items:center;gap:6px;">
-                <button class="btn sm ghost" id="regenMsgBtn" title="Regerar abordagem no idioma e estilo do país">↻ Regerar</button>
+                <button class="btn sm ghost" id="regenMsgBtn" title="Regerar texto para este canal e país">↻ Regerar</button>
                 ${l.alerta_enviado_em ? '<span class="pill ok">Alerta único enviado</span>' : ''}
               </div>
             </div>
-            <textarea class="textarea" id="composerBox">${esc(l.message || '')}</textarea>
+
+            <div class="channel-tabs" role="tablist">
+              <button type="button" class="channel-tab ${activeChannel === 'email' ? 'active' : ''}" data-channel-tab="email">E-mail${recChannel === 'email' ? ' ★' : ''}</button>
+              <button type="button" class="channel-tab ${activeChannel === 'instagram' ? 'active' : ''}" data-channel-tab="instagram">Instagram / FB${recChannel === 'instagram' ? ' ★' : ''}</button>
+              <button type="button" class="channel-tab ${activeChannel === 'whatsapp' ? 'active' : ''}" data-channel-tab="whatsapp">WhatsApp${recChannel === 'whatsapp' ? ' ★' : ''}</button>
+              <button type="button" class="channel-tab ${activeChannel === 'linkedin' ? 'active' : ''}" data-channel-tab="linkedin">LinkedIn${recChannel === 'linkedin' ? ' ★' : ''}</button>
+            </div>
+
+            ${activeChannel === 'email' ? `
+              <div class="field">
+                <label class="field-label" for="emailSubjectInput">Assunto do e-mail</label>
+                <input class="input" id="emailSubjectInput" value="${esc(emailSubjectVal)}" />
+              </div>
+            ` : ''}
+
+            ${activeChannel === 'whatsapp' && phoneStatus.isWarning ? `
+              <div class="channel-notice warn">
+                <span>Atenção: este número está classificado como <strong>${esc(phoneStatus.label)}</strong> e pode não existir no WhatsApp. Considere usar as abas <strong>E-mail</strong> ou <strong>Instagram / FB</strong> acima.</span>
+              </div>
+            ` : ''}
+
+            <textarea class="textarea" id="composerBox">${esc(composerValue)}</textarea>
+
             <div class="composer-actions">
               <div class="composer-left">
-                <button class="btn success" id="openWaBtn">${l.phone ? 'Abrir WhatsApp ↗' : 'WhatsApp ↗'}</button>
+                ${channelPrimaryActionHtml}
                 <button class="btn" id="copyMsgBtn">Copiar</button>
                 <button class="btn" id="saveMsgBtn">Salvar texto</button>
               </div>
-              <button class="btn primary" id="approveBtn">${l.status === 'Aprovado' ? 'Aprovado ✓' : 'Aprovar abordagem'}</button>
+              <button class="btn ${activeChannel === 'whatsapp' ? 'primary' : ''}" id="approveBtn">${l.status === 'Aprovado' ? 'Aprovado ✓' : 'Aprovar abordagem'}</button>
             </div>
           </div>
         `;
@@ -1608,25 +1844,126 @@
           return;
         }
 
-        // Ações do Dossiê do Lead
+        // Ações do Dossiê Multicanal do Lead
         const curLead = allLeads.find(x => x.id === selectedLeadId);
-        if (e.target.closest('#savePhoneBtn') && curLead) {
-          const phone = ($('#dossierPhoneInput')?.value || '').trim();
+
+        const chTab = e.target.closest('[data-channel-tab]');
+        if (chTab && curLead) {
+          switchLeadChannel(curLead, chTab.dataset.channelTab);
+          return;
+        }
+
+        const findCh = e.target.closest('[data-find-channel]');
+        if (findCh && curLead) {
+          window.open(buildSmartSearchUrl(curLead, findCh.dataset.findChannel), '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        if (e.target.closest('#enrichChannelsBtn') && curLead) {
+          const btn = $('#enrichChannelsBtn');
+          if (btn) { btn.disabled = true; btn.textContent = 'Buscando...'; }
           try {
-            await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify({ phone }) });
-            curLead.phone = phone;
+            const res = await api(`/api/leads/${curLead.id}/enrich-channels`, { method: 'POST' });
+            if (res.lead) Object.assign(curLead, res.lead);
+            if (res.recommendedChannel) activeChannelByLead.set(curLead.id, res.recommendedChannel);
+            renderLeadList();
+            renderDossier(true);
+            toast(res.foundCount > 0
+              ? `Encontrados ${res.foundCount} novo(s) canal(is) para ${curLead.name}!`
+              : (res.notes?.[0] || 'Nenhum novo canal público encontrado automaticamente — use os botões Achar abaixo.'));
+          } catch (err) {
+            toast(err.message);
+            if (btn) { btn.disabled = false; btn.textContent = 'Buscar E-mail e Redes'; }
+          }
+          return;
+        }
+
+        if (e.target.closest('#saveContactsBtn') && curLead) {
+          const phone = ($('#dossierPhoneInput')?.value || '').trim();
+          const email = ($('#dossierEmailInput')?.value || '').trim();
+          const socialRaw = ($('#dossierSocialInput')?.value || '').trim();
+          const patch = { phone, email };
+          if (socialRaw) {
+            const lower = socialRaw.toLowerCase();
+            if (lower.includes('facebook.com') || lower.includes('fb.com')) {
+              patch.facebookUrl = /^https?:\/\//i.test(socialRaw) ? socialRaw : `https://${socialRaw}`;
+            } else if (lower.includes('linkedin.com')) {
+              patch.linkedinUrl = /^https?:\/\//i.test(socialRaw) ? socialRaw : `https://${socialRaw}`;
+            } else {
+              patch.instagramUrl = /^https?:\/\//i.test(socialRaw)
+                ? socialRaw
+                : `https://www.instagram.com/${socialRaw.replace(/^@/, '')}/`;
+            }
+          }
+          try {
+            const updated = await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+            Object.assign(curLead, updated);
             waWarnedLeadId = null;
             renderLeadList();
             renderDossier(true);
-            toast(phone ? 'Telefone salvo! Clique em Abrir WhatsApp ↗.' : 'Telefone removido.');
+            toast('Contatos atualizados!');
           } catch (err) { toast(err.message); }
           return;
         }
 
-        if (e.target.closest('#openEmailBtn') && curLead?.email) {
-          const subj = getLocalizedEmailSubject(curLead);
+        if (e.target.closest('#openGmailBtn') && curLead) {
+          const email = ($('#dossierEmailInput')?.value || curLead.email || '').trim();
+          if (email && email !== (curLead.email || '')) {
+            await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify({ email }) }).catch(() => {});
+            curLead.email = email;
+          }
+          const subj = ($('#emailSubjectInput')?.value || getLocalizedEmailSubject(curLead)).trim();
           const text = $('#composerBox')?.value || curLead.message || '';
-          window.open(`mailto:${encodeURIComponent(curLead.email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(text)}`, '_blank');
+          const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subj)}&body=${encodeURIComponent(text)}`;
+          window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+          toast(email ? `Abrindo Gmail para ${email}...` : 'Abrindo Gmail com assunto e texto prontos — cole o destinatário.');
+          return;
+        }
+
+        if (e.target.closest('#openEmailBtn') && curLead) {
+          const email = ($('#dossierEmailInput')?.value || curLead.email || '').trim();
+          const subj = ($('#emailSubjectInput')?.value || getLocalizedEmailSubject(curLead)).trim();
+          const text = $('#composerBox')?.value || curLead.message || '';
+          window.open(`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(text)}`, '_blank');
+          return;
+        }
+
+        if (e.target.closest('#openIgDmBtn') && curLead) {
+          const text = $('#composerBox')?.value || curLead.message || '';
+          await navigator.clipboard.writeText(text).catch(() => {});
+          const target = safeUrl(curLead.instagramUrl) || buildSmartSearchUrl(curLead, 'instagram');
+          window.open(target, '_blank', 'noopener,noreferrer');
+          toast(curLead.instagramUrl ? 'DM copiada! Cole na mensagem do Instagram.' : 'DM copiada! Abrindo busca do Instagram no Chrome.');
+          return;
+        }
+
+        if (e.target.closest('#openFbDmBtn') && curLead) {
+          const text = $('#composerBox')?.value || curLead.message || '';
+          await navigator.clipboard.writeText(text).catch(() => {});
+          const target = safeUrl(curLead.facebookUrl) || buildSmartSearchUrl(curLead, 'facebook');
+          window.open(target, '_blank', 'noopener,noreferrer');
+          toast(curLead.facebookUrl ? 'Mensagem copiada! Cole no Messenger/Facebook.' : 'Mensagem copiada! Abrindo busca do Facebook no Chrome.');
+          return;
+        }
+
+        if (e.target.closest('#openLiBtn') && curLead) {
+          const text = $('#composerBox')?.value || curLead.message || '';
+          await navigator.clipboard.writeText(text).catch(() => {});
+          const target = safeUrl(curLead.linkedinUrl) || buildSmartSearchUrl(curLead, 'linkedin');
+          window.open(target, '_blank', 'noopener,noreferrer');
+          toast(curLead.linkedinUrl ? 'Abordagem copiada! Cole na mensagem do LinkedIn.' : 'Abordagem copiada! Abrindo busca do LinkedIn no Chrome.');
+          return;
+        }
+
+        if (e.target.closest('#openSmsBtn') && curLead) {
+          const text = $('#composerBox')?.value || curLead.message || '';
+          const typedPhone = ($('#dossierPhoneInput')?.value || curLead.phone || '').trim();
+          const meta = getLeadCountryMeta(curLead);
+          const phonePath = formatDialDigits(typedPhone, meta);
+          await navigator.clipboard.writeText(text).catch(() => {});
+          if (!phonePath) return toast('Salve o telefone primeiro para abrir SMS.');
+          window.open(`sms:+${phonePath}?body=${encodeURIComponent(text)}`, '_blank');
+          toast('Abrindo SMS com a mensagem pronta.');
           return;
         }
 
@@ -1634,31 +1971,16 @@
           const text = $('#composerBox')?.value || curLead.message || '';
           const typedPhone = ($('#dossierPhoneInput')?.value || curLead.phone || '').trim();
           if (typedPhone && typedPhone !== (curLead.phone || '')) {
-            await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify({ phone: typedPhone }) }).catch(() => {});
-            curLead.phone = typedPhone;
+            const upd = await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify({ phone: typedPhone }) }).catch(() => null);
+            if (upd) Object.assign(curLead, upd);
           }
           const meta = getLeadCountryMeta(curLead);
-          const digits = typedPhone.replace(/\D/g, '');
-          let phonePath = '';
-          if (digits.length >= 8) {
-            if (typedPhone.startsWith('+')) {
-              phonePath = digits;
-            } else if (digits.startsWith('00') && digits.length >= 10) {
-              phonePath = digits.slice(2);
-            } else if (meta.dialCode && digits.startsWith(meta.dialCode) && digits.length >= meta.dialCode.length + 8) {
-              phonePath = digits;
-            } else if (meta.dialCode) {
-              const localDigits = digits.startsWith('0') ? digits.slice(1) : digits;
-              phonePath = `${meta.dialCode}${localDigits}`;
-            } else {
-              phonePath = digits;
-            }
-          }
+          const phonePath = formatDialDigits(typedPhone, meta);
           if (!phonePath && waWarnedLeadId !== curLead.id) {
             waWarnedLeadId = curLead.id;
             await navigator.clipboard.writeText(text).catch(() => {});
             $('#dossierPhoneInput')?.focus();
-            toast('Texto copiado! Cole o WhatsApp do cliente (use Google Maps ↗) e clique de novo para abrir direto na conversa.');
+            toast('Texto copiado! Cole o celular do cliente ou use as abas E-mail / Instagram acima.');
             return;
           }
           waWarnedLeadId = null;
@@ -1674,9 +1996,14 @@
         }
 
         if (e.target.closest('#regenMsgBtn') && curLead) {
+          const activeChannel = activeChannelByLead.get(curLead.id) || getRecommendedChannelClient(curLead);
           try {
-            const updated = await api(`/api/leads/${curLead.id}/regenerate-message`, { method: 'POST' });
+            const updated = await api(`/api/leads/${curLead.id}/regenerate-message`, {
+              method: 'POST',
+              body: JSON.stringify({ channel: activeChannel, save: true })
+            });
             Object.assign(curLead, updated);
+            if (updated.channelCopy) channelDraftCache.set(`${curLead.id}:${activeChannel}`, updated.channelCopy);
             renderLeadList();
             renderDossier(true);
             toast(`Abordagem regenerada (${getLeadCountryMeta(curLead).langLabel})!`);
@@ -1687,8 +2014,14 @@
         if (e.target.closest('#saveMsgBtn') && curLead) {
           try {
             const msg = $('#composerBox')?.value ?? '';
-            await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify({ message: msg }) });
+            const emailSubject = $('#emailSubjectInput')?.value;
+            const activeChannel = activeChannelByLead.get(curLead.id) || getRecommendedChannelClient(curLead);
+            const patch = { message: msg };
+            if (typeof emailSubject === 'string') patch.emailSubject = emailSubject;
+            await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
             curLead.message = msg;
+            if (typeof emailSubject === 'string') curLead.emailSubject = emailSubject;
+            channelDraftCache.set(`${curLead.id}:${activeChannel}`, { channel: activeChannel, subject: emailSubject || curLead.emailSubject || '', body: msg });
             toast('Texto salvo!');
           } catch (err) { toast(err.message); }
           return;
@@ -1696,10 +2029,11 @@
 
         if (e.target.closest('#approveBtn') && curLead) {
           try {
-            await api(`/api/leads/${curLead.id}`, {
-              method: 'PATCH',
-              body: JSON.stringify({ status: 'Aprovado', message: $('#composerBox')?.value ?? curLead.message })
-            });
+            const msg = $('#composerBox')?.value ?? curLead.message;
+            const emailSubject = $('#emailSubjectInput')?.value;
+            const patch = { status: 'Aprovado', message: msg };
+            if (typeof emailSubject === 'string') patch.emailSubject = emailSubject;
+            await api(`/api/leads/${curLead.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
             await pollLeads(true);
             toast('Abordagem aprovada (alerta único garantido).');
           } catch (err) { toast(err.message); }
